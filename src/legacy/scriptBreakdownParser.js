@@ -115,6 +115,31 @@ const COMMON_VEHICLES = [
   { term: /(?<!(?:police|patrol) )\b(?:cars?|sedans?|saloon cars?|limos?|limousines?|peugeot)\b/i, name: 'Car', type: 'Car' },
 ];
 
+/* Non-speaking crowds named in the action lines — the background actors a scene needs. */
+const BACKGROUND_GROUPS = [
+  { term: /\b(?:traders|hawkers|market women)\b/i, name: 'Traders' },
+  { term: /\bpassengers\b/i, name: 'Passengers' },
+  { term: /\bvillagers\b/i, name: 'Villagers' },
+  { term: /\brefugees\b/i, name: 'Refugees' },
+  { term: /\bmourners\b/i, name: 'Mourners' },
+  { term: /\bsoldiers\b/i, name: 'Soldiers' },
+  { term: /\b(?:children|kids)\b/i, name: 'Children' },
+  { term: /\b(?:crowd|onlookers|spectators)\b/i, name: 'Crowd' },
+  { term: /\b(?:guests|partygoers|party-goers)\b/i, name: 'Guests' },
+  { term: /\bdancers\b/i, name: 'Dancers' },
+  { term: /\b(?:elders|chiefs)\b/i, name: 'Elders & chiefs' },
+  { term: /\bdrivers\b/i, name: 'Drivers' },
+  { term: /\b(?:patients|sick people)\b/i, name: 'Patients' },
+  { term: /\b(?:students|pupils)\b/i, name: 'Students' },
+  { term: /\b(?:workers|labourers|laborers)\b/i, name: 'Workers' },
+  { term: /\b(?:worshippers|congregation)\b/i, name: 'Congregation' },
+  // No bare "men" / "women": "the men start walking" usually means characters already in the cast.
+];
+
+export function extractBackgroundGroups(text = '') {
+  return BACKGROUND_GROUPS.filter(g => g.term.test(text)).map(g => g.name);
+}
+
 export function extractSceneElements(text = '', heading = '') {
   const combined = `${heading} ${text}`;
   const elements = [];
@@ -201,6 +226,7 @@ export function parseFinalDraftXml(xmlText) {
         const extracted = extractSceneElements(fdxBody.join(' '), cur.heading);
         cur.productionElements = extracted.elements;
         cur.pictureVehicles = extracted.vehicles;
+        cur.backgroundGroups = extractBackgroundGroups(fdxBody.join(' '));
         cur.pages8 = Math.max(1, Math.min(64, Math.round(lineCount / 7)));
         const isReady = cur.cast.length > 0 && cur.location && cur.dayNight && cur.pages8 > 0;
         cur.status = isReady ? 'ready' : 'incomplete';
@@ -251,6 +277,7 @@ export function parseFinalDraftXml(xmlText) {
     const extracted = extractSceneElements(fdxBody.join(' '), cur.heading);
     cur.productionElements = extracted.elements;
     cur.pictureVehicles = extracted.vehicles;
+    cur.backgroundGroups = extractBackgroundGroups(fdxBody.join(' '));
     cur.pages8 = Math.max(1, Math.min(64, Math.round(lineCount / 7)));
     const isReady = cur.cast.length > 0 && cur.location && cur.dayNight && cur.pages8 > 0;
     cur.status = isReady ? 'ready' : 'incomplete';
@@ -289,6 +316,7 @@ export function parseScriptText(rawText) {
     const extracted = extractSceneElements(bodyLines.join(' '), cur.heading);
     cur.productionElements = extracted.elements;
     cur.pictureVehicles = extracted.vehicles;
+    cur.backgroundGroups = extractBackgroundGroups(bodyLines.join(' '));
     cur.pages8 = Math.max(1, Math.min(64, Math.round(lineCount / 7)));
     const isReady = cur.cast.length > 0 && cur.location && cur.dayNight && cur.pages8 > 0;
     cur.status = isReady ? 'ready' : 'incomplete';
