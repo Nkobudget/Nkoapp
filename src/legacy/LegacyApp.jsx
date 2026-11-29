@@ -348,7 +348,7 @@ const TEMPLATES=[
     {dept:'W - Post-Production Team',description:'Music licence / score',qty:1,unit:'flat',rate:60000},
     {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:90000},
   ]},
-  // TV / online commercial: standard A–Z commercial structure (see budgetTemplates.js).
+  // TV / online commercial: A–Z structure from the Bardar Brandy campaign budget (see budgetTemplates.js).
   {id:'branded',label:'TV / Online Commercial — A-Z Budget',type:'Branded Content',items:COMMERCIAL_ITEMS},
   {id:'animation',label:'Animation / Cartoon',type:'Animation / Cartoon',items:[
     {dept:'F - Talents',description:'Lead voice actor',qty:1,unit:'flat',rate:150000},

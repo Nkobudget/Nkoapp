@@ -5,7 +5,7 @@
 
    - FEATURE_FILM_ITEMS   built from the OBI AGU feature budget (BUDGET BREAKDOWN sheet)
    - SHORT_FILM_ITEMS     built from the Elektra short-film budget
-   - COMMERCIAL_ITEMS     standard TV / online commercial structure
+   - COMMERCIAL_ITEMS     built from the Bardar Brandy campaign budget
 
    Rates are 0 on purpose: these are structures, not one production's fees. Quantities that depend
    on the shoot length are 1 here and are scaled by buildScriptBudget() when a script is uploaded.
@@ -372,81 +372,74 @@ export const SHORT_FILM_ITEMS = [
   L(Z, 'Screening masters & deliverables'),
 ];
 
-/* ── TV / online commercial ──
-   Standard commercial structure. Replace with the producer's own commercial budget when available. */
+/* ── TV / online commercial (Bardar Brandy campaign) ──
+   Built from the Bardar Brandy campaign budget (sections A Producer … R Overheads), mapped onto
+   the A–Z departments. Bardar has no research, script, pre-production, insurance or distribution
+   sections; the short lines marked "added" give every template the same A → Z start and finish. */
 export const COMMERCIAL_ITEMS = [
-  L(A, 'Treatment, mood board & creative research'),
-  L(A, 'Reference & competitor review'),
-  L(B, 'Script / concept development'),
-  L(B, 'Storyboard artist'),
-  L(C, 'Casting session & callbacks'),
-  L(C, 'Location & tech recce'),
-  L(C, 'Pre-production meeting (PPM) with agency & client'),
-  L(C, 'Wardrobe & talent fittings'),
-  L(E, 'Executive producer'),
+  L(A, 'Treatment, mood board & creative research'),                 // added
+  L(B, 'Script / concept & storyboard'),                               // added
+  L(C, 'Casting, recce & pre-production meeting (PPM)'),               // added
+  // A. Producer · B. Director
   L(E, 'Producer'),
   L(E, 'Director'),
-  L(E, 'Agency / client liaison'),
-  L(F, 'Principal talent / models', 'day', 1, { slot: 'talent' }),
-  L(F, 'Featured extras', 'day', 1, { slot: 'talent' }),
-  L(F, 'Background extras', 'day', 1, { slot: 'talent' }),
-  L(F, 'Talent usage & buy-out rights', 'flat', 1, { keep: true }),
-  L(F, 'Voice-over artist', 'flat', 1, { keep: true }),
+  // C. Talent — replaced by the script's cast when a script is uploaded
+  L(F, 'Models (5)', 'flat', 1, { slot: 'talent' }),
+  L(F, 'Extras — background audience (20)', 'day', 1, { slot: 'talent' }),
+  L(F, 'Talent usage & buy-out rights', 'flat', 1, { keep: true }),  // added
+  L(F, 'Voice-over artist', 'flat', 1, { keep: true }),              // added
+  // B. Director (cont.) · D. Production staff
   L(D, '1st assistant director', 'day'),
-  L(D, 'Production manager', 'day'),
-  L(D, 'Production coordinator', 'day'),
+  L(D, 'Production managers', 'day'),
+  L(D, 'Production coordinators', 'day'),
   L(D, 'Runners', 'day'),
-  L(D, 'Protocol officers', 'day'),
-  L(G, 'Director of photography', 'day'),
+  // E. Camera department
+  L(G, 'DOP', 'day'),
   L(G, 'Camera operators', 'day'),
   L(G, 'Camera assistants', 'day'),
-  L(G, 'DIT / data wrangler', 'day'),
-  L(G, 'Key grip & grips', 'day'),
-  L(H, 'Camera package', 'day'),
-  L(H, 'Lenses & camera accessories', 'day'),
-  L(H, 'Dolly, track, slider & steadicam', 'day'),
-  L(H, 'Video village & client monitors', 'day'),
+  L(G, 'Grip', 'day'),
+  L(H, 'Camera', 'day'),
+  L(H, 'Camera accessories (lens, track/dolly, steadicam, etc.)', 'day'),
   L(H, 'Grip accessories', 'day'),
-  L(I, 'Gaffer & best boy', 'day'),
-  L(I, 'Sparks', 'day'),
-  L(J, 'Lighting package', 'day'),
-  L(J, 'Generator & fuel', 'day'),
-  L(K, 'Sound recordist', 'day'),
-  L(LS, 'Sound kit', 'day'),
+  // G. Lighting department
+  L(I, 'Gaffer + best boy', 'day'),
+  L(J, 'Lighting accessories', 'day'),
+  // F. Sound department
+  L(K, 'Sound engineer and equipment (2)', 'day'),
+  // H. Art department
   L(M, 'Art director, crew & set-up', 'day'),
-  L(M, 'Prop stylist', 'day'),
-  L(M, 'Food / product stylist (home economist)', 'day'),
-  L(N, 'Hero product & pack-shot props'),
-  L(N, 'Set build & dressing materials'),
+  L(N, 'Hero product & pack-shot props'),                              // added
   L(N, 'Picture vehicles', 'day', 1, { slot: 'vehicles' }),
-  L(O, 'Studio hire / locations', 'day', 1, { slot: 'locations' }),
-  L(O, 'Location permits'),
+  // K. Locations — replaced by the script's locations when a script is uploaded
+  L(O, 'Studio', 'day', 1, { slot: 'locations' }),
+  L(O, 'Kiosk', 'day', 1, { slot: 'locations' }),
+  // I. Glam
+  L(P, 'Wardrobe for talent (5)'),
   L(P, 'Stylist'),
-  L(P, 'Wardrobe for talent'),
-  L(Q, 'Hair & make-up', 'day'),
-  L(R, 'SFX technician', 'day'),
+  L(Q, 'Hair and make-up (5 talent)', 'day'),
+  // L. Vehicles
   L(S, 'Transportation — crew', 'day'),
-  L(S, 'Transportation — talent', 'day'),
-  L(S, 'Equipment transport', 'day'),
-  L(T, 'Catering — crew & talent', 'day'),
-  L(T, 'Catering — agency & client', 'day'),
-  L(T, 'Water & refreshments', 'day'),
-  L(U, 'Hard drives & media'),
-  L(U, 'Communication & data'),
-  L(V, 'Production insurance'),
-  L(W, 'Editor'),
-  L(W, 'Colourist'),
-  L(W, 'Motion graphics & supers'),
-  L(W, 'Final mix'),
-  L(X, 'Music licence / composition'),
-  L(X, 'Sound pack & SFX'),
-  L(X, 'VFX, clean-up & pack-shot CGI'),
-  L(X, 'Versioning & cut-downs (60s / 30s / 15s / 6s)'),
-  L(Y, 'Stills photography'),
-  L(Y, 'BTS & social cut-downs'),
-  L(Z, 'Regulatory vetting & approval (e.g. ARCON)'),
-  L(Z, 'Broadcast & platform deliverables'),
-  L(Z, 'Trafficking to stations & platforms'),
+  L(S, 'Transportation — talents', 'day'),
+  // J. Security · M. Welfare
+  L(T, 'Protocol officers (2)', 'day'),
+  L(T, 'Catering — crew and talent (50)', 'day'),
+  L(T, 'Catering — client (2)', 'day'),
+  // R. Overheads
+  L(U, 'Hard drives, etc.', 'item', 2),
+  L(V, 'Production insurance'),                                        // added
+  // N. Graphics · Q. Post production
+  L(W, 'Graphics'),
+  L(W, 'Editor', 'item'),
+  L(W, 'Colorist', 'item'),
+  L(W, 'Final mix', 'item'),
+  // N. Graphics (cont.) · O. Music
+  L(X, 'Title sequence'),
+  L(X, 'Music'),
+  L(X, 'Sound pack'),
+  // P. Photography
+  L(Y, 'Campaign photography', 'day'),
+  L(Z, 'Regulatory vetting & approval (e.g. ARCON)'),                  // added
+  L(Z, 'Broadcast & platform deliverables'),                           // added
 ];
 
 /* ── Cast classification ──

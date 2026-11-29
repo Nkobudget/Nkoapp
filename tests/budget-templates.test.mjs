@@ -13,11 +13,17 @@ const app = fs.readFileSync(path.resolve('src/legacy/LegacyApp.jsx'), 'utf8');
 const DEPTS = JSON.parse(app.match(/const DEPTS=(\[[^\]]*\]);/)[1]);
 const UNITS = ['day', 'week', 'flat', 'person', 'item'];
 const TEMPLATES = { feature: FEATURE_FILM_ITEMS, short: SHORT_FILM_ITEMS, commercial: COMMERCIAL_ITEMS };
+// Departments a source budget genuinely has no section for. Script-specific SFX lines are added on upload.
+const NOT_IN_SOURCE = {
+  feature: [],
+  short: ['R - SFX & Stunts'],                                   // Elektra has no SFX/stunts section
+  commercial: ['L - Sound Equipment', 'R - SFX & Stunts'],       // Bardar books sound crew + kit as one line
+};
 
 for (const [name, items] of Object.entries(TEMPLATES)) {
   test(`${name} template runs A (Research & Development) to Z (Sales & Distribution)`, () => {
     const depts = new Set(items.map(i => i.dept));
-    for (const d of DEPTS) assert.ok(depts.has(d) || (name === 'short' && d === 'R - SFX & Stunts'), `${name} is missing ${d}`);
+    for (const d of DEPTS) assert.ok(depts.has(d) || NOT_IN_SOURCE[name].includes(d), `${name} is missing ${d}`);
     for (const i of items) {
       assert.ok(DEPTS.includes(i.dept), `${name}: unknown department ${i.dept}`);
       assert.ok(UNITS.includes(i.unit), `${name}: unknown unit ${i.unit} on ${i.description}`);
@@ -110,13 +116,26 @@ test('buildScriptBudget keeps placeholders when the script has nothing to fill t
   assert.ok(!lines.some(l => l.description === 'Picture vehicle rental'), 'no vehicles in the script → no vehicle line');
 });
 
-test('commercial keeps usage rights and voice-over alongside the script cast', () => {
+test('commercial follows the Bardar Brandy budget and is tailored to the script', () => {
+  const descs = COMMERCIAL_ITEMS.map(i => i.description);
+  for (const d of ['Producer', 'Director', '1st assistant director', 'DOP', 'Camera', 'Gaffer + best boy',
+    'Art director, crew & set-up', 'Stylist', 'Protocol officers (2)', 'Studio', 'Kiosk', 'Graphics',
+    'Title sequence', 'Music', 'Sound pack', 'Campaign photography', 'Editor', 'Colorist', 'Final mix', 'Hard drives, etc.']) {
+    assert.ok(descs.includes(d), `Bardar line missing: ${d}`);
+  }
+
   const { scenes } = parseScriptFile(SCRIPT, 'script.txt');
-  const F = buildScriptBudget({ baseItems: COMMERCIAL_ITEMS, scenes, type: 'Branded Content' })
-    .filter(l => l.dept === 'F - Talents').map(l => l.description);
+  const lines = buildScriptBudget({ baseItems: COMMERCIAL_ITEMS, scenes, type: 'Branded Content' });
+  const F = lines.filter(l => l.dept === 'F - Talents').map(l => l.description);
   assert.ok(F.includes('Talent usage & buy-out rights'));
   assert.ok(F.includes('Voice-over artist'));
   assert.ok(F.includes('Lead — KELECHI (3 scenes)'));
+  assert.ok(!F.includes('Models (5)'));
+  const O = lines.filter(l => l.dept === 'O - Location').map(l => l.description);
+  assert.ok(!O.includes('Studio') && !O.includes('Kiosk'), 'script locations replace the studio/kiosk placeholders');
+  assert.ok(O.some(d => d.startsWith('Location — MARKET')));
+  // A short commercial shoot: day lines scale to 1 day, not the feature's weeks
+  assert.equal(lines.find(l => l.description === 'DOP').qty, 1);
 });
 
 test('shoot days and locations helpers', () => {
