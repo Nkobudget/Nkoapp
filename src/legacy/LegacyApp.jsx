@@ -12,6 +12,7 @@ import { useLang } from '../i18n/LangContext';
 import { readOnboarding } from '../onboarding/storage';
 import { generateBudgetDocsHtml, budgetDocs } from './exportBudgetDocs.js';
 import { parseScriptFile, extractTextFromPdfBuffer, isSceneHeadingLine } from './scriptBreakdownParser.js';
+import { FEATURE_FILM_ITEMS, SHORT_FILM_ITEMS, COMMERCIAL_ITEMS, buildScriptBudget, classifyCast } from './budgetTemplates.js';
 import './dashboard.css';
 import { toast } from '../components/ToastProvider';
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
@@ -140,327 +141,8 @@ const toUSD=(amount,code)=>Number(amount||0)*(RATES_TO_USD[code]??0);
 
 /* ── Templates ── */
 const TEMPLATES=[
-  {id:'feature',label:'Feature Film — Full A-Z Top Sheet',type:'Feature Film',items:[
-    {dept:'A - Research & Development',description:'Researcher',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Research support & gratis',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Research materials / archival footages',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Research logistics',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'IP, rights & licensing',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Brainstorming sessions venue & meals',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Brainstorming sessions sitting allowance',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Deck creation',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Title art creation',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Script conference venue & meals',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Script conference sitting allowance',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Script writer',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Script revision venue & meals',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Script revision sitting allowance',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Script editor',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Copyright registration',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Idea patenting',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Logo trademarking',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Script printing',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Script breakdown',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Budget prep & revision',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Scheduling',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Production calendar / timeline',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Auditions announcement',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Auditions venue & coordination',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Closed audition / table casting',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Table read',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Cast rehearsals',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Technical rehearsals',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Test shoot',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Production meetings',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Equipment check',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Costume fitting',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Makeup test',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Location scouting',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Recce logistics — flights',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Recce logistics — accommodation',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Recce logistics — interstate travel',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Recce allowance — feeding',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Production office set-up',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Production office equipment rental',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Production office consumables',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Communication allowance / calls & data',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Pre-production logistics',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Special cast trainings',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Cast reveal',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Casting director',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Content creation',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Press conference',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Producer / Creative Producer',qty:1,unit:'flat',rate:400000},
-    {dept:'D - Production Team',description:'Executive Producer',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Studio Executive Producer allowance',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Line Producer',qty:1,unit:'flat',rate:250000},
-    {dept:'D - Production Team',description:'Co-Producer',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Associate Producer',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Assistant Producer',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:"Producer's Assistant",qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Production Manager',qty:1,unit:'flat',rate:100000},
-    {dept:'D - Production Team',description:'Production Coordinator',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Unit Production Manager / Fixer',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Unit Manager / Runner',qty:1,unit:'flat',rate:30000},
-    {dept:'D - Production Team',description:'Accountant',qty:1,unit:'flat',rate:80000},
-    {dept:'D - Production Team',description:'Cast Chaperone',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Production Assistant',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Admin / Secretariat',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Production Interns',qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:'Director',qty:1,unit:'flat',rate:500000},
-    {dept:'E - Creative Team',description:'Director of Photography',qty:1,unit:'flat',rate:300000},
-    {dept:'E - Creative Team',description:'1st AD',qty:1,unit:'flat',rate:150000},
-    {dept:'E - Creative Team',description:'2nd AD',qty:1,unit:'flat',rate:80000},
-    {dept:'E - Creative Team',description:'3rd AD',qty:1,unit:'flat',rate:50000},
-    {dept:'E - Creative Team',description:'Script Supervisor / Continuity',qty:1,unit:'flat',rate:60000},
-    {dept:'E - Creative Team',description:'Assistant Script Supervisor',qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:"Director's Assistant",qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:"Director's Intern",qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:'Technical Director',qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:'Cultural / Language Consultant',qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:'Extras Coordinator',qty:1,unit:'flat',rate:0},
-    {dept:'F - Talents',description:'Lead cast',qty:1,unit:'flat',rate:0},
-    {dept:'F - Talents',description:'Supporting cast',qty:1,unit:'flat',rate:0},
-    {dept:'F - Talents',description:'Extras / background talent',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'1st AC / Focus Puller',qty:1,unit:'flat',rate:80000},
-    {dept:'G - Camera & Grip Team',description:'2nd AC / Clapper Board Loader',qty:1,unit:'flat',rate:50000},
-    {dept:'G - Camera & Grip Team',description:'3rd AC / Cam Assistant',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Camera Technician',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Drone Operator',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Steadicam Operator',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'2nd Cam Operator',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Cam B 1st AC',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Key Grip',qty:1,unit:'flat',rate:80000},
-    {dept:'G - Camera & Grip Team',description:'Best Boy Grip',qty:1,unit:'flat',rate:50000},
-    {dept:'G - Camera & Grip Team',description:'Grip Technician',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'DIT',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Data Wrangler',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Camera',qty:1,unit:'flat',rate:300000},
-    {dept:'H - Camera & Grip Equipment',description:'Set of lenses',qty:1,unit:'flat',rate:150000},
-    {dept:'H - Camera & Grip Equipment',description:'Video village',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Camera accessories',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Follow focus',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Tripod',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Hi-hat, tall legs & baby legs',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Track & dolly',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Mini jib',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Crane',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Car mount',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Drone',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Steadicam',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Easy rig',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Ronin',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Dana dolly',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Apple boxes',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Go-Pro',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Black cloth',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Sand bags',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Shoulder rig',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Camera consumables',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Grip consumables',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Grip intercity travel',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Lighting Designer',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Gaffer',qty:1,unit:'flat',rate:80000},
-    {dept:'I - Light & Power Team',description:'Best Boy Electric',qty:1,unit:'flat',rate:50000},
-    {dept:'I - Light & Power Team',description:'Spark',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Riggers',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Loaders',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Genny Operator',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Genny Technician',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Genny Truck Driver',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Genny Truck Loader',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Set of lights',qty:1,unit:'flat',rate:150000},
-    {dept:'J - Light & Power Equipment',description:'Light grip',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Light accessories',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Generator & truck',qty:1,unit:'flat',rate:80000},
-    {dept:'J - Light & Power Equipment',description:'Light consumables',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Practical light support',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Generator & truck diesel',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Haze machine',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Fog machine',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Smoke machine',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Power bill',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Servicing & maintenance',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Light support — C-stands, autopole etc',qty:1,unit:'flat',rate:0},
-    {dept:'K - Sound Team',description:'Sound Engineer / Mixer',qty:1,unit:'flat',rate:100000},
-    {dept:'K - Sound Team',description:'Boom Swinger',qty:1,unit:'flat',rate:50000},
-    {dept:'K - Sound Team',description:'Sound Assistant',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Mixer / Recorder',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Lapel mics',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Boom mic & fish poles',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Headphones',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Monitors',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Sound consumables',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Time code kit',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Production Designer',qty:1,unit:'flat',rate:150000},
-    {dept:'M - Art Team',description:'Art Director',qty:1,unit:'flat',rate:100000},
-    {dept:'M - Art Team',description:'Set Dresser',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Swing Gang',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Props Master',qty:1,unit:'flat',rate:60000},
-    {dept:'M - Art Team',description:'Assistant Props Master',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Buyer',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Artisans',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Armourer',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Animal Handler',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Graphic Designer',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Artist',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Set construction',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Set dressing purchases',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Set dressing rentals',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Vehicle props',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Special sets & props',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Armoury / weaponry',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Props purchases',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Props rental',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Animals',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Art logistics',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Art consumables',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Art logistics intercity travel',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Location lease',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Location logistics',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Location scout',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Location manager',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Gratis',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Location cleaning',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Painting',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Caution fee',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Fixer',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Stylist',qty:1,unit:'flat',rate:80000},
-    {dept:'P - Wardrobe',description:'Wardrobe Manager',qty:1,unit:'flat',rate:60000},
-    {dept:'P - Wardrobe',description:'Buyer',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Wardrobe Assistant',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Tailor',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Dry cleaner',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Costume purchase',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Costume rentals',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Costume consumables',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Accessories',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Dry cleaning',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Makeup Artist',qty:1,unit:'flat',rate:80000},
-    {dept:'Q - Makeup & Hair',description:'Assistant Makeup Artist',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Hair Stylist',qty:1,unit:'flat',rate:60000},
-    {dept:'Q - Makeup & Hair',description:'Assistant Hair Stylist',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Barber',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Makeup supplies',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Makeup equipment',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Makeup consumables',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Hair supplies',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Hair equipment',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Hair consumables',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Makeup SFX',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Fight Choreographer',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Stunt Coordinator',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Stunt people',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Body double',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Pyrotechnics',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Special effects coach',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Intimacy coordinator',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Air travel (local)',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Air travel (international)',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Visas',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Airport pick-up / drop off',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Inter-city travel',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Security — personnel & transportation',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Production bus — Coaster',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Production bus — Hiace',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Camera truck — Sienna',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Cast vehicle — Sienna',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Costume truck',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Grip van',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Production utility vehicle — unit bus',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Art department van',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Fuel',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Parking & toll',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Servicing & maintenance',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'RV caravans',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Excess luggage',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Diesel',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Pre-production camp accommodation',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Pre-production camp welfare',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Accommodation — cast',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Accommodation — crew',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Food — cast',qty:1,unit:'flat',rate:30000},
-    {dept:'T - Hospitality & Welfare',description:'Food — crew',qty:1,unit:'flat',rate:180000},
-    {dept:'T - Hospitality & Welfare',description:'Food — extras',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Water',qty:1,unit:'flat',rate:10000},
-    {dept:'T - Hospitality & Welfare',description:'Craft services — cast',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Craft services — crew',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'First aid',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Medic',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Hospital bills',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Ice',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Unit supplies purchases',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Unit supplies rentals',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Holding area',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Canopies & chairs',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Mobile toilet',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Wrap party',qty:1,unit:'flat',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Insurance',qty:1,unit:'flat',rate:100000},
-    {dept:'U - Overhead & General Expenses',description:'Shoot permit',qty:1,unit:'flat',rate:50000},
-    {dept:'U - Overhead & General Expenses',description:'Gratis',qty:1,unit:'flat',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Bank charges',qty:1,unit:'flat',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Courier charges',qty:1,unit:'flat',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Police permit',qty:1,unit:'flat',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Other permits',qty:1,unit:'flat',rate:0},
-    {dept:'V - Production Support',description:'Audit',qty:1,unit:'flat',rate:0},
-    {dept:'V - Production Support',description:'Tax',qty:1,unit:'flat',rate:0},
-    {dept:'V - Production Support',description:'Legal support',qty:1,unit:'flat',rate:0},
-    {dept:'V - Production Support',description:'Safety',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Post Producer',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Post-Production Supervisor',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Editor',qty:1,unit:'flat',rate:300000},
-    {dept:'W - Post-Production Team',description:'Offline Editor',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Colorist',qty:1,unit:'flat',rate:150000},
-    {dept:'W - Post-Production Team',description:'Sound Designer & Foley',qty:1,unit:'flat',rate:150000},
-    {dept:'W - Post-Production Team',description:'Music Score',qty:1,unit:'flat',rate:150000},
-    {dept:'W - Post-Production Team',description:'Dialogue Editor',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'ADR Sound Engineer',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Final Mix',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Subtitler & Translator',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Quality Control',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'PR Content Editor — teaser, trailer',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'VFX Supervisor',qty:1,unit:'flat',rate:200000},
-    {dept:'W - Post-Production Team',description:'VFX Artist',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Music Supervisor',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Animator',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Post-production studio',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Editing suite',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Sound studio space',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Visual test',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Storage hard drive',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Back-up hard drive',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:"Producer's back-up hard drive",qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'BTS hard drive',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Transport hard drive',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Post-production logistics',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Music license',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Footage license',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Soundtrack album production',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Dolby sound export',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Poster photoshoot',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Poster design',qty:1,unit:'flat',rate:60000},
-    {dept:'Y - PR & Marketing',description:'BTS photos',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'BTS videos',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'BTS phone reels',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Cast & key crew gift item',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Merch',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Online promotions',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'OOH advertising',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Traditional media',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Publicist / PR consultant',qty:1,unit:'flat',rate:150000},
-    {dept:'Y - PR & Marketing',description:'Premiere(s)',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Media screening',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Exhibitor screening',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Social media & website promotion — in-house',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Road shows & activations',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Meet & greet',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Fans challenge & activation',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Press conference',qty:1,unit:'flat',rate:0},
-    {dept:'Z - Sales & Distribution',description:'DCP generation — cinema',qty:1,unit:'flat',rate:0},
-    {dept:'Z - Sales & Distribution',description:'Packaging & handling — streaming',qty:1,unit:'flat',rate:0},
-    {dept:'Z - Sales & Distribution',description:"Distributor's marketing fund",qty:1,unit:'flat',rate:0},
-    {dept:'Z - Sales & Distribution',description:'Festival runs',qty:1,unit:'flat',rate:0},
-  ]},
+  // Feature film: A–Z structure from the OBI AGU feature budget (see budgetTemplates.js).
+  {id:'feature',label:'Feature Film — Full A-Z Budget',type:'Feature Film',items:FEATURE_FILM_ITEMS},
   {id:'television',label:'Television Series / TV Drama',type:'Television Series / TV Show',items:[
     {dept:'A - Research & Development',description:'Series Bible & Concept Development',qty:1,unit:'flat',rate:0},
     {dept:'A - Research & Development',description:'Pilot Treatment & Series Arc',qty:1,unit:'flat',rate:0},
@@ -629,22 +311,8 @@ const TEMPLATES=[
     {dept:'W - Post-Production Team',description:'Subtitles & captions',qty:1,unit:'flat',rate:20000},
     {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:70000},
   ]},
-  {id:'shortfilm',label:'Short Film (2-day)',type:'Short Film',items:[
-    {dept:'F - Talents',description:'Lead cast (2)',qty:2,unit:'person',rate:50000},
-    {dept:'E - Creative Team',description:'Director',qty:1,unit:'flat',rate:80000},
-    {dept:'E - Creative Team',description:'DOP',qty:1,unit:'flat',rate:60000},
-    {dept:'K - Sound Team',description:'Sound recordist',qty:1,unit:'flat',rate:30000},
-    {dept:'I - Light & Power Team',description:'Gaffer / lighting',qty:1,unit:'flat',rate:25000},
-    {dept:'Q - Makeup & Hair',description:'Hair & make-up artist',qty:1,unit:'flat',rate:20000},
-    {dept:'P - Wardrobe',description:'Costume & wardrobe',qty:1,unit:'flat',rate:15000},
-    {dept:'T - Hospitality & Welfare',description:'Unit supplies — water, consumables',qty:2,unit:'day',rate:5000},
-    {dept:'S - Production Logistics',description:'Location fee',qty:1,unit:'flat',rate:30000},
-    {dept:'T - Hospitality & Welfare',description:'Feeding (10 crew)',qty:2,unit:'day',rate:30000},
-    {dept:'H - Camera & Grip Equipment',description:'Camera package',qty:2,unit:'day',rate:25000},
-    {dept:'J - Light & Power Equipment',description:'Lighting',qty:2,unit:'day',rate:15000},
-    {dept:'W - Post-Production Team',description:'Edit & grade',qty:1,unit:'flat',rate:60000},
-    {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:40000},
-  ]},
+  // Short film: A–Z structure from the Elektra short-film budget (see budgetTemplates.js).
+  {id:'shortfilm',label:'Short Film — A-Z Budget',type:'Short Film',items:SHORT_FILM_ITEMS},
   {id:'musicvideo',label:'Music Video (1-day)',type:'Music Video',items:[
     {dept:'F - Talents',description:'Artist fee',qty:1,unit:'flat',rate:200000},
     {dept:'F - Talents',description:'Dancers / background (6)',qty:6,unit:'person',rate:20000},
@@ -680,46 +348,8 @@ const TEMPLATES=[
     {dept:'W - Post-Production Team',description:'Music licence / score',qty:1,unit:'flat',rate:60000},
     {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:90000},
   ]},
-  {id:'branded',label:'TV / Online Commercial',type:'Branded Content',items:[ // built from NEW_BUDGET_TEMPLATE.xlsx — structure only, rates left at 0 for the producer to fill in
-    {dept:'D - Production Team',description:'Producer',qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:'Director',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'1st Assistant Director',qty:1,unit:'flat',rate:0},
-    {dept:'F - Talents',description:'Models',qty:1,unit:'flat',rate:0},
-    {dept:'F - Talents',description:'Extras (background audience)',qty:1,unit:'day',rate:0},
-    {dept:'D - Production Team',description:'Production managers',qty:1,unit:'day',rate:0},
-    {dept:'D - Production Team',description:'Production coordinators',qty:1,unit:'day',rate:0},
-    {dept:'D - Production Team',description:'Runners',qty:1,unit:'day',rate:0},
-    {dept:'G - Camera & Grip Team',description:'DOP',qty:1,unit:'day',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Camera operators',qty:1,unit:'day',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Camera assistants',qty:1,unit:'day',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Camera',qty:1,unit:'day',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Camera accessories (lens, track/dolly, steadicam, etc.)',qty:1,unit:'day',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Grip',qty:1,unit:'day',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Grip accessories',qty:1,unit:'day',rate:0},
-    {dept:'K - Sound Team',description:'Sound engineer and equipment',qty:1,unit:'day',rate:0},
-    {dept:'I - Light & Power Team',description:'Gaffer + best boy',qty:1,unit:'day',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Lighting accessories',qty:1,unit:'day',rate:0},
-    {dept:'M - Art Team',description:'Art director, crew and set-up',qty:1,unit:'day',rate:0},
-    {dept:'P - Wardrobe',description:'Wardrobe for talent',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Hair and make-up',qty:1,unit:'day',rate:0},
-    {dept:'P - Wardrobe',description:'Stylist',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Protocol officers',qty:1,unit:'day',rate:0},
-    {dept:'O - Location',description:'Location 1',qty:1,unit:'day',rate:0},
-    {dept:'O - Location',description:'Location 2',qty:1,unit:'day',rate:0},
-    {dept:'S - Production Logistics',description:'Transportation — crew',qty:1,unit:'day',rate:0},
-    {dept:'S - Production Logistics',description:'Transportation — talent',qty:1,unit:'day',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Catering — crew and talent',qty:4,unit:'day',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Catering — client',qty:2,unit:'day',rate:0},
-    {dept:'W - Post-Production Team',description:'Graphics',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Title sequence',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Music',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Sound pack',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Photography (stills)',qty:1,unit:'day',rate:0},
-    {dept:'W - Post-Production Team',description:'Editor',qty:1,unit:'item',rate:0},
-    {dept:'W - Post-Production Team',description:'Colorist',qty:1,unit:'item',rate:0},
-    {dept:'W - Post-Production Team',description:'Final mix',qty:1,unit:'item',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Hard drives, etc.',qty:2,unit:'item',rate:0},
-  ]},
+  // TV / online commercial: standard A–Z commercial structure (see budgetTemplates.js).
+  {id:'branded',label:'TV / Online Commercial — A-Z Budget',type:'Branded Content',items:COMMERCIAL_ITEMS},
   {id:'animation',label:'Animation / Cartoon',type:'Animation / Cartoon',items:[
     {dept:'F - Talents',description:'Lead voice actor',qty:1,unit:'flat',rate:150000},
     {dept:'F - Talents',description:'Supporting voice cast (3)',qty:3,unit:'person',rate:50000},
@@ -794,6 +424,12 @@ const mkScene=(num,heading,ie,dn,cast,props,notes)=>({
   specialEquip:[],vfxSfx:'None',sound:'Location sound',languageNotes:'',notes:notes||''
 });
 
+/* The A–Z template for a production type; anything without its own template uses the feature structure. */
+/* The uploader calls onApply more than once for one upload (auto-apply, View Breakdown, tab refocus).
+   Claim the budget for a given upload once so those calls cannot insert it twice. */
+const recentScriptBudgets=new Map();
+const claimScriptBudget=key=>{const now=Date.now();const t=recentScriptBudgets.get(key);if(t&&now-t<120000)return false;recentScriptBudgets.set(key,now);return true;};
+const templateItemsForType=type=>(TEMPLATES.find(t=>t.type===type)||TEMPLATES.find(t=>t.id==='feature')).items;
 const COMMUNITY_TEMPLATES=[
   {id:'ct1',label:'Nollywood TV Drama',author:'Zestyn Media',type:'Television Series / TV Show',
    sub:'13-episode primetime drama',downloads:142,
@@ -6717,7 +6353,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
         open={showUpload}
         onClose={()=>setShowUpload(false)}
         project={project}
-        onApply={async (ns, scriptName)=>{
+        onApply={async (ns, scriptName, _parsedChars, summaryData)=>{
           let effectiveProjectId = project?.id;
           const newCast = deriveCastFromScenes(ns, [], false);
           try { localStorage.setItem(`nko_cast_members_${project.id}`, JSON.stringify(newCast)); } catch {}
@@ -6763,26 +6399,12 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
             locationCount: uniqueLocs
           });
 
-          // Generate structured budget lines if project currently has no budget lines
+          // Tailored A–Z budget for the chosen production type, built from the script breakdown:
+          // cast by tier under F - Talents, one line per location and picture vehicle, and only the
+          // stunt / SFX / armoury lines the script actually needs. Only when the budget is still empty.
           if (onApplyScript && (!pItems || pItems.length === 0)) {
-            const sceneCount = Math.max(1, ns.length);
-            const targetBudget = Number(project.target_budget) || 30000000;
-            const shootDays = Math.max(1, Math.min(60, Math.ceil(sceneCount / 2)));
-            const budgetLines = [
-              {dept:'Above the line',category:'Above the line',description:'Director & Screenwriter Fees',qty:1,rate:Math.round(targetBudget*0.12),currency:project.base_currency},
-              {dept:'Production crew',category:'Production crew',description:`Key Crew & Department Heads (${shootDays} days)`,qty:shootDays,rate:Math.round((targetBudget*0.20)/shootDays),currency:project.base_currency},
-              {dept:'Talent & cast',category:'Talent & cast',description:`Principal Cast & Supporting Talent (${uniqueCast||6} roles)`,qty:Math.max(1,uniqueCast||6),rate:Math.round((targetBudget*0.08)/Math.max(1,uniqueCast||6)),currency:project.base_currency},
-              {dept:'Camera',category:'Camera',description:`Cinema Camera Package & Lenses (${shootDays} days)`,qty:shootDays,rate:Math.round((targetBudget*0.09)/shootDays),currency:project.base_currency},
-              {dept:'Lighting & grip',category:'Lighting & grip',description:`Grip, Electric & Lighting Rig (${shootDays} days)`,qty:shootDays,rate:Math.round((targetBudget*0.07)/shootDays),currency:project.base_currency},
-              {dept:'Art department',category:'Art department',description:'Set Dressing, Hero Props & Construction',qty:1,rate:Math.round(targetBudget*0.06),currency:project.base_currency},
-              {dept:'Wardrobe & makeup',category:'Wardrobe & makeup',description:'Costumes, SFX Makeup & Styling',qty:1,rate:Math.round(targetBudget*0.04),currency:project.base_currency},
-              {dept:'Locations & permits',category:'Locations & permits',description:'Location Fees, Permits & Security',qty:Math.max(1,uniqueLocs||3),rate:Math.round((targetBudget*0.08)/Math.max(1,uniqueLocs||3)),currency:project.base_currency},
-              {dept:'Transport & logistics',category:'Transport & logistics',description:'Production Vehicles & Fuel',qty:shootDays,rate:Math.round((targetBudget*0.05)/shootDays),currency:project.base_currency},
-              {dept:'Catering',category:'Catering',description:`Cast & Crew Meals & Craft Services (${shootDays} days)`,qty:shootDays,rate:Math.round((targetBudget*0.04)/shootDays),currency:project.base_currency},
-              {dept:'Post-production',category:'Post-production',description:'Editing, Color Grade, Sound Design & Score',qty:1,rate:Math.round(targetBudget*0.12),currency:project.base_currency},
-              {dept:'Contingency',category:'Contingency',description:'Unforeseen Production Contingency (5%)',qty:1,rate:Math.round(targetBudget*0.05),currency:project.base_currency}
-            ];
-            onApplyScript(budgetLines);
+            const prodType = summaryData?.productionType || project.type;
+            if (claimScriptBudget(`${project.id}|${scriptName}|${ns.length}`)) onApplyScript(buildScriptBudget({ baseItems: templateItemsForType(prodType), scenes: ns, type: prodType }));
           }
         }}
         onSaveCharacter={onSaveCharacter}
@@ -9142,6 +8764,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
   const[dragging,setDragging]=useState(false);
   const[fileInfo,setFileInfo]=useState(null);
   const[parsedSummary,setParsedSummary]=useState(null);
+  const[prodType,setProdType]=useState(project?.type||'Feature Film');
   const[notif,setNotif]=useState(()=>typeof Notification!=='undefined'?Notification.permission:'unsupported');
   const fr=useRef();
   const resRef=useRef();
@@ -9170,7 +8793,9 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
   const onCloseRef=useRef(onClose);onCloseRef.current=onClose;
   useEffect(()=>{
     if(!open)return;
-    setState('idle');setErr('');setDragging(false);setFileInfo(null);setParsedSummary(null);
+    setState('idle');setErr('');setDragging(false);setFileInfo(null);setParsedSummary(null);setProdType(project?.type||'Feature Film');
+  // Reset only when the modal opens (see note above); re-running on project changes would wipe an upload in progress.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   },[open]);
   useEffect(()=>{
     if(!open)return;
@@ -9264,6 +8889,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
         headings:sampleHeadings,
         elemCount,
         vehCount,
+        productionType:prodType,
       };
 
       setParsedSummary(summaryData);
@@ -9418,6 +9044,21 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
                 </div>
               </div>
             ):(
+              <>
+              {(state==='idle'||state==='error')&&(
+                <label style={{display:'block',marginBottom:12,textAlign:'left'}}>
+                  <span style={{display:'block',fontSize:11,color:'#8A8985',fontWeight:600,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:6}}>Type of production</span>
+                  <select
+                    aria-label="Type of production"
+                    value={prodType}
+                    onChange={e=>setProdType(e.target.value)}
+                    style={{width:'100%',background:'#121215',border:'1px solid #26262B',borderRadius:10,padding:'10px 12px',color:T.cream,fontSize:13,fontFamily:'Inter,sans-serif',outline:'none'}}
+                  >
+                    {PROJ_TYPES.map(pt=><option key={pt} value={pt}>{pt==='Branded Content'?'Commercial / Branded Content':pt}</option>)}
+                  </select>
+                  <span style={{display:'block',fontSize:11,color:'#71717A',marginTop:6}}>An empty budget is filled with the A–Z template for this type, tailored to the script.</span>
+                </label>
+              )}
               <div
                 onClick={()=>(state==='idle'||state==='error')&&fr.current.click()}
                 onDragOver={e=>{e.preventDefault();if(state==='idle'||state==='error')setDragging(true);}}
@@ -9475,6 +9116,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
                   </>
                 )}
               </div>
+              </>
             )}
           </motion.div>
         </motion.div>
@@ -13511,6 +13153,7 @@ const CAST_CATEGORIES = [
   'Sub-lead',
   'Supporting Cast',
   'Day Players',
+  'Talking Extras',
   'Extras',
   'Background Extras',
   'Crowd',
@@ -13882,6 +13525,7 @@ function CastMemberModal({ open, onClose, member, onSave, onDelete, allScenes = 
                       <option value="Sub-lead">Sub-lead</option>
                       <option value="Supporting Cast">Supporting Cast</option>
                       <option value="Day Players">Day Players</option>
+                      <option value="Talking Extras">Talking Extras</option>
                       <option value="Extras">Extras</option>
                       <option value="Background Extras">Background Extras</option>
                       <option value="Crowd">Crowd</option>
@@ -17285,41 +16929,25 @@ function deriveCastFromScenes(scenesList = [], existingCast = [], isLagosDark = 
     return DEFAULT_CAST_MEMBERS;
   }
 
-  const charScenesMap = {};
-  scenesList.forEach(sc => {
-    const scNum = Number(sc.sceneNumber) || sc.sceneNumber;
-    (sc.cast || []).forEach(c => {
-      const name = String(c).trim().toUpperCase();
-      if (!name) return;
-      if (!charScenesMap[name]) charScenesMap[name] = [];
-      if (!charScenesMap[name].includes(scNum)) charScenesMap[name].push(scNum);
-    });
-  });
-
-  const sortedChars = Object.entries(charScenesMap).sort((a, b) => b[1].length - a[1].length);
+  /* Same four tiers the tailored budget uses under F - Talents (classifyCast in budgetTemplates.js):
+     lead, support, talking extras (unnamed speaking roles) and background (non-speaking crowds). */
   const existingMap = new Map();
   (existingCast || []).forEach(m => {
     if (m.character) existingMap.set(m.character.trim().toUpperCase(), m);
   });
-
-  const castList = sortedChars.map(([charName, scNums], idx) => {
-    const prev = existingMap.get(charName);
-    const count = scNums.length;
-    let category = 'Day Players';
-    if (idx < 2 || count >= 5) {
-      category = 'Lead Actors';
-    } else if (idx < 4 || count >= 3) {
-      category = 'Sub-lead';
-    } else if (count >= 2) {
-      category = 'Supporting Cast';
-    }
-
+  const tiers = classifyCast(scenesList);
+  const toNum = n => Number(n) || n;
+  let idx = 0;
+  const member = (entry, category, tier, isExtra) => {
+    idx += 1;
+    const prev = existingMap.get(entry.name.toUpperCase());
     return {
-      id: prev?.id || `cast-${idx + 1}-${Date.now()}`,
+      id: prev?.id || `cast-${idx}-${Date.now()}`,
       actorName: prev?.actorName || '',
-      character: charName,
+      character: entry.name,
       category: prev?.category || category,
-      scenes: scNums.sort((a, b) => Number(a) - Number(b)),
+      tier,
+      scenes: entry.scenes.map(toNum).sort((a, b) => Number(a) - Number(b)),
       availability: prev?.availability || 'Confirmed',
       callTime: prev?.callTime || '',
       onSetTime: prev?.onSetTime || '',
@@ -17327,14 +16955,24 @@ function deriveCastFromScenes(scenesList = [], existingCast = [], isLagosDark = 
       phone: prev?.phone || '',
       email: prev?.email || '',
       notes: prev?.notes || '',
-      isExtra: false,
+      isExtra,
     };
-  });
+  };
 
-  const extrasFromPrev = (existingCast || []).filter(m => m.isExtra || ['Extras', 'Background Extras', 'Crowd'].includes(m.category));
-  if (extrasFromPrev.length > 0) {
-    castList.push(...extrasFromPrev);
-  }
+  const castList = [
+    ...tiers.lead.map(e => member(e, 'Lead Actors', 'lead', false)),
+    ...tiers.support.map(e => member(e, 'Supporting Cast', 'supporting', false)),
+    ...tiers.talkingExtras.map(e => member(e, 'Talking Extras', 'day_player', false)),
+    // Background crowds are listed for planning but are not saved as named characters (isExtra).
+    ...tiers.background.map(e => member(e, 'Background Extras', 'extra', true)),
+  ];
+
+  // Keep extras the producer added by hand, unless the script now lists the same group.
+  const listed = new Set(castList.map(m => m.character.toUpperCase()));
+  const extrasFromPrev = (existingCast || []).filter(m =>
+    (m.isExtra || ['Extras', 'Background Extras', 'Crowd'].includes(m.category))
+    && !listed.has(String(m.character || '').toUpperCase()));
+  castList.push(...extrasFromPrev);
 
   return castList;
 }
@@ -17570,7 +17208,7 @@ function deriveVehiclesFromScenes(scenesList = [], existingVehicles = [], isLago
   return vehiclesList;
 }
 
-function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharactersBatch,onAddScene,onAddScenes,onDeleteScene,onUpdateScene,onDedupeScenes,isOwner,items=[],advances=[],reconEntries=[],payees=[],purchaseOrders=[],initialOpenUpload=false,onResetInitialOpenUpload}){
+function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharactersBatch,onApplyScript,onAddScene,onAddScenes,onDeleteScene,onUpdateScene,onDedupeScenes,isOwner,items=[],advances=[],reconEntries=[],payees=[],purchaseOrders=[],initialOpenUpload=false,onResetInitialOpenUpload}){
   const mob=useIsMobile();
   const[activeTab,setActiveTab]=useState('scenes'); // 'scenes' | 'cast' | 'locations' | 'elements' | 'vehicles'
   const[statusFilter,setStatusFilter]=useState('all'); // 'all' | 'ready' | 'incomplete'
@@ -18322,7 +17960,7 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
         open={showUpload}
         onClose={()=>setShowUpload(false)}
         project={project}
-        onApply={async (ns, scriptName)=>{
+        onApply={async (ns, scriptName, _parsedChars, summaryData)=>{
           let effectiveProjectId = project?.id;
           const newCast = deriveCastFromScenes(ns, castMembers, false);
           saveCastMembersList(newCast);
@@ -18367,6 +18005,10 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
             characterCount: uniqueCast,
             locationCount: uniqueLocs
           });
+          if (onApplyScript && !(items || []).some(i => matchesProject(i.project_id, project.id, project.name))) {
+            const prodType = summaryData?.productionType || project.type;
+            if (claimScriptBudget(`${project.id}|${scriptName}|${ns.length}`)) onApplyScript(buildScriptBudget({ baseItems: templateItemsForType(prodType), scenes: ns, type: prodType }));
+          }
         }}
         onSaveCharacter={onSaveCharacter}
         onSaveCharactersBatch={onSaveCharactersBatch}
@@ -20953,7 +20595,7 @@ function Workspace(){
     const rows=lines.map(l=>({
       project_id:verifiedProjectId,
       user_id:user.id,
-      dept:forceDeptOverride(l.description)||(DEPTS.includes(l.dept)?l.dept:smartDeptFallback(l.description,l.dept)),
+      dept:(l.lockDept&&DEPTS.includes(l.dept))?l.dept:(forceDeptOverride(l.description)||(DEPTS.includes(l.dept)?l.dept:smartDeptFallback(l.description,l.dept))),
       description:String(l.description||'').slice(0,200),
       qty:Number(l.qty)||1,
       unit:UNITS.includes(l.unit)?l.unit:'flat',
@@ -21496,7 +21138,7 @@ function Workspace(){
           {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
           {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onUpdateScene={updateScene} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='revenue'&&<RevenueView project={project} items={revenueItems} onAdd={addRevenueItem} onUpdate={updateRevenueItem} onRemove={removeRevenueItem} isOwner={!project?.user_id || project?.user_id===user.id}/>}
-          {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
+          {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
           {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrders} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='payments'&&<PaymentsView project={project} items={pBudget} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddPayee={addPayee} onAddPayment={addPayment} onRemovePayment={removePayment} onAttachReceipt={attachReceipt} onUpdatePayee={updatePayee} onUpdatePayment={updatePayment} onDeletePayee={deletePayee} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='po'&&<PurchaseOrdersView project={project} items={pBudget} purchaseOrders={purchaseOrders} onCreatePO={addPO} onUpdatePO={updatePO} onDeletePO={deletePO} isOwner={!project?.user_id || project?.user_id===user.id}/>}
