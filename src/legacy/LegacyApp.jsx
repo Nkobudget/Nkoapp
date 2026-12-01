@@ -5972,6 +5972,13 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
   const[deptFilter,setDeptFilter]=useState('all');
   const[showUpload,setShowUpload]=useState(false);
   const[uploadBanner,setUploadBanner]=useState(null);
+  const[scriptStatus,setScriptStatus]=useState({state:'idle',fileName:''});
+  const scriptWorking=scriptStatus.state==='reading'||scriptStatus.state==='analyzing';
+  // After parsing, scenes and cast are still being saved; keep the progress banner until the success banner arrives.
+  const scriptSaving=scriptStatus.state==='saving'||(scriptStatus.state==='done'&&!uploadBanner);
+  const scriptPending=scriptWorking||scriptSaving;
+  // A new upload replaces the previous success banner.
+  useEffect(()=>{if(scriptStatus.state==='reading')setUploadBanner(null);},[scriptStatus.state]);
   const[phaseFilter,setPhaseFilter]=useState('all');
   const[expandedDepts,setExpandedDepts]=useState({});
   const[editingId,setEditingId]=useState(null);
@@ -6341,8 +6348,48 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
         </div>
       </div>
 
-      {/* Upload Success Banner */}
-      {uploadBanner&&(
+      {/* Upload progress → success banner */}
+      {scriptPending?(
+        <motion.div
+          initial={{opacity:0,y:-8}}
+          animate={{opacity:1,y:0}}
+          role="status"
+          aria-live="polite"
+          style={{
+            background:'linear-gradient(90deg, rgba(245,196,81,0.12) 0%, rgba(245,196,81,0.04) 100%)',
+            border:'1px solid rgba(245,196,81,0.38)',
+            borderRadius:12,
+            padding:'12px 18px',
+            marginBottom:16,
+            display:'flex',
+            alignItems:'center',
+            justifyContent:'space-between',
+            gap:12,
+            boxShadow:'0 4px 16px rgba(0,0,0,0.35)',
+          }}
+        >
+          <div style={{display:'flex',alignItems:'center',gap:10}}>
+            <div style={{width:28,height:28,borderRadius:8,background:'rgba(245,196,81,0.16)',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+              <motion.span animate={{rotate:360}} transition={{duration:1,repeat:Infinity,ease:'linear'}} style={{display:'inline-block',width:14,height:14,borderRadius:'50%',border:'2px solid rgba(245,196,81,0.3)',borderTopColor:'#F5C451'}}/>
+            </div>
+            <div>
+              <div style={{color:'#F0E8D0',fontSize:13,fontWeight:700,fontFamily:'Inter,sans-serif'}}>
+                {scriptSaving?'Saving':'Analyzing'} script &ldquo;{scriptStatus.fileName||'script'}&rdquo;…
+              </div>
+              <div style={{color:'#A1A1AA',fontSize:11,marginTop:1,fontFamily:'Inter,sans-serif'}}>
+                {scriptSaving?'Saving scenes, cast and the budget to this production…':'Reading scenes, speaking cast and production elements. You can keep working — you will be notified when it is done.'}
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={()=>setShowUpload(true)}
+            style={{background:'none',border:'1px solid rgba(245,196,81,0.35)',borderRadius:8,color:'#F5C451',cursor:'pointer',padding:'5px 10px',fontSize:11,fontWeight:600,fontFamily:'Inter,sans-serif',flexShrink:0}}
+          >
+            View progress
+          </button>
+        </motion.div>
+      ):uploadBanner&&(
         <motion.div
           initial={{opacity:0,y:-8}}
           animate={{opacity:1,y:0}}
@@ -6374,7 +6421,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
           </div>
           <button
             type="button"
-            onClick={()=>setUploadBanner(null)}
+            onClick={()=>{setUploadBanner(null);setScriptStatus({state:'idle',fileName:''});}}
             style={{background:'none',border:'none',color:'#71717A',cursor:'pointer',padding:4,display:'flex',alignItems:'center'}}
             aria-label="Dismiss banner"
           >
@@ -6387,12 +6434,16 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
         open={showUpload}
         onClose={()=>setShowUpload(false)}
         project={project}
+        runInBackground
+        onStatusChange={setScriptStatus}
         onApply={async (ns, scriptName, _parsedChars, summaryData)=>{
           let effectiveProjectId = project?.id;
+          let saveOk = true;
           const newCast = deriveCastFromScenes(ns, [], false);
           try { localStorage.setItem(`nko_cast_members_${project.id}`, JSON.stringify(newCast)); } catch {}
           if (onSaveCharactersBatch) {
             const res = await onSaveCharactersBatch(newCast, project?.id, scriptName, ns, { silent: Boolean(summaryData?.silent) });
+            if (res && typeof res === 'object' && res.success === false) saveOk = false;
             if (res && typeof res === 'object' && res.projectId) {
               effectiveProjectId = res.projectId;
             }
@@ -6437,6 +6488,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
           // cast by tier under F - Talents, one line per location and picture vehicle, and only the
           // stunt / SFX / armoury lines the script actually needs. Only when the budget is still empty.
           applyUploadedScriptBudget({ onApplyScript, project, scriptName, scenes: ns, summaryData, existingItems: pItems || [] });
+          return saveOk; // the background uploader only shows "Successfully uploaded" when this is true
         }}
         onSaveCharacter={onSaveCharacter}
       />
@@ -8799,7 +8851,9 @@ const shareBreakdown=(scenesIn,project,charactersIn=[])=>{
     </div>${castPage}${schedulePage}${locPage}${elementsPage}${sheets}</body></html>`;
   openThemed(html,'dark');
 };
-function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
+/* runInBackground (Budget page only): the modal may be closed while a script is still being read;
+   progress is reported through onStatusChange and a notification appears when it finishes. */
+function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter,runInBackground=false,onStatusChange}){
   const{t:tr}=useLang();
   const[state,setState]=useState('idle');
   const[err,setErr]=useState('');
@@ -8807,6 +8861,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
   const[fileInfo,setFileInfo]=useState(null);
   const[parsedSummary,setParsedSummary]=useState(null);
   const[prodType,setProdType]=useState(project?.type||'Feature Film');
+  const[saving,setSaving]=useState(false); // background mode: parsed, scenes/cast/budget still being saved
   const[notif,setNotif]=useState(()=>typeof Notification!=='undefined'?Notification.permission:'unsupported');
   const fr=useRef();
   const resRef=useRef();
@@ -8833,18 +8888,26 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
      background but the modal never showed the success view. */
   const stateRef=useRef(state);stateRef.current=state;
   const onCloseRef=useRef(onClose);onCloseRef.current=onClose;
+  const openRef=useRef(open);openRef.current=open;
+  const onStatusRef=useRef(onStatusChange);onStatusRef.current=onStatusChange;
+  const isWorking=st=>st==='reading'||st==='analyzing';
+  const canClose=()=>runInBackground||!isWorking(stateRef.current);
   useEffect(()=>{
     if(!open)return;
+    if(isWorking(stateRef.current))return; // a background upload is still running
     setState('idle');setErr('');setDragging(false);setFileInfo(null);setParsedSummary(null);setProdType(project?.type||'Feature Film');
   // Reset only when the modal opens (see note above); re-running on project changes would wipe an upload in progress.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[open]);
   useEffect(()=>{
     if(!open)return;
-    const onKey=e=>{if(e.key==='Escape'&&stateRef.current!=='reading'&&stateRef.current!=='analyzing')onCloseRef.current?.();};
+    const onKey=e=>{if(e.key==='Escape'&&canClose())onCloseRef.current?.();};
     window.addEventListener('keydown',onKey);
     return()=>window.removeEventListener('keydown',onKey);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   },[open]);
+  // Report progress to the page (used to show "Analyzing…" while the modal is closed).
+  useEffect(()=>{onStatusRef.current?.({state:saving&&state==='done'?'saving':state,fileName:fileInfo?.name||''});},[state,fileInfo,saving]);
 
   const process=async f=>{
     const isPDF=f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf');
@@ -8946,14 +9009,27 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
       setState('done');
 
       // Automatically apply to production immediately so scenes are populated in the workspace!
-      try {
-        // Quietly: the modal already shows the success view. The notification comes from the apply on close.
-        onApply(scenes, f.name, characters, { ...summaryData, silent: true });
-      } catch (err) {
-        console.warn('Auto apply failed:', err);
+      if (runInBackground) {
+        // Save once, now. The modal shows "Analyzing…" until the save finishes, then the notification fires.
+        setSaving(true);
+        Promise.resolve(onApply(scenes, f.name, characters, { ...summaryData, silent: true }))
+          .then(ok => {
+            if (ok === false) return; // the save reported its own error
+            toast.success('Successfully uploaded', `Script "${f.name}" (${summaryData.sceneCount} scenes, ${summaryData.characterCount} cast) uploaded & ready to schedule.`);
+          })
+          .catch(err => console.warn('Auto apply failed:', err))
+          .finally(() => setSaving(false));
+      } else {
+        try {
+          // Quietly: the modal already shows the success view. The notification comes from the apply on close.
+          onApply(scenes, f.name, characters, { ...summaryData, silent: openRef.current });
+        } catch (err) {
+          console.warn('Auto apply failed:', err);
+        }
       }
 
-      if(document.visibilityState==='hidden'){
+      // Re-apply on tab refocus — not in background mode, which already saved above.
+      if(!runInBackground&&document.visibilityState==='hidden'){
         resRef.current={scenes,scriptName:f.name,characters,summaryData};
       }
     }catch(e){
@@ -8964,6 +9040,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
   };
 
   const handleApplyAndClose=()=>{
+    if(runInBackground){onClose?.();return;} // already saved (or saving) — just close
     if(parsedSummary){
       try {
         onApply(parsedSummary.scenes, parsedSummary.scriptName, parsedSummary.characters, parsedSummary);
@@ -8980,7 +9057,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
           animate={{opacity:1}}
           exit={{opacity:0}}
           transition={{duration:0.18,ease:'easeOut'}}
-          onClick={()=>{if(state!=='reading'&&state!=='analyzing')onClose?.();}}
+          onClick={()=>{if(canClose())onClose?.();}}
           style={{position:'fixed',inset:0,zIndex:1050,background:'rgba(0,0,0,0.78)',backdropFilter:'blur(8px)',WebkitBackdropFilter:'blur(8px)',display:'flex',alignItems:'center',justifyContent:'center',padding:20}}
         >
           <motion.div
@@ -8994,33 +9071,36 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,marginBottom:18}}>
               <div>
                 <h3 style={{margin:0,fontSize:18,fontWeight:700,color:T.cream,letterSpacing:'-0.02em'}}>
-                  {state==='done'?'Script uploaded':'Upload script'}
+                  {state==='done'?(runInBackground&&saving?'Uploading script':'Script uploaded'):'Upload script'}
                 </h3>
                 <div style={{fontSize:12,color:'#8A8985',marginTop:4}}>
-                  {state==='done'?'Breakdown complete. Review and apply to your workspace.':'Upload a screenplay to parse scenes, speaking cast and production elements.'}
+                  {state==='done'?(runInBackground&&saving?'Saving scenes, cast and budget to your workspace…':'Breakdown complete. Review and apply to your workspace.'):'Upload a screenplay to parse scenes, speaking cast and production elements.'}
                 </div>
               </div>
               <button
                 type="button"
                 aria-label="Close"
-                onClick={()=>{if(state!=='reading'&&state!=='analyzing')onClose?.();}}
+                onClick={()=>{if(canClose())onClose?.();}}
                 style={{background:'none',border:'none',color:'#71717A',cursor:'pointer',padding:4,display:'flex',alignItems:'center',justifyContent:'center',borderRadius:6}}
               >
                 <X size={16}/>
               </button>
             </div>
 
-            {state==='analyzing'&&<div style={{background:'rgba(82,176,122,0.1)',border:'1px solid rgba(82,176,122,0.35)',borderRadius:10,padding:'10px 14px',marginBottom:12}}><div style={{fontSize:12,color:'#4CAF7A',fontFamily:'Inter,sans-serif'}}>{notif==='granted'?tr('notifOn'):tr('keepScreenOpen')}</div></div>}
+            {state==='analyzing'&&<div style={{background:'rgba(82,176,122,0.1)',border:'1px solid rgba(82,176,122,0.35)',borderRadius:10,padding:'10px 14px',marginBottom:12}}><div style={{fontSize:12,color:'#4CAF7A',fontFamily:'Inter,sans-serif'}}>{runInBackground?'You can close this window — the budget page shows the progress and you will be notified when the upload is done.':(notif==='granted'?tr('notifOn'):tr('keepScreenOpen'))}</div></div>}
 
             {state==='done'&&parsedSummary?(
               <div style={{textAlign:'left'}}>
                 {/* File Success Header Card */}
                 <div style={{background:'linear-gradient(180deg, rgba(82,176,122,0.12) 0%, rgba(82,176,122,0.04) 100%)',border:'1px solid rgba(82,176,122,0.35)',borderRadius:12,padding:'14px 16px',display:'flex',alignItems:'center',gap:12,marginBottom:14}}>
-                  <div style={{width:38,height:38,borderRadius:10,background:'rgba(82,176,122,0.2)',display:'flex',alignItems:'center',justifyContent:'center',color:'#4CAF7A',flexShrink:0}}>
-                    <CheckCircle2 size={22} strokeWidth={2.4}/>
+                  <div style={{width:38,height:38,borderRadius:10,background:runInBackground&&saving?'rgba(245,196,81,0.16)':'rgba(82,176,122,0.2)',display:'flex',alignItems:'center',justifyContent:'center',color:'#4CAF7A',flexShrink:0}}>
+                    {runInBackground&&saving
+                      ? <motion.span aria-hidden="true" animate={{rotate:360}} transition={{duration:1,repeat:Infinity,ease:'linear'}} style={{display:'inline-block',width:20,height:20,borderRadius:'50%',border:'2.5px solid rgba(245,196,81,0.3)',borderTopColor:'#F5C451'}}/>
+                      : <CheckCircle2 size={22} strokeWidth={2.4}/>}
                   </div>
-                  <div style={{minWidth:0,flex:1}}>
-                    <div style={{fontSize:14,fontWeight:700,color:'#F0E8D0'}}>Script uploaded successfully!</div>
+                  <div style={{minWidth:0,flex:1}} role="status" aria-live="polite">
+                    <div style={{fontSize:14,fontWeight:700,color:'#F0E8D0'}}>{runInBackground&&saving?'Analyzing…':'Script uploaded successfully!'}</div>
+                    {runInBackground&&saving&&<div style={{fontSize:12,color:'#F5C451',marginTop:3,lineHeight:1.45}}>Script is being uploaded — you can close this window. You'll be notified when it is uploaded fully!</div>}
                     <div style={{fontSize:11.5,color:'#A1A1AA',marginTop:2,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontFamily:'IBM Plex Mono,monospace'}}>
                       {parsedSummary.scriptName} · {fileInfo?.size||'Complete'}
                     </div>
@@ -9082,7 +9162,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
                       boxShadow:'0 6px 20px rgba(245,166,35,0.32)',
                     }}
                   >
-                    <span>View Breakdown ({parsedSummary.sceneCount} scenes)</span>
+                    <span>{runInBackground&&saving?"Close window — you'll be notified":`View Breakdown (${parsedSummary.sceneCount} scenes)`}</span>
                     <ArrowRight size={15}/>
                   </motion.button>
                   <button
