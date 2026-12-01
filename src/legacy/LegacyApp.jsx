@@ -21,6 +21,8 @@ import { DURATION, EASE_OUT, fadeUp, staggerContainer } from '../lib/motion';
 import {
   AlertCircle,
   AlertTriangle,
+  ArrowDown,
+  ArrowLeft,
   ArrowLeftRight,
   ArrowRight,
   ArrowUp,
@@ -30,6 +32,7 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  CircleDot,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -56,8 +59,10 @@ import {
   List,
   ListPlus,
   Lock,
+  Mail,
   LogOut,
   MapPin,
+  Megaphone,
   Menu,
   MessageSquare,
   MoreHorizontal,
@@ -65,7 +70,9 @@ import {
   PiggyBank,
   Plus,
   Receipt,
+  RefreshCw,
   RotateCcw,
+  Save,
   Search,
   ShieldCheck,
   SlidersHorizontal,
@@ -1226,7 +1233,7 @@ const smartDeptFallback=(desc='',rawDept='')=>{
 };
 
 /* ── Atoms ── */
-const NAV=[{id:'dashboard',e:'🎬',l:'Dashboard'},{id:'productions',e:'🎞️',l:'Productions'},{id:'overview',e:'🧭',l:'Overview'},{id:'budgets',e:'📊',l:'Budgets'},{id:'revenue',e:'💰',l:'Revenue'},{id:'breakdown',e:'📋',l:'Breakdown'},{id:'schedule',e:'🗓️',l:'Schedule'},{id:'recon',e:'🧾',l:'Recon'},{id:'payments',e:'💳',l:'Payments'},{id:'po',e:'📑',l:'Purchase Orders'},{id:'market',e:'🏪',l:'Marketplace'},{id:'ai',e:'✦',l:'AI Builder'}];
+const NAV=[{id:'dashboard',e:'🎬',l:'Dashboard'},{id:'productions',e:'🎞️',l:'Productions'},{id:'overview',e:'🧭',l:'Overview'},{id:'budgets',e:'📊',l:'Budgets'},{id:'revenue',e:'💰',l:'Revenue'},{id:'breakdown',e:'📋',l:'Breakdown'},{id:'schedule',e:'🗓️',l:'Schedule'},{id:'callsheets',e:'📄',l:'Call Sheets'},{id:'recon',e:'🧾',l:'Recon'},{id:'payments',e:'💳',l:'Payments'},{id:'po',e:'📑',l:'Purchase Orders'},{id:'market',e:'🏪',l:'Marketplace'},{id:'ai',e:'✦',l:'AI Builder'}];
 const s=(x)=>({style:x});
 const Inp=({style,...p})=><input {...p} style={{width:'100%',background:T.hi,border:`1px solid ${T.line}`,borderRadius:6,padding:'8px 10px',color:T.cream,fontSize:13,fontFamily:'Inter,sans-serif',outline:'none',boxSizing:'border-box',...style}}/>;
 const Sel=({style,...p})=><select {...p} style={{background:T.hi,border:`1px solid ${T.line}`,borderRadius:6,padding:'7px 10px',color:T.cream,fontSize:12,fontFamily:'Inter,sans-serif',outline:'none',...style}}/>;
@@ -1361,7 +1368,9 @@ function ExportMenu({onPdf,onDocs,onExcel,getPreview}){
 }
 const FS=()=><div style={{height:8,background:`repeating-linear-gradient(90deg,${T.gold} 0 12px,transparent 12px 20px)`,opacity:.4,borderRadius:1}}/>;
 
-const NAV_KEY={dashboard:'navDashboard',productions:'navProductions',overview:'navOverview',budgets:'navBudgets',revenue:'navRevenue',breakdown:'navBreakdown',schedule:'navSchedule',recon:'navRecon',payments:'navPayments',po:'navPO',market:'navMarketplace',ai:'navAI'};
+const NAV_KEY={dashboard:'navDashboard',productions:'navProductions',overview:'navOverview',budgets:'navBudgets',revenue:'navRevenue',breakdown:'navBreakdown',schedule:'navSchedule',callsheets:'navCallSheets',recon:'navRecon',payments:'navPayments',po:'navPO',market:'navMarketplace',ai:'navAI'};
+/* Sidebar label: the translation, or the page's plain name if a translation is missing (never a raw key like "navCallSheets"). */
+const navLabel=(t,id)=>{const k=NAV_KEY[id];const v=k?t(k):'';return v&&v!==k?v:(NAV.find(n=>n.id===id)?.l||id);};
 function LangToggle({compact}){
   const{lang,setLang}=useLang();
   return(
@@ -1378,6 +1387,7 @@ const NAV_ICON = {
   revenue: Coins,
   breakdown: Clapperboard,
   schedule: Calendar,
+  callsheets: ClipboardList,
   recon: Receipt,
   payments: CreditCard,
   po: FileText,
@@ -1386,7 +1396,7 @@ const NAV_ICON = {
 };
 const SIDEBAR_GROUPS = [
   { label: 'Workspace', ids: ['dashboard', 'productions'] },
-  { label: 'Management', ids: ['overview', 'budgets', 'breakdown', 'schedule', 'market', 'ai'] },
+  { label: 'Management', ids: ['overview', 'budgets', 'breakdown', 'schedule', 'callsheets', 'market', 'ai'] },
   { label: 'Finance', ids: ['po', 'payments', 'recon', 'revenue'] },
 ];
 function ProductionSwitcher({projects=[],currentId,activeProject,onSelectProject,compact=false}){
@@ -1565,7 +1575,7 @@ function Sidebar({view,setView,onSignOut,userEmail,projects=[],currentId,onSelec
                   style={{width:'100%',display:'flex',alignItems:'center',gap:10,padding:'8px 11px',borderRadius:10,border:on?'1px solid rgba(255,179,71,0.2)':'1px solid transparent',cursor:'pointer',background:on?'linear-gradient(90deg, rgba(255,179,71,0.12) 0%, rgba(255,255,255,0.03) 100%)':'transparent',color:on?T.cream:T.dim,fontFamily:'Inter,sans-serif',fontSize:13,fontWeight:on?600:500,textAlign:'left',marginBottom:3,boxShadow:on?'inset 0 1px 0 rgba(255,255,255,0.04)':'none',transition:'background 0.15s, color 0.15s, border-color 0.15s'}}
                 >
                   <Icon size={15} strokeWidth={1.75} style={{color:on?T.cream:T.faint,flexShrink:0}}/>
-                  <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t(NAV_KEY[n.id])}</span>
+                  <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{navLabel(t,n.id)}</span>
                 </motion.button>
               );
             })}
@@ -2012,7 +2022,7 @@ function MobileNav({view,setView,onSignOut,userEmail,projects=[],currentId,onSel
             <motion.button key={id} type="button" whileTap={{scale:0.94}} onClick={()=>go(id)} aria-current={on?'page':undefined} style={tabStyle(on)}>
               {on&&<motion.span layoutId="nko-mobile-nav-indicator" transition={{type:'spring',stiffness:500,damping:38}} style={{position:'absolute',top:0,left:'28%',right:'28%',height:2,borderRadius:2,background:'linear-gradient(90deg, #FFC45C 0%, #F5A623 100%)'}}/>}
               <Icon size={18} strokeWidth={on?2:1.75} style={{color:on?'#FFC45C':T.faint}}/>
-              <span style={{maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t(NAV_KEY[id])}</span>
+              <span style={{maxWidth:'100%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{navLabel(t,id)}</span>
             </motion.button>
           );
         })}
@@ -2110,7 +2120,7 @@ function MobileNav({view,setView,onSignOut,userEmail,projects=[],currentId,onSel
                             style={{display:'flex',alignItems:'center',gap:9,padding:'11px 12px',borderRadius:11,border:on?'1px solid rgba(255,179,71,0.28)':'1px solid #1E1E22',background:on?'linear-gradient(90deg, rgba(255,179,71,0.12) 0%, rgba(255,255,255,0.03) 100%)':'#121214',color:on?T.cream:T.dim,fontFamily:'Inter,sans-serif',fontSize:12.5,fontWeight:on?600:500,textAlign:'left',cursor:'pointer',minWidth:0}}
                           >
                             <Icon size={15} strokeWidth={1.75} style={{color:on?'#FFC45C':T.faint,flexShrink:0}}/>
-                            <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{t(NAV_KEY[id])}</span>
+                            <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{navLabel(t,id)}</span>
                           </motion.button>
                         );
                       })}
@@ -10978,6 +10988,1504 @@ function ExportScheduleModal({open,onClose,shootDaysCount,statusLabel,onExportPd
     </AnimatePresence>
   );
 }
+/* ── Daily Call Sheets — one row per shooting day of the selected production ──
+   Days, dates, locations, scenes and cast come from the production's schedule and breakdown.
+   "Create call sheet" builds the same call sheet as the Schedule page (callSheetPDF) and records
+   it under the same key the Schedule page reads, so both pages agree on which days are done. */
+const callSheetDate=iso=>{
+  if(!iso)return 'Date TBC';
+  const d=new Date(`${iso}T12:00:00`);
+  if(Number.isNaN(d.getTime()))return 'Date TBC';
+  return `${d.toLocaleDateString('en-GB',{weekday:'short'})} ${d.getDate()} ${d.toLocaleDateString('en-GB',{month:'short'})} ${d.getFullYear()}`;
+};
+const callSheetUpdated=ts=>{
+  if(!ts)return '—';
+  const d=new Date(ts);
+  if(Number.isNaN(d.getTime()))return '—';
+  return `${d.getDate()} ${d.toLocaleDateString('en-GB',{month:'short'})} ${d.getFullYear()}, ${d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}`;
+};
+const readCallSheetStore=projectId=>{
+  let ids=new Set(),meta={};
+  try{const raw=window.localStorage.getItem(`nko_callsheets_${projectId||'none'}`);ids=new Set(raw?JSON.parse(raw):[]);}catch{}
+  try{meta=JSON.parse(window.localStorage.getItem(`nko_callsheet_meta_${projectId||'none'}`)||'{}')||{};}catch{}
+  return{ids,meta};
+};
+
+function CallSheetsView({project,scenes=[],characters=[],days=[],onNavigate,onUpdateDay,userName}){
+  const mob=useIsMobile();
+  const[store,setStore]=useState(()=>readCallSheetStore(project?.id));
+  const[pickerOpen,setPickerOpen]=useState(false);
+  const[openDayId,setOpenDayId]=useState(null);
+  useEffect(()=>{setStore(readCallSheetStore(project?.id));setOpenDayId(null);},[project?.id]);
+
+  if(!project){
+    return(
+      <div style={{background:'#0D0D0F',border:'1px solid #1E1E22',borderRadius:16,padding:40,textAlign:'center'}}>
+        <div style={{color:T.dim,fontFamily:'Inter,sans-serif'}}>Select a production first.</div>
+      </div>
+    );
+  }
+
+  const openDay=openDayId?days.find(d=>d.id===openDayId):null;
+  if(openDay){
+    return <CallSheetEditor key={openDay.id} project={project} day={openDay} days={days} scenes={scenes} characters={characters} onUpdateDay={onUpdateDay} userName={userName} onBack={()=>{setOpenDayId(null);setStore(readCallSheetStore(project.id));}}/>;
+  }
+  const sorted=sortScenes(scenes.map(normalizeScene));
+  const byId=Object.fromEntries(sorted.map(s=>[s.id,s]));
+  const shootDays=days.filter(d=>d.kind==='shoot');
+  const shootNo={};let c0=0;days.forEach(d=>{if(d.kind==='shoot'){c0++;shootNo[d.id]=c0;}});
+  const dayScenes=d=>(d.scene_ids||[]).map(id=>byId[id]).filter(Boolean);
+  const sumPg=list=>list.reduce((s,x)=>s+(Number(x.pages8)||0),0);
+  const anyPages=sorted.some(s=>s.pages8>0);
+  const pg=e=>e>0?fmtPages8(e):'—';
+  const castCount=list=>{
+    const named=new Set(list.flatMap(sc=>[...(sc.cast||[]),...(sc.talkingExtras||[])]).map(n=>String(n).trim().toUpperCase()).filter(Boolean));
+    const background=list.reduce((m,sc)=>Math.max(m,Number(sc.backgroundActors)||0),0);
+    return named.size+background;
+  };
+  const hasCallSheet=d=>store.ids.has(d.id)||Boolean(d.call_time)||Boolean(d.cast_calls&&Object.keys(d.cast_calls).length>0);
+  const sheetStatus=d=>(d.cast_calls||{})['info:status']==='approved'?'approved':(hasCallSheet(d)?'draft':'none');
+  const preparedCount=shootDays.filter(hasCallSheet).length;
+
+  const openCallSheet=d=>setOpenDayId(d.id);
+
+  const bannerText=shootDays.length===0
+    ?'No shooting days scheduled yet. Build your schedule to start preparing daily call sheets.'
+    :preparedCount===0
+      ?'No call sheets yet. Select a shooting day to prepare your first daily call sheet.'
+      :`${preparedCount} of ${shootDays.length} call sheet${shootDays.length===1?'':'s'} prepared. Select a shooting day to create or update its call sheet.`;
+
+  const th={padding:'12px 10px',fontWeight:500,fontSize:11.5,color:'#8A8985',textAlign:'left',whiteSpace:'nowrap'};
+  const td={padding:'18px 10px',fontSize:13,color:'#D4D4D8',whiteSpace:'nowrap',verticalAlign:'middle'};
+
+  return(
+    <div>
+      {/* Breadcrumb */}
+      <div style={{display:'flex',alignItems:'center',gap:6,fontSize:13,fontFamily:'Inter,sans-serif',color:'#8A8985',marginBottom:10,flexWrap:'wrap'}}>
+        <button type="button" onClick={()=>onNavigate?.('productions')} style={{background:'none',border:'none',padding:0,color:'#8A8985',cursor:'pointer',font:'inherit'}}>Productions</button>
+        <ChevronRight size={13}/>
+        <button type="button" onClick={()=>onNavigate?.('overview')} style={{background:'none',border:'none',padding:0,color:'#8A8985',cursor:'pointer',font:'inherit'}}>{project.name}</button>
+        <ChevronRight size={13}/>
+        <span style={{color:T.cream}}>Call Sheets</span>
+      </div>
+
+      {/* Header */}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:mob?'flex-start':'flex-end',gap:mob?14:16,flexWrap:'wrap',marginBottom:mob?16:20}}>
+        <div style={{minWidth:0}}>
+          <h2 style={{margin:0,fontFamily:'Inter,sans-serif',fontSize:mob?24:32,fontWeight:700,letterSpacing:'-0.03em',color:T.cream}}>Daily Call Sheets</h2>
+          <div style={{fontSize:13.5,color:'#A1A1AA',marginTop:8,fontFamily:'Inter,sans-serif'}}>
+            Prepare, manage and distribute daily shooting information to your production team.
+          </div>
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
+          <motion.button
+            type="button"
+            whileHover={{y:-1}}
+            whileTap={{scale:0.98}}
+            onClick={()=>onNavigate?.('schedule')}
+            style={{background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream,borderRadius:10,padding:'10px 16px',fontSize:13.5,fontWeight:500,fontFamily:'Inter,sans-serif',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:8}}
+          >
+            <Calendar size={15}/>
+            <span>Schedule</span>
+          </motion.button>
+          <motion.button
+            type="button"
+            whileHover={{y:-1}}
+            whileTap={{scale:0.98}}
+            onClick={()=>setPickerOpen(true)}
+            style={{background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',border:'none',borderRadius:10,padding:'10px 18px',fontSize:13.5,fontWeight:700,fontFamily:'Inter,sans-serif',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:8,boxShadow:'0 6px 24px rgba(255,179,71,0.28), inset 0 1px 0 rgba(255,255,255,0.28)'}}
+          >
+            <Plus size={15} strokeWidth={2.5}/>
+            <span>Create Call Sheet</span>
+          </motion.button>
+        </div>
+      </div>
+
+      {/* Status banner */}
+      <div role="status" style={{display:'flex',alignItems:'center',gap:12,background:'#0D0D0F',border:'1px solid #232328',borderRadius:12,padding:'15px 20px',marginBottom:24,fontFamily:'Inter,sans-serif'}}>
+        <FileText size={18} style={{color:'#F5C451',flexShrink:0}}/>
+        <span style={{fontSize:13.5,color:T.cream}}>{bannerText}</span>
+      </div>
+
+      {/* Shooting days */}
+      <div style={{background:'#0D0D0F',border:'1px solid #232328',borderRadius:14,overflow:'hidden',fontFamily:'Inter,sans-serif'}}>
+        <div style={{padding:'20px 20px 14px',fontSize:16,fontWeight:600,color:T.cream}}>Shooting days</div>
+        <div style={{overflowX:'auto'}}>
+          <table style={{width:'100%',borderCollapse:'collapse',minWidth:860}}>
+            <thead>
+              <tr style={{borderTop:'1px solid #1C1C20',borderBottom:'1px solid #1C1C20'}}>
+                <th style={{...th,paddingLeft:20}}>Day</th>
+                <th style={th}>Date</th>
+                <th style={th}>Primary location</th>
+                <th style={th}>Scenes</th>
+                <th style={th}>Cast</th>
+                <th style={th}>Call sheet</th>
+                <th style={th}>Last updated</th>
+                <th style={{...th,textAlign:'right',paddingRight:30}}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shootDays.length===0?(
+                <tr>
+                  <td colSpan={8} style={{padding:'34px 20px',textAlign:'center',fontSize:13,color:'#71717A'}}>
+                    No shooting days yet.{' '}
+                    <button type="button" onClick={()=>onNavigate?.('schedule')} style={{background:'none',border:'none',padding:0,color:'#F5C451',fontWeight:600,cursor:'pointer',font:'inherit'}}>Open the schedule</button>
+                    {' '}to add them.
+                  </td>
+                </tr>
+              ):shootDays.map((d,i)=>{
+                const list=dayScenes(d);
+                const done=hasCallSheet(d);
+                const location=d.location||(list[0]?sceneLoc(list[0]):'')||'Location not set';
+                const st=sheetStatus(d);
+                const updated=(d.cast_calls||{})['info:savedAt']||store.meta[d.id]?.updatedAt||d.updated_at||null;
+                return(
+                  <tr key={d.id} style={{borderTop:i===0?'none':'1px solid #1C1C20'}}>
+                    <td style={{...td,paddingLeft:20,fontWeight:700,color:T.cream}}>Day {shootNo[d.id]}</td>
+                    <td style={td}>{callSheetDate(d.date)}</td>
+                    <td style={{...td,maxWidth:260,overflow:'hidden',textOverflow:'ellipsis'}} title={location}>{location}</td>
+                    <td style={td} title={anyPages?`${pg(sumPg(list))} pages`:undefined}>{list.length}</td>
+                    <td style={td}>{castCount(list)}</td>
+                    <td style={{...td,color:st==='approved'?'#52B07A':st==='draft'?'#F5C451':'#8E8E93',fontWeight:st==='none'?400:600}}>{st==='approved'?'Approved':st==='draft'?'Draft':'Not started'}</td>
+                    <td style={{...td,color:updated?'#A1A1AA':'#52525B'}}>{callSheetUpdated(updated)}</td>
+                    <td style={{...td,textAlign:'right',paddingRight:30}}>
+                      <button
+                        type="button"
+                        onClick={()=>openCallSheet(d)}
+                        style={{background:'none',border:'none',padding:0,color:'#F5C451',fontSize:13.5,fontWeight:600,fontFamily:'Inter,sans-serif',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:7}}
+                      >
+                        {done?<Pencil size={14}/>:<Plus size={15} strokeWidth={2.4}/>}
+                        <span>{done?'Edit call sheet':'Create call sheet'}</span>
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <CreateCallSheetModal
+        open={pickerOpen}
+        onClose={()=>setPickerOpen(false)}
+        shootDays={shootDays}
+        shootNo={shootNo}
+        dayScenes={dayScenes}
+        sumPg={sumPg}
+        anyPages={anyPages}
+        pg={pg}
+        existingIds={new Set(shootDays.filter(hasCallSheet).map(d=>d.id))}
+        onSelectDay={d=>{setPickerOpen(false);openCallSheet(d);}}
+      />
+    </div>
+  );
+}
+
+/* ── The issued call sheet, as a document (preview + PDF) ──
+   Inline styles only, so the same markup prints as-is from Download PDF. */
+const CS_THEMES={
+  charcoal:{id:'charcoal',label:'NKÒ Charcoal',desc:'For screens and phones',swatch:'#232327',bg:'#141416',text:'#F5F5F0',muted:'#8A8985',soft:'#D4D4D8',line:'#2A2A30',panel:'#18181B',head:'#1E1E22',accent:'#F5C451',accentText:'#0A0A0A',rule:'#D4A843'},
+  white:{id:'white',label:'Professional White Print',desc:'Optimised for printing',swatch:'#FFFFFF',bg:'#FFFFFF',text:'#111111',muted:'#6B6B6B',soft:'#2B2B2B',line:'#D9D9D6',panel:'#FAFAF8',head:'#EFEFEC',accent:'#F5C451',accentText:'#0A0A0A',rule:'#C9A13A'},
+};
+function CsDocument({th,project,draft,dayNo,totalDays,day,version,status,ordered,planned,wrap,castGroups,castIdx,sceneDetail,firstShoot,team}){
+  const cap={fontSize:11,letterSpacing:'0.12em',fontWeight:600,color:th.muted};
+  const section={padding:'26px 34px',borderTop:`1px solid ${th.line}`};
+  const kv=(k,v)=>(
+    <div style={{display:'flex',justifyContent:'space-between',gap:12,fontSize:13,padding:'4px 0'}}>
+      <span style={{color:th.muted}}>{k}</span><span style={{color:th.text,fontWeight:600,textAlign:'right'}}>{v||'—'}</span>
+    </div>
+  );
+  const thS={padding:'12px 8px',fontSize:11,fontWeight:600,letterSpacing:'0.04em',color:th.muted,textAlign:'left',background:th.head,verticalAlign:'bottom'};
+  const tdS={padding:'12px 8px',fontSize:12,color:th.soft,verticalAlign:'top',borderBottom:`1px solid ${th.line}`};
+  const longDay=day.date?new Date(`${day.date}T12:00:00`).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'}):'Date TBC';
+  const callTimes=[['General call',draft.general],['Crew call',draft.crew],['Art department call',draft.art],["Actors' call",draft.actors],['Shooting call',draft.shooting||String(planned[ordered[0]?.id]||'').split('–')[0]]].filter(([,v])=>v);
+  const crewByDept=CS_CREW_DEPTS.map(d=>({dept:d.id,people:draft.crewList.filter(m=>(m.dept===d.id)&&String(m.name||'').trim())})).filter(g=>g.people.length);
+  const safety=[['General safety',draft.safety.general],['Emergency procedures',draft.safety.procedures],['Restricted activities',draft.safety.restricted],['Set rules',draft.safety.rules],['Special instructions',draft.safety.special]].filter(([,v])=>String(v).trim());
+  const channels=draft.channels.filter(c=>String(c.channel||'').trim()||String(c.use||'').trim());
+  const safetyNotes=draft.safetyNotes.filter(n=>String(n).trim());
+  const deptNotes=CS_DEPT_NOTES.filter(d=>String(draft.deptNotes[d]).trim());
+  const bg=draft.background.filter(g=>String(g.count||'').trim()||g.call);
+  const pages=ordered.reduce((a,s)=>a+(Number(s.pages8)||0),0);
+  const heading=t=><div style={{...cap,fontSize:12,color:th.text,marginBottom:14}}>{t}</div>;
+  const block=(title,text)=>(
+    <div key={title} style={{marginBottom:12}}>
+      <div style={{fontSize:12,color:th.muted,marginBottom:3}}>{title}</div>
+      <div style={{fontSize:13,color:th.text,whiteSpace:'pre-wrap',lineHeight:1.5}}>{text}</div>
+    </div>
+  );
+  return(
+    <div style={{background:th.bg,color:th.text,fontFamily:'Inter,Arial,sans-serif',borderRadius:10,overflow:'hidden',border:`1px solid ${th.line}`}}>
+      {/* Header */}
+      <div style={{display:'flex',justifyContent:'space-between',gap:20,padding:'30px 34px 26px',borderBottom:`2px solid ${th.rule}`,flexWrap:'wrap'}}>
+        <div style={{minWidth:0}}>
+          {draft.logo&&<img src={draft.logo} alt="" style={{maxHeight:40,maxWidth:160,objectFit:'contain',marginBottom:12,display:'block'}}/>}
+          <div style={cap}>Call sheet · {project.type||'Production'}</div>
+          <div style={{fontSize:30,fontWeight:700,margin:'6px 0 8px',letterSpacing:'-0.02em'}}>{draft.title||project.name}</div>
+          <div style={{fontSize:14.5,color:th.text}}>Day {dayNo} of {totalDays} · {longDay}</div>
+          <div style={{fontSize:12.5,color:th.muted,marginTop:4}}>Version {version} · {status==='approved'?'Approved':'Draft'}</div>
+        </div>
+        <div style={{textAlign:'right'}}>
+          <div style={{display:'inline-block',background:th.accent,color:th.accentText,borderRadius:8,padding:'10px 18px',textAlign:'left'}}>
+            <div style={{fontSize:11,fontWeight:700,letterSpacing:'0.08em'}}>General call</div>
+            <div style={{fontSize:30,fontWeight:800,lineHeight:1.1}}>{draft.general||'—'}</div>
+          </div>
+          <div style={{...cap,marginTop:16}}>Est. wrap</div>
+          <div style={{fontSize:19,fontWeight:700,marginTop:2}}>{wrap||'—'}</div>
+        </div>
+      </div>
+
+      {String(draft.message).trim()&&(
+        <div style={{padding:'16px 34px',background:th.panel,borderBottom:`1px solid ${th.line}`,fontSize:14,fontWeight:600,color:th.text,whiteSpace:'pre-wrap'}}>{draft.message}</div>
+      )}
+
+      {/* Key people */}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(4,minmax(0,1fr))',gap:16,padding:'20px 34px'}}>
+        {team.map(([k,v])=>(
+          <div key={k}><div style={cap}>{k}</div><div style={{fontSize:14,marginTop:5}}>{v||'—'}</div></div>
+        ))}
+      </div>
+
+      {/* Times, conditions, meals */}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',borderTop:`1px solid ${th.line}`}}>
+        {[
+          ['Call times',callTimes.length?callTimes:[['General call','']]],
+          ['Weather & daylight',[['Conditions',draft.weather],['Temperature',draft.temperature],['Sunrise',draft.sunrise],['Sunset',draft.sunset]]],
+          ['Meals',MEALS.map(m=>[m,draft.meals[m]])],
+        ].map(([title,rows],i)=>(
+          <div key={title} style={{padding:'22px 26px',borderLeft:i?`1px solid ${th.line}`:'none'}}>
+            <div style={{...cap,marginBottom:10}}>{title}</div>
+            {rows.map(([k,v])=><Fragment key={k}>{kv(k,v)}</Fragment>)}
+            {title==='Weather & daylight'&&draft.source&&<div style={{fontSize:11,color:th.muted,marginTop:6}}>Source: {draft.source}</div>}
+          </div>
+        ))}
+      </div>
+
+      {/* Locations & emergency */}
+      <div style={section}>
+        {heading('Locations & emergency')}
+        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(300px,1fr))',gap:14}}>
+          {draft.locations.map((l,i)=>(
+            <div key={l.key} style={{border:`1px solid ${th.line}`,borderRadius:8,padding:'14px 16px'}}>
+              <div style={{fontSize:15,fontWeight:600}}>{l.name||'Location'}</div>
+              {l.address&&<div style={{fontSize:13,marginTop:3}}>{l.address}</div>}
+              <div style={{fontSize:11.5,color:th.muted,marginTop:6}}>{l.set?`Sets: ${l.set} · `:''}Scenes {l.scenes.join(', ')}</div>
+              <div style={{marginTop:8}}>
+                {(l.contactPerson||l.contactPhone)&&kv('Contact',[l.contactPerson,l.contactPhone].filter(Boolean).join(' · '))}
+                {l.parking&&kv('Parking',l.parking)}
+                {l.access&&kv('Access',l.access)}
+                {l.notes&&kv('Notes',l.notes)}
+              </div>
+              {i===0&&(
+                <div style={{borderTop:`1px solid ${th.line}`,marginTop:10,paddingTop:8}}>
+                  {kv('Nearest hospital',[draft.hospital,draft.hospitalAddress].filter(Boolean).join(' — '))}
+                  {kv('Emergency',draft.emergencyContact)}
+                </div>
+              )}
+            </div>
+          ))}
+          {draft.locations.length===0&&(
+            <div style={{fontSize:13}}>{kv('Nearest hospital',draft.hospital)}{kv('Emergency',draft.emergencyContact)}</div>
+          )}
+        </div>
+      </div>
+
+      {/* Shooting schedule */}
+      <div style={section}>
+        {heading(`Shooting schedule · ${ordered.length} scene${ordered.length===1?'':'s'}${pages?` · ${fmtPages8(pages)} pages`:''}`)}
+        <table style={{width:'100%',borderCollapse:'collapse'}}>
+          <thead><tr>{['Sc','I/E','Scene & set','D/N','Pages','Cast','Background','Props · vehicles','Time'].map(h=><th key={h} style={thS}>{h}</th>)}</tr></thead>
+          <tbody>
+            {ordered.map(sc=>{
+              const d=sceneDetail(sc);
+              const extras=[d.props,d.vehicles].filter(v=>v&&v!=='None').join(' · ');
+              return(
+                <tr key={sc.id}>
+                  <td style={{...tdS,fontWeight:700,color:th.text}}>{sc.sceneNumber}</td>
+                  <td style={tdS}>{String(sc.intExt||'').toUpperCase()}</td>
+                  <td style={{...tdS,minWidth:140}}>
+                    <div style={{color:th.text,fontWeight:500}}>{sc.heading}</div>
+                    {(day.location||sceneLoc(sc))&&<div style={{color:th.muted,fontSize:11,marginTop:2}}>{day.location||sceneLoc(sc)}</div>}
+                    {sc.synopsis&&<div style={{marginTop:4}}>{sc.synopsis}</div>}
+                    {draft.sceneNotes[sc.id]&&<div style={{marginTop:4,color:th.text,fontStyle:'italic'}}>Note: {draft.sceneNotes[sc.id]}</div>}
+                  </td>
+                  <td style={tdS}>{todLabel(sc)}</td>
+                  <td style={{...tdS,whiteSpace:'nowrap',color:th.text,fontWeight:600}}>{Number(sc.pages8)>0?fmtPages8(sc.pages8):'—'}</td>
+                  <td style={tdS}>{(sc.cast||[]).join(', ')||'—'}</td>
+                  <td style={tdS}>{d.background==='None'?'—':d.background}</td>
+                  <td style={tdS}>{extras||'—'}</td>
+                  <td style={{...tdS,whiteSpace:'nowrap'}}>{planned[sc.id]}</td>
+                </tr>
+              );
+            })}
+            {ordered.length===0&&<tr><td colSpan={9} style={tdS}>No scenes scheduled for this day.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Cast & talent */}
+      {castGroups.length>0&&(
+        <div style={section}>
+          {heading('Cast & talent')}
+          <table style={{width:'100%',borderCollapse:'collapse'}}>
+            <thead><tr>{['ID','Actor','Character','Status','Call','On set','Est. shoot','Scenes'].map(h=><th key={h} style={thS}>{h}</th>)}</tr></thead>
+            <tbody>
+              {castGroups.map(g=>(
+                <Fragment key={g.label}>
+                  <tr><td colSpan={8} style={{padding:'14px 8px 6px',fontSize:12,fontWeight:600,color:th.muted}}>{g.label}</td></tr>
+                  {g.rows.map(({a,i})=>{
+                    const scenesFor=ordered.filter(sc=>(sc.cast||[]).includes(a.name)).map(sc=>sc.sceneNumber);
+                    return(
+                      <tr key={i}>
+                        <td style={{...tdS,color:th.text,fontWeight:700}}>{castIdx.idx[a.name]||'—'}</td>
+                        <td style={{...tdS,color:th.text,fontSize:13}}>{a.actor||'—'}</td>
+                        <td style={tdS}>{String(a.name||'').toUpperCase()}</td>
+                        <td style={tdS}>{a.status||'—'}</td>
+                        <td style={{...tdS,color:th.text,fontWeight:700}}>{a.time||draft.actors||'—'}</td>
+                        <td style={tdS}>{a.onset||'—'}</td>
+                        <td style={tdS}>{a.shoot||firstShoot(a.name)||'—'}</td>
+                        <td style={tdS}>{scenesFor.join(', ')||'—'}</td>
+                      </tr>
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+          {bg.length>0&&(
+            <div style={{marginTop:18}}>
+              <div style={{fontSize:12,fontWeight:600,color:th.muted,marginBottom:6}}>Background performers</div>
+              {bg.map(g=><Fragment key={g.key}>{kv(`${g.label} (scenes ${g.scenes.join(', ')})`,[g.count?`${g.count} people`:'',g.call?`call ${g.call}`:''].filter(Boolean).join(' · '))}</Fragment>)}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Crew */}
+      {crewByDept.length>0&&(
+        <div style={section}>
+          {heading('Crew')}
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(240px,1fr))',gap:'14px 24px'}}>
+            {crewByDept.map(g=>(
+              <div key={g.dept}>
+                <div style={{fontSize:12,fontWeight:600,color:th.muted,marginBottom:4}}>{g.dept}</div>
+                {g.people.map(m=>(
+                  <div key={m.id} style={{fontSize:12.5,padding:'3px 0'}}>
+                    <span style={{color:th.text,fontWeight:500}}>{m.name}</span>
+                    <span style={{color:th.muted}}>{m.position?` · ${m.position}`:''}{m.phone?` · ${m.phone}`:''}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Safety & notes */}
+      {(safety.length||channels.length||safetyNotes.length||String(draft.announcements).trim()||deptNotes.length)>0&&(
+        <div style={section}>
+          {heading('Safety & notes')}
+          {safety.map(([k,v])=>block(k,v))}
+          {channels.length>0&&block('Walkie-talkie channels',channels.map(c=>[c.channel,c.use].filter(Boolean).join(' — ')).join('\n'))}
+          {safetyNotes.length>0&&block('Additional safety notes',safetyNotes.map(n=>`• ${n}`).join('\n'))}
+          {String(draft.announcements).trim()&&block('Production announcements',draft.announcements)}
+          {deptNotes.map(dep=>block(dep==='Other'?'Other notices':`${dep} notes`,draft.deptNotes[dep]))}
+        </div>
+      )}
+
+      <div style={{display:'flex',justifyContent:'space-between',gap:12,flexWrap:'wrap',padding:'18px 34px',borderTop:`1px solid ${th.line}`,fontSize:12,color:th.muted}}>
+        <span>{draft.title||project.name} · Day {dayNo} · Version {version}</span>
+        <span>{wrap?`Estimated wrap ${wrap} · `:''}Prepared with NKÒ</span>
+      </div>
+    </div>
+  );
+}
+
+/* ── Call sheet editor (one shooting day) ──
+   Saved on the schedule day itself: call_time = general call, cast_calls = everything else, using
+   the key scheme callSheetPDF already reads (NAME → actor call, dept:* → department calls,
+   meal:* → meals, info:* → details) plus team:* / scene:* for this editor. Unknown keys (e.g.
+   info:hospital from the Schedule page) are kept as they are. */
+const CS_TEAM_ROLES=['Director','Director of Photography','Producer','Assistant director','Light','Grip','Sound','Costume','Make Up','Art'];
+const CS_SECTIONS=[
+  {id:'overview',label:'Overview'},
+  {id:'schedule',label:'Schedule'},
+  {id:'cast',label:'Cast & Background'},
+  {id:'crew',label:'Crew'},
+  {id:'locations',label:'Locations & Safety'},
+  {id:'notes',label:'Notes & Instructions'},
+];
+/* Crew departments with suggested positions (chips). Positions already listed are not suggested again. */
+const CS_CREW_DEPTS=[
+  {id:'Production',suggest:['Executive Producer','Producer','Line Producer','Associate Producer','Production Manager','Production Coordinator','Assistant Director','Second Assistant Director']},
+  {id:'Camera',suggest:['Director of Photography','Camera Operator','First Assistant Camera','Second Assistant Camera','Camera Assistant']},
+  {id:'Art',suggest:['Production Designer','Art Director','Art Assistant','Props Master','Set Dresser']},
+  {id:'Lighting & Grip',suggest:['Gaffer','Best Boy Electric','Key Grip','Best Boy Grip','Grip Assistant']},
+  {id:'Sound',suggest:['Sound Mixer','Boom Operator','Sound Assistant']},
+  {id:'Wardrobe & Makeup',suggest:['Costume Designer','Wardrobe Manager','Makeup Artist','Makeup Assistant','Hair Stylist']},
+  {id:'Post-production & Support',suggest:['Script Supervisor','BTS Coordinator','Production Assistant','Chaperone','Transport Coordinator']},
+];
+const csCrewId=()=>Math.random().toString(36).slice(2,10);
+// First call sheet of a production: start the directory from the Overview's production team.
+const CS_TEAM_TO_CREW={
+  'Director':['Production','Director'],'Producer':['Production','Producer'],'Assistant director':['Production','Assistant Director'],
+  'Director of Photography':['Camera','Director of Photography'],'Light':['Lighting & Grip','Gaffer'],'Grip':['Lighting & Grip','Key Grip'],
+  'Sound':['Sound','Sound Mixer'],'Costume':['Wardrobe & Makeup','Costume Designer'],'Make Up':['Wardrobe & Makeup','Makeup Artist'],'Art':['Art','Art Director'],
+};
+const csCrewFromTeam=team=>Object.entries(CS_TEAM_TO_CREW)
+  .filter(([role])=>String(team[role]||'').trim())
+  .map(([role,[dept,position]])=>({id:csCrewId(),name:String(team[role]).trim(),position,dept,phone:'',email:''}));
+const csIsNameKey=k=>!k.includes(':');
+const csToMin=t=>{const m=String(t||'').match(/^(\d{1,2}):(\d{2})/);return m?Number(m[1])*60+Number(m[2]):null;};
+const csFromMin=m=>{const v=((Math.round(m)%1440)+1440)%1440;return `${String(Math.floor(v/60)).padStart(2,'0')}:${String(v%60).padStart(2,'0')}`;};
+const csAgo=iso=>{
+  if(!iso)return '';
+  const s=Math.max(0,(Date.now()-new Date(iso).getTime())/1000);
+  if(s<60)return 'less than a minute ago';
+  if(s<3600){const m=Math.floor(s/60);return `${m} minute${m===1?'':'s'} ago`;}
+  if(s<86400){const h=Math.floor(s/3600);return `${h} hour${h===1?'':'s'} ago`;}
+  return callSheetUpdated(iso);
+};
+
+/* Draft ⇄ stored day. */
+/* Breakdown locations fill empty details with stand-in text; treat that as empty here. */
+const CS_LOC_PLACEHOLDERS=new Set(['—','-','Production filming location','Location shooting permit required.','Designated production unit parking.']);
+const csReal=v=>{const t=String(v||'').trim();return t&&!CS_LOC_PLACEHOLDERS.has(t)&&!/^Set in /.test(t)?t:'';};
+const CS_LOC_FIELDS=['name','set','address','contactPerson','contactPhone','access','parking','notes'];
+const CS_SAFETY_FIELDS=['general','procedures','restricted','rules','special'];
+const CS_DEPT_NOTES=['Cast','Wardrobe','Makeup','Transport','Location','Weather','Equipment','Catering','Other'];
+
+function csDraftFromDay({day,project,dayList,castNames,brand,carryTeam,carryCrew,memberInfo,statusFor,bgGroups,locGroups}){
+  const c=day.cast_calls||{};
+  const team={};CS_TEAM_ROLES.forEach(r=>{team[r]=c[`team:${r}`]??carryTeam[r]??'';});
+  const removed=new Set(String(c['info:castRemoved']||'').split('|').filter(Boolean));
+  const known=new Set(castNames);
+  // One row per talent: Overview's "Actors' call" and Cast & Background edit the same rows.
+  const row=(name,fromScript)=>({
+    name,fromScript,time:c[name]||'',
+    actor:c[`cast:${name}:actor`]??memberInfo(name).actor??'',
+    status:c[`cast:${name}:status`]??statusFor(name),
+    onset:c[`cast:${name}:onset`]||'',
+    shoot:c[`cast:${name}:shoot`]||'',
+    category:c[`cast:${name}:category`]||'',
+  });
+  const actorCalls=[
+    ...castNames.filter(n=>!removed.has(n)).map(n=>row(n,true)),
+    ...Object.keys(c).filter(k=>csIsNameKey(k)&&!known.has(k)).map(n=>row(n,false)),
+  ];
+  // Crew directory: this day's, else the production's last call sheet, else the Overview team.
+  let crewList=[];
+  try{crewList=JSON.parse(c['crew:list']||'null')||carryCrew||[];}catch{crewList=carryCrew||[];}
+  if(!crewList.length)crewList=csCrewFromTeam(team);
+  const bgRemoved=new Set(String(c['info:bgRemoved']||'').split('|').filter(Boolean));
+  const background=bgGroups.filter(g=>!bgRemoved.has(g.key)).map(g=>({
+    key:g.key,label:g.label,scenes:g.scenes,
+    count:c[`bg:${g.key}:count`]??(g.count?String(g.count):''),
+    call:c[`bg:${g.key}:call`]||'',
+  }));
+  const ids=dayList.map(s=>s.id);
+  const stored=String(c['info:order']||'').split(',').filter(id=>ids.includes(id));
+  const order=[...stored,...ids.filter(id=>!stored.includes(id))];
+  const sceneTimes={},sceneNotes={};
+  ids.forEach(id=>{sceneTimes[id]=c[`scene:${id}:time`]||'';sceneNotes[id]=c[`scene:${id}:note`]||'';});
+  return{
+    title:brand.productionTitle||project.name||'',
+    logo:brand.logo||'',
+    team,
+    general:day.call_time||'',
+    crew:c['dept:Crew']||'',art:c['dept:Art']||'',actors:c['dept:Actors']||'',
+    shooting:c['info:shooting']||'',wrap:c['info:wrap']||'',
+    actorCalls,
+    weather:c['info:weather']||'',temperature:c['info:temperature']||'',
+    sunrise:c['info:sunrise']||'',sunset:c['info:sunset']||'',source:c['info:conditionsSource']||'',
+    meals:Object.fromEntries(MEALS.map(m=>[m,c[`meal:${m}`]||''])),
+    order,sceneTimes,sceneNotes,
+    castRemoved:[...removed],
+    background,bgRemoved:[...bgRemoved],
+    crewList,
+    // Locations: one block per location worked today; stored values win over the breakdown's.
+    locations:locGroups.map(g=>{
+      const loc={key:g.key,scenes:g.scenes};
+      CS_LOC_FIELDS.forEach(fld=>{loc[fld]=c[`loc:${g.key}:${fld}`]??g.defaults[fld]??'';});
+      return loc;
+    }),
+    hospital:c['info:hospital']||'',hospitalAddress:c['info:hospitalAddress']||'',emergencyContact:c['info:emergencyContact']||'',
+    safety:Object.fromEntries(CS_SAFETY_FIELDS.map(fld=>[fld,c[`safety:${fld}`]||''])),
+    channels:(()=>{try{return JSON.parse(c['safety:channels']||'[]')||[];}catch{return[];}})(),
+    safetyNotes:(()=>{try{return JSON.parse(c['safety:notes']||'[]')||[];}catch{return[];}})(),
+    // Notes: the general announcements start from the schedule's day notes; editing here changes only this call sheet.
+    message:c['notes:message']||'',
+    announcements:c['notes:general']??(day.notes||''),
+    deptNotes:Object.fromEntries(CS_DEPT_NOTES.map(dep=>[dep,c[`notes:${dep}`]||''])),
+  };
+}
+function csCastCallsFromDraft(draft,existing={}){
+  const out={};
+  // keep keys this editor does not manage
+  Object.entries(existing).forEach(([k,v])=>{
+    if(csIsNameKey(k))return;
+    if(/^(team|scene|cast|bg|crew|loc|safety|notes):/.test(k))return;
+    if(['dept:Crew','dept:Art','dept:Actors','info:shooting','info:wrap','info:weather','info:temperature','info:sunrise','info:sunset','info:conditionsSource','info:order','info:castRemoved','info:bgRemoved','info:hospital','info:hospitalAddress','info:emergencyContact'].includes(k))return;
+    if(k.startsWith('meal:'))return;
+    out[k]=v;
+  });
+  const set=(k,v)=>{const t=String(v??'').trim();if(t)out[k]=t;};
+  CS_TEAM_ROLES.forEach(r=>set(`team:${r}`,draft.team[r]));
+  set('dept:Crew',draft.crew);set('dept:Art',draft.art);set('dept:Actors',draft.actors);
+  set('info:shooting',draft.shooting);set('info:wrap',draft.wrap);
+  draft.actorCalls.forEach(a=>{const n=String(a.name||'').trim().toUpperCase();if(n&&!n.includes(':'))out[n]=String(a.time||'').trim();});
+  set('info:weather',draft.weather);set('info:temperature',draft.temperature);
+  set('info:sunrise',draft.sunrise);set('info:sunset',draft.sunset);set('info:conditionsSource',draft.source);
+  MEALS.forEach(m=>set(`meal:${m}`,draft.meals[m]));
+  if(draft.order.length)out['info:order']=draft.order.join(',');
+  Object.entries(draft.sceneTimes).forEach(([id,v])=>set(`scene:${id}:time`,v));
+  Object.entries(draft.sceneNotes).forEach(([id,v])=>set(`scene:${id}:note`,v));
+  draft.actorCalls.forEach(a=>{
+    const n=String(a.name||'').trim().toUpperCase();
+    if(!n||n.includes(':'))return;
+    set(`cast:${n}:actor`,a.actor);set(`cast:${n}:status`,a.status);set(`cast:${n}:onset`,a.onset);set(`cast:${n}:shoot`,a.shoot);set(`cast:${n}:category`,a.category);
+  });
+  set('notes:message',draft.message);
+  // Stored even when empty, so clearing the announcements doesn't bring the schedule's notes back.
+  out['notes:general']=String(draft.announcements||'').trim();
+  CS_DEPT_NOTES.forEach(dep=>set(`notes:${dep}`,draft.deptNotes[dep]));
+  draft.locations.forEach(l=>CS_LOC_FIELDS.forEach(fld=>set(`loc:${l.key}:${fld}`,l[fld])));
+  set('info:hospital',draft.hospital);set('info:hospitalAddress',draft.hospitalAddress);set('info:emergencyContact',draft.emergencyContact);
+  CS_SAFETY_FIELDS.forEach(fld=>set(`safety:${fld}`,draft.safety[fld]));
+  const channels=draft.channels.filter(ch=>String(ch.channel||'').trim()||String(ch.use||'').trim());
+  if(channels.length)out['safety:channels']=JSON.stringify(channels);
+  const notes=draft.safetyNotes.map(n=>String(n||'').trim()).filter(Boolean);
+  if(notes.length)out['safety:notes']=JSON.stringify(notes);
+  const crew=draft.crewList.filter(m=>String(m.name||'').trim()||String(m.position||'').trim());
+  if(crew.length)out['crew:list']=JSON.stringify(crew.map(({id,name,position,dept,phone,email})=>({id,name,position,dept,phone,email})));
+  if(draft.castRemoved.length)out['info:castRemoved']=draft.castRemoved.join('|');
+  draft.background.forEach(g=>{set(`bg:${g.key}:count`,g.count);set(`bg:${g.key}:call`,g.call);});
+  if(draft.bgRemoved.length)out['info:bgRemoved']=draft.bgRemoved.join('|');
+  return out;
+}
+
+/* Planned times: from the shooting call (or general call, or 07:00) by page count, ending at the
+   estimated wrap when one is set; otherwise at a default pace of 2½ hours a page. A time typed for
+   a scene ("08:00-09:30") wins and the next scene starts where it ends. */
+function csPlannedTimes(orderedScenes,draft){
+  const start=csToMin(draft.shooting)??csToMin(draft.general)??7*60;
+  const eighths=orderedScenes.map(s=>Number(s.pages8)>0?Number(s.pages8):2);
+  const total=eighths.reduce((a,b)=>a+b,0)||1;
+  const wrap=csToMin(draft.wrap);
+  const perEighth=wrap!=null&&wrap>start?(wrap-start)/total:18.75;
+  const out={};let t=start;
+  orderedScenes.forEach((s,i)=>{
+    const typed=String(draft.sceneTimes[s.id]||'').match(/(\d{1,2}:\d{2})\s*[-–]\s*(\d{1,2}:\d{2})/);
+    if(typed){out[s.id]=`${typed[1]}–${typed[2]}`;t=csToMin(typed[2]);return;}
+    const end=t+eighths[i]*perEighth;
+    out[s.id]=`${csFromMin(t)}–${csFromMin(end)}`;t=end;
+  });
+  return{planned:out,endMin:t};
+}
+
+const csInput={width:'100%',boxSizing:'border-box',background:'#111113',border:'1px solid #2A2A30',borderRadius:10,padding:'11px 14px',color:T.cream,fontSize:14,fontFamily:'Inter,sans-serif',outline:'none',colorScheme:'dark'};
+function CsField({label,hint,required,children}){
+  return(
+    <label style={{display:'flex',flexDirection:'column',gap:0,minWidth:0}}>
+      <span style={{fontSize:13,fontWeight:500,color:T.cream,marginBottom:hint?3:8}}>{label}{required&&<span style={{color:'#F5C451'}}> *</span>}</span>
+      {hint&&<span style={{fontSize:11.5,color:'#8A8985',marginBottom:8}}>{hint}</span>}
+      {children}
+    </label>
+  );
+}
+function CsHeading({title,desc}){
+  return(
+    <div style={{marginBottom:14}}>
+      <div style={{fontSize:14.5,fontWeight:600,color:T.cream}}>{title}</div>
+      {desc&&<div style={{fontSize:12.5,color:'#8A8985',marginTop:3}}>{desc}</div>}
+    </div>
+  );
+}
+const csDivider=<div style={{height:1,background:'#1E1E22',margin:'26px 0'}}/>;
+
+function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,userName}){
+  const mob=useIsMobile();
+  const sorted=sortScenes(scenes.map(normalizeScene));
+  const castIdx=buildCastIndex(sorted,characters);
+  const byId=Object.fromEntries(sorted.map(s=>[s.id,s]));
+  const shootDays=days.filter(d=>d.kind==='shoot');
+  const dayNo=shootDays.findIndex(d=>d.id===day.id)+1;
+  const dayList=(day.scene_ids||[]).map(id=>byId[id]).filter(Boolean);
+  const castNames=[...new Set(dayList.flatMap(sc=>sc.cast||[]))].sort((a,b)=>(castIdx.idx[a]||999)-(castIdx.idx[b]||999));
+  const brand=(()=>{try{return JSON.parse(localStorage.getItem(`nko_brand_${project.id}`)||'{}')||{};}catch{return{};}})();
+  // Team carried over from the most recent other call sheet of this production.
+  const carryTeam=(()=>{
+    const others=shootDays.filter(d=>d.id!==day.id&&CS_TEAM_ROLES.some(r=>(d.cast_calls||{})[`team:${r}`]));
+    const src=others.sort((a,b)=>String((b.cast_calls||{})['info:savedAt']||'').localeCompare(String((a.cast_calls||{})['info:savedAt']||'')))[0];
+    const out={};if(src)CS_TEAM_ROLES.forEach(r=>{out[r]=(src.cast_calls||{})[`team:${r}`]||'';});
+    return out;
+  })();
+  // Actor name and category per character: the Breakdown page's cast list, else the saved characters.
+  const castMembers=(()=>{try{const a=JSON.parse(localStorage.getItem(`nko_cast_members_${project.id}`)||'[]');return Array.isArray(a)?a:[];}catch{return[];}})();
+  const tierCategory={lead:'Lead Actors',supporting:'Supporting Cast',day_player:'Talking Extras'};
+  const memberInfo=name=>{
+    const key=String(name||'').trim().toUpperCase();
+    const m=castMembers.find(x=>String(x.character||'').trim().toUpperCase()===key);
+    if(m)return{actor:m.actorName||'',category:m.category||'Supporting Cast',known:true};
+    const ch=characters.find(x=>String(x.name||'').trim().toUpperCase()===key);
+    let notes={};try{notes=JSON.parse(ch?.role_notes||'{}')||{};}catch{}
+    return{actor:notes.actorName||'',category:notes.category||tierCategory[ch?.tier]||'Supporting Cast',known:Boolean(ch)};
+  };
+  // Start / Work / Finish from the shooting order: S on a character's first shoot day, F on the last.
+  const statusFor=name=>{
+    const onDays=shootDays.map((d,i)=>((d.scene_ids||[]).some(id=>(byId[id]?.cast||[]).includes(name))?i:-1)).filter(i=>i>=0);
+    const me=shootDays.findIndex(d=>d.id===day.id);
+    if(!onDays.length||!onDays.includes(me))return 'W';
+    return `${me===onDays[0]?'S':''}W${me===onDays[onDays.length-1]?'F':''}`;
+  };
+  // Background groups in today's scenes (crowds named in the action, plus counted extras).
+  const bgGroups=(()=>{
+    const map=new Map();
+    dayList.forEach(sc=>{
+      (sc.backgroundGroups||[]).forEach(g=>{const k=g.toLowerCase();if(!map.has(k))map.set(k,{key:k,label:g,scenes:[],count:0});map.get(k).scenes.push(sc.sceneNumber);});
+      const n=Number(sc.backgroundActors)||0;
+      if(n>0){if(!map.has('extras'))map.set('extras',{key:'extras',label:'Background extras',scenes:[],count:0});const g=map.get('extras');g.scenes.push(sc.sceneNumber);g.count=Math.max(g.count,n);}
+    });
+    return[...map.values()];
+  })();
+  // Crew directory carried over from the most recently saved other call sheet.
+  const carryCrew=(()=>{
+    const others=shootDays.filter(d=>d.id!==day.id&&(d.cast_calls||{})['crew:list']);
+    const src=others.sort((a,b)=>String((b.cast_calls||{})['info:savedAt']||'').localeCompare(String((a.cast_calls||{})['info:savedAt']||'')))[0];
+    if(!src)return null;
+    try{return(JSON.parse(src.cast_calls['crew:list'])||[]).map(m=>({...m,id:m.id||csCrewId()}));}catch{return null;}
+  })();
+  // Locations worked today: the day's location from the schedule (all scenes), else one per set.
+  const breakdownLocs=(()=>{try{const a=JSON.parse(localStorage.getItem(`nko_locations_${project.id}`)||'[]');return Array.isArray(a)?a:[];}catch{return[];}})();
+  const locKey=v=>String(v||'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'location';
+  const baseSet=v=>String(v||'').toUpperCase().replace(/\s*\(.*$/,'').replace(/^THE\s+/,'').trim();
+  const findBd=(name,sets)=>{
+    const keys=[name,...sets].map(baseSet).filter(Boolean);
+    return breakdownLocs.find(l=>[l.name,...(l.sets||[])].map(baseSet).some(k=>keys.includes(k)))||{};
+  };
+  const locDefaults=(name,sets)=>{
+    const bd=findBd(name,sets);
+    return{
+      name,set:[...new Set(sets.map(x=>String(x).toUpperCase()))].join(', '),
+      address:csReal(bd.address),contactPerson:csReal(bd.contactPerson)||csReal(bd.contactName),
+      contactPhone:csReal(bd.contactPhone)||csReal(bd.contactNumber),access:csReal(bd.accessInstructions),
+      parking:csReal(bd.parking),notes:'',
+    };
+  };
+  const locGroups=(()=>{
+    if(!dayList.length)return[];
+    if(day.location){
+      const sets=dayList.map(sceneLoc).filter(Boolean);
+      return[{key:locKey(day.location),scenes:dayList.map(s=>s.sceneNumber),defaults:locDefaults(day.location,sets)}];
+    }
+    const map=new Map();
+    dayList.forEach(sc=>{const loc=sceneLoc(sc)||'Location';const k=locKey(baseSet(loc));if(!map.has(k))map.set(k,{key:k,name:loc,scenes:[],sets:[]});const g=map.get(k);g.scenes.push(sc.sceneNumber);g.sets.push(loc);});
+    return[...map.values()].map(g=>({key:g.key,scenes:g.scenes,defaults:locDefaults(g.name,g.sets)}));
+  })();
+  const build=()=>csDraftFromDay({day,project,dayList,castNames,brand,carryTeam,carryCrew,memberInfo,statusFor,bgGroups,locGroups});
+  const[draft,setDraft]=useState(build);
+  const[baseline,setBaseline]=useState(()=>JSON.stringify(build()));
+  const[section,setSection]=useState('overview');
+  const[openScene,setOpenScene]=useState(null);
+  const[menuOpen,setMenuOpen]=useState(false);
+  const[saving,setSaving]=useState(false);
+  const[crewSearch,setCrewSearch]=useState('');
+  const[deptOpen,setDeptOpen]=useState(false);
+  const[mode,setMode]=useState('edit'); // edit | preview
+  const themeKey=`nko_callsheet_theme_${project.id}`;
+  const[themeId,setThemeId]=useState(()=>{try{return localStorage.getItem(themeKey)==='white'?'white':'charcoal';}catch{return 'charcoal';}});
+  const pickTheme=id=>{setThemeId(id);try{localStorage.setItem(themeKey,id);}catch{}};
+  const docRef=useRef(null);
+  const[addOpen,setAddOpen]=useState(false);
+  const[addSearch,setAddSearch]=useState('');
+  const[addStep,setAddStep]=useState('list'); // list | new
+  const[newCast,setNewCast]=useState({category:'Lead Actors',character:'',actor:''});
+  const openAdd=()=>{setAddSearch('');setAddStep('list');setNewCast({category:'Lead Actors',character:'',actor:''});setAddOpen(true);};
+  const CS_EXTRA_CATS=['Extras','Background Extras','Crowd'];
+  const addNewCast=()=>{
+    const name=newCast.character.trim();if(!name)return;
+    if(CS_EXTRA_CATS.includes(newCast.category)){
+      const key=`cm-${locKey(name)}`;
+      setDraft(p=>({...p,background:[...p.background.filter(g=>g.key!==key),{key,label:name,scenes:[],count:'',call:''}],bgRemoved:p.bgRemoved.filter(k=>k!==key)}));
+    }else{
+      const n=name.toUpperCase();
+      setDraft(p=>({...p,actorCalls:[...p.actorCalls.filter(a=>String(a.name).toUpperCase()!==n),{name:n,time:'',actor:newCast.actor.trim(),status:statusFor(n),onset:'',shoot:'',fromScript:castNames.includes(n),category:newCast.category}],castRemoved:p.castRemoved.filter(x=>x!==n)}));
+    }
+    setAddOpen(false);setSection('cast');
+  };
+  const blankActor={name:'',time:'',actor:'',status:'W',onset:'',shoot:'',fromScript:false};
+  const updateActor=(i,patch)=>setDraft(p=>({...p,actorCalls:p.actorCalls.map((x,j)=>j===i?{...x,...patch}:x)}));
+  // Removing a script character remembers it, so it is not added back from the scenes next time.
+  const removeActor=i=>setDraft(p=>{const r=p.actorCalls[i];return{...p,actorCalls:p.actorCalls.filter((_,j)=>j!==i),castRemoved:r?.fromScript?[...new Set([...p.castRemoved,r.name])]:p.castRemoved};});
+  const addActor=()=>setDraft(p=>({...p,actorCalls:[...p.actorCalls,{...blankActor}]}));
+  const[crewForm,setCrewForm]=useState(null); // {id|null, dept, position, name, phone, email}
+  const addCrew=(dept,position)=>setCrewForm({id:null,dept:dept||'',position:position||'',name:'',phone:'',email:''});
+  const editCrew=m=>setCrewForm({id:m.id,dept:m.dept||'',position:m.position||'',name:m.name||'',phone:m.phone||'',email:m.email||''});
+  const crewFormValid=crewForm&&crewForm.dept.trim()&&crewForm.position.trim()&&crewForm.name.trim();
+  const saveCrewForm=()=>{
+    if(!crewFormValid)return;
+    const m={dept:crewForm.dept.trim(),position:crewForm.position.trim(),name:crewForm.name.trim(),phone:crewForm.phone.trim(),email:crewForm.email.trim()};
+    setDraft(p=>({...p,crewList:crewForm.id?p.crewList.map(x=>x.id===crewForm.id?{...x,...m}:x):[...p.crewList,{id:csCrewId(),...m}]}));
+    setCrewForm(null);setCrewSearch('');
+  };
+  const removeCrew=id=>setDraft(p=>({...p,crewList:p.crewList.filter(m=>m.id!==id)}));
+  const dirty=JSON.stringify(draft)!==baseline;
+  const c=day.cast_calls||{};
+  const status=c['info:status']==='approved'?'approved':'draft';
+  const version=Number(c['info:version'])||1;
+
+  const set=(k,v)=>setDraft(p=>({...p,[k]:v}));
+  const setIn=(k,sub,v)=>setDraft(p=>({...p,[k]:{...p[k],[sub]:v}}));
+
+  const ordered=draft.order.map(id=>byId[id]).filter(Boolean);
+  const totalEighths=ordered.reduce((a,s)=>a+(Number(s.pages8)||0),0);
+  const{planned,endMin}=csPlannedTimes(ordered,draft);
+  // Talent grouped like the Breakdown cast list (Lead Actors, Supporting Cast, …); added rows last.
+  const castGroups=(()=>{
+    const groups=new Map();
+    draft.actorCalls.forEach((a,i)=>{
+      const info=memberInfo(a.name);const label=a.category||(a.fromScript||info.known?info.category:'Added talent');
+      if(!groups.has(label))groups.set(label,[]);
+      groups.get(label).push({a,i});
+    });
+    const order=[...CAST_CATEGORIES,'Added talent'];
+    return[...groups.entries()].sort((x,y)=>{const a=order.indexOf(x[0]),b=order.indexOf(y[0]);return(a<0?99:a)-(b<0?99:b);}).map(([label,rows])=>({label,rows}));
+  })();
+  const firstShoot=name=>{const sc=ordered.find(s=>(s.cast||[]).includes(name));return sc?String(planned[sc.id]||'').split('–')[0]:'';};
+  // "Add to today's call": breakdown cast not on today's call, then extras groups not yet in background.
+  const onCall=new Set(draft.actorCalls.map(a=>String(a.name||'').trim().toUpperCase()));
+  const inBackground=new Set(draft.background.map(g=>String(g.label||'').trim().toLowerCase()));
+  const sourceCast=castMembers.length?castMembers:characters.map(ch=>{const i=memberInfo(ch.name);return{id:ch.id,character:ch.name,actorName:i.actor,category:i.category,isExtra:false};});
+  const addCandidates=sourceCast.filter(m=>String(m.character||'').trim()).filter(m=>{
+    const extra=m.isExtra||['Extras','Background Extras','Crowd'].includes(m.category);
+    return extra?!inBackground.has(String(m.character).trim().toLowerCase()):!onCall.has(String(m.character).trim().toUpperCase());
+  }).map(m=>{
+    const extra=m.isExtra||['Extras','Background Extras','Crowd'].includes(m.category);
+    const count=parseInt(String(m.peopleCount||''),10)||0;
+    const name=String(m.character).trim();
+    return extra?{
+      key:`x-${m.id||name}`,title:`${count?`${count} × `:''}${name}`,sub:m.category||'Extras',
+      add:()=>setDraft(p=>({...p,background:[...p.background,{key:`cm-${locKey(name)}`,label:name,scenes:[],count:count?String(count):'',call:''}],bgRemoved:p.bgRemoved.filter(k=>k!==`cm-${locKey(name)}`)})),
+    }:{
+      key:`c-${m.id||name}`,title:name.toUpperCase(),sub:[m.actorName,m.category].filter(Boolean).join(' · '),
+      add:()=>setDraft(p=>{const n=name.toUpperCase();const fromScript=castNames.includes(n);return{...p,actorCalls:[...p.actorCalls,{name:n,time:'',actor:m.actorName||'',status:statusFor(n),onset:'',shoot:'',fromScript}],castRemoved:p.castRemoved.filter(x=>x!==n)};}),
+    };
+  }).filter(cand=>{const q=addSearch.trim().toLowerCase();return!q||`${cand.title} ${cand.sub}`.toLowerCase().includes(q);});
+  // Key people strip on the document.
+  const crewNamed=pos=>draft.crewList.filter(m=>String(m.position||'').toLowerCase()===pos.toLowerCase()&&String(m.name||'').trim()).map(m=>m.name);
+  const docTeam=[
+    ['Producers',[draft.team.Producer,...crewNamed('Executive Producer'),...crewNamed('Producer')].filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(', ')],
+    ['Director',draft.team.Director||crewNamed('Director')[0]],
+    ['Cinematographer',draft.team['Director of Photography']||crewNamed('Director of Photography')[0]],
+    ['Production manager',crewNamed('Production Manager')[0]],
+  ];
+  const location=day.location||(dayList[0]?sceneLoc(dayList[0]):'')||'Location not set';
+
+  // Required on Locations & Safety: each location's address, the nearest hospital, an emergency contact.
+  const locIssues=draft.locations.filter(l=>!String(l.address).trim()).length+(String(draft.hospital).trim()?0:1)+(String(draft.emergencyContact).trim()?0:1);
+  const deptCount=CS_DEPT_NOTES.filter(dep=>String(draft.deptNotes[dep]).trim()).length;
+  // Section status: done / todo / issues (count).
+  const actorsMissing=draft.actors?0:draft.actorCalls.filter(a=>String(a.name||'').trim()&&!a.time).length;
+  const sectionState={
+    overview:!draft.general?{kind:'issues',count:1}:(draft.team.Director&&draft.team.Producer?{kind:'done'}:{kind:'todo'}),
+    schedule:ordered.length?{kind:'done'}:{kind:'issues',count:1},
+    cast:castNames.length===0?{kind:'todo'}:(actorsMissing?{kind:'issues',count:actorsMissing}:{kind:'done'}),
+    crew:draft.crewList.some(m=>String(m.name||'').trim())?{kind:'done'}:{kind:'issues',count:1},
+    locations:locIssues?{kind:'issues',count:locIssues}:(draft.locations.length?{kind:'done'}:{kind:'todo'}),
+    notes:String(draft.message).trim()||String(draft.announcements).trim()?{kind:'done'}:{kind:'todo'},
+  };
+  const doneCount=Object.values(sectionState).filter(s=>s.kind==='done').length;
+  const needsAttention=Object.values(sectionState).some(s=>s.kind==='issues');
+
+  const stored=(extra={})=>({...csCastCallsFromDraft(draft,c),'info:savedAt':new Date().toISOString(),'info:savedBy':userName||'',...extra});
+  const persist=async(extra)=>{
+    setSaving(true);
+    try{
+      const next=JSON.stringify({...brand,productionTitle:draft.title,logo:draft.logo});
+      try{localStorage.setItem(`nko_brand_${project.id}`,next);}catch{}
+      await onUpdateDay(day.id,{call_time:draft.general||null,cast_calls:stored(extra)});
+      try{
+        const ids=new Set(JSON.parse(localStorage.getItem(`nko_callsheets_${project.id}`)||'[]'));ids.add(day.id);
+        localStorage.setItem(`nko_callsheets_${project.id}`,JSON.stringify([...ids]));
+        const mk=`nko_callsheet_meta_${project.id}`;const meta=JSON.parse(localStorage.getItem(mk)||'{}')||{};
+        meta[day.id]={updatedAt:new Date().toISOString()};localStorage.setItem(mk,JSON.stringify(meta));
+      }catch{}
+      setBaseline(JSON.stringify(draft));
+    }finally{setSaving(false);}
+  };
+  // Saving after approval starts the next version as a draft.
+  const saveDraft=()=>persist({'info:status':'draft','info:version':String(status==='approved'?version+1:version)});
+  const issued=(()=>{try{return JSON.parse(c['info:issued']||'[]')||[];}catch{return[];}})();
+  const approve=()=>persist({'info:status':'approved','info:version':String(version),
+    'info:issued':JSON.stringify([...issued.filter(v=>Number(v.version)!==version),{version,at:new Date().toISOString(),by:userName||''}])});
+  const preview=()=>{setMode('preview');setMenuOpen(false);window.scrollTo?.({top:0,behavior:'smooth'});};
+  const downloadPdf=()=>{
+    const html=docRef.current?.outerHTML;
+    if(!html){alert('The call sheet is not ready to print yet.');return;}
+    const th=CS_THEMES[themeId];
+    openPrintable(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Call sheet — ${escapeHtml(draft.title||project.name)} — Day ${dayNo}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}@page{margin:10mm}@media print{.np{display:none}}body{margin:0;background:${th.bg}}</style></head><body>${PRINT_BAR}<div style="max-width:980px;margin:0 auto;padding:16px">${html}</div></body></html>`);
+  };
+  const refreshFromSchedule=()=>setDraft(p=>({...p,order:dayList.map(s=>s.id),sceneTimes:Object.fromEntries(dayList.map(s=>[s.id,''])),sceneNotes:p.sceneNotes}));
+  const move=(id,dir)=>setDraft(p=>{const o=[...p.order];const i=o.indexOf(id);const j=i+dir;if(i<0||j<0||j>=o.length)return p;[o[i],o[j]]=[o[j],o[i]];return{...p,order:o};});
+
+  const savedAt=c['info:savedAt'];
+  const btn={borderRadius:10,padding:'10px 16px',fontSize:13.5,fontWeight:600,fontFamily:'Inter,sans-serif',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:8};
+  const grid=cols=>({display:'grid',gridTemplateColumns:mob?'1fr':`repeat(${cols}, minmax(0,1fr))`,gap:'18px 16px'});
+
+  const StateIcon=({st})=>st.kind==='done'
+    ?<CheckCircle2 size={16} style={{color:'#52B07A',flexShrink:0}}/>
+    :st.kind==='issues'?<AlertCircle size={16} style={{color:'#E06B52',flexShrink:0}}/>
+    :<CircleDot size={16} style={{color:'#F5C451',flexShrink:0}}/>;
+
+  const listText=arr=>arr&&arr.length?arr.join(', '):'None';
+  const sceneDetail=sc=>{
+    const els=(sc.productionElements||[]);
+    const props=[...(sc.props||[]),...els.filter(e=>/prop/i.test(e.category||'')).map(e=>e.name||e)];
+    const other=els.filter(e=>!/prop/i.test(e.category||'')).map(e=>`${e.category}: ${e.name}`);
+    const vehicles=[...(sc.pictureVehicles||[]).map(v=>v.detail?`${v.name} (${v.detail})`:v.name),...(sc.vehicles||[])];
+    return{
+      description:sc.synopsis||'—',
+      dayPlayers:listText(sc.talkingExtras),
+      background:bgText(sc)||'None',
+      props:listText([...new Set(props)]),
+      vehicles:listText([...new Set(vehicles)]),
+      other:listText([...(sc.wardrobe||[]).map(w=>`Wardrobe: ${w}`),...other]),
+    };
+  };
+
+  return(
+    <div style={{fontFamily:'Inter,sans-serif'}}>
+      <button type="button" onClick={onBack} style={{background:'none',border:'none',padding:0,color:'#A1A1AA',fontSize:13,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:7,marginBottom:14,fontFamily:'inherit'}}>
+        <ArrowLeft size={14}/><span>All call sheets</span>
+      </button>
+      <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
+        <h2 style={{margin:0,fontSize:mob?22:28,fontWeight:700,letterSpacing:'-0.02em',color:T.cream}}>Day {dayNo}· {callSheetDate(day.date)}</h2>
+        <span style={{fontSize:11,color:status==='approved'?'#52B07A':'#A1A1AA',border:`1px solid ${status==='approved'?'rgba(82,176,122,0.45)':'#3A3A40'}`,borderRadius:6,padding:'2px 7px'}}>{status==='approved'?'Approved':'Draft'}</span>
+      </div>
+      <div style={{fontSize:13,color:'#8A8985',marginTop:6,marginBottom:18}}>{location} · {ordered.length} scene{ordered.length===1?'':'s'} · Version {version}</div>
+
+      {/* Save bar */}
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',background:'#0D0D0F',border:'1px solid #232328',borderRadius:12,padding:'12px 16px',marginBottom:14}}>
+        <div style={{fontSize:12.5,color:'#8A8985'}}>
+          {dirty
+            ?<><span style={{color:'#F5C451'}}>Unsaved changes</span> · {doneCount} of 6 sections complete</>
+            :<>{savedAt?`Saved ${csAgo(savedAt)}${c['info:savedBy']?` by ${c['info:savedBy']}`:''} · `:'Not saved yet · '}{doneCount} of 6 sections complete</>}
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+          {mode==='preview'?(
+            <>
+              <button type="button" onClick={()=>setMode('edit')} style={{...btn,background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream}}>
+                <Pencil size={15}/><span>Edit</span>
+              </button>
+              <motion.button type="button" whileHover={{y:-1}} whileTap={{scale:0.98}} onClick={downloadPdf} style={{...btn,border:'none',background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',fontWeight:700}}>
+                <Download size={15}/><span>Download PDF</span>
+              </motion.button>
+            </>
+          ):(<>
+          <button type="button" disabled={!dirty||saving} onClick={saveDraft} style={{...btn,background:'#0F0F12',border:'1px solid #2A2A30',color:dirty?T.cream:'#52525B',cursor:dirty&&!saving?'pointer':'default'}}>
+            <Save size={15}/><span>{saving?'Saving…':'Save Draft'}</span>
+          </button>
+          <motion.button type="button" whileHover={{y:-1}} whileTap={{scale:0.98}} onClick={preview} style={{...btn,border:'none',background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',fontWeight:700}}>
+            <Eye size={15}/><span>Preview Call Sheet</span>
+          </motion.button>
+          {!dirty&&(
+            <button type="button" disabled={saving||needsAttention} title={needsAttention?'Fix the sections marked in red first':undefined} onClick={approve} style={{...btn,background:'#0F0F12',border:'1px solid #2A2A30',color:needsAttention?'#52525B':T.cream,cursor:needsAttention?'default':'pointer'}}>
+              <Check size={15}/><span>{status==='approved'?'Approved':'Approve'}</span>
+            </button>
+          )}
+          </>)}
+          <div style={{position:'relative'}}>
+            <button type="button" aria-label="More options" aria-expanded={menuOpen} onClick={()=>setMenuOpen(o=>!o)} style={{...btn,padding:'10px 12px',background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream}}>
+              <MoreHorizontal size={15}/>
+            </button>
+            {menuOpen&&(
+              <div role="menu" style={{position:'absolute',right:0,top:'calc(100% + 6px)',minWidth:220,background:'#161617',border:'1px solid #262629',borderRadius:10,padding:6,zIndex:40,boxShadow:'0 18px 40px rgba(0,0,0,0.6)'}}>
+                {[
+                  ...(mode==='preview'?[
+                    {label:'Save draft',disabled:!dirty||saving,onClick:saveDraft},
+                    {label:status==='approved'&&!dirty?'Approved':'Approve',disabled:dirty||saving||needsAttention||status==='approved',onClick:approve},
+                  ]:[]),
+                  {label:'Discard unsaved changes',disabled:!dirty,onClick:()=>{setDraft(JSON.parse(baseline));}},
+                  {label:'Back to all call sheets',onClick:onBack},
+                ].map(item=>(
+                  <button key={item.label} type="button" role="menuitem" disabled={item.disabled} onClick={()=>{setMenuOpen(false);item.onClick();}} style={{width:'100%',textAlign:'left',background:'none',border:'none',borderRadius:7,padding:'9px 10px',fontSize:13,color:item.disabled?'#52525B':T.cream,cursor:item.disabled?'default':'pointer',fontFamily:'inherit'}}>{item.label}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {needsAttention&&mode==='edit'&&(
+        <div role="alert" style={{display:'flex',alignItems:'center',gap:10,background:'rgba(224,107,82,0.08)',border:'1px solid rgba(224,107,82,0.45)',borderRadius:12,padding:'13px 16px',marginBottom:22,fontSize:13.5,color:T.cream}}>
+          <AlertCircle size={16} style={{color:'#E06B52',flexShrink:0}}/>
+          <span>Some production details need attention before this call sheet can be issued.</span>
+        </div>
+      )}
+
+      {mode==='preview'&&(
+        <div style={{display:'flex',flexDirection:mob?'column':'row',gap:24,alignItems:'flex-start',marginTop:22}}>
+          <div style={{flex:1,minWidth:0,overflowX:'auto'}}>
+            <div ref={docRef} style={{minWidth:720}}>
+              <CsDocument th={CS_THEMES[themeId]} project={project} draft={draft} dayNo={dayNo} totalDays={shootDays.length} day={day} version={version} status={status} ordered={ordered} planned={planned} wrap={draft.wrap||(ordered.length?csFromMin(endMin):'')} castGroups={castGroups} castIdx={castIdx} sceneDetail={sceneDetail} firstShoot={firstShoot} team={docTeam}/>
+            </div>
+          </div>
+          <aside style={{width:mob?'100%':284,flexShrink:0}}>
+            <div style={{fontSize:14.5,fontWeight:600,color:T.cream,marginBottom:10}}>Document theme</div>
+            <div role="radiogroup" aria-label="Document theme" style={{display:'flex',flexDirection:'column',gap:10}}>
+              {Object.values(CS_THEMES).map(t=>{
+                const on=themeId===t.id;
+                return(
+                  <button key={t.id} type="button" role="radio" aria-checked={on} onClick={()=>pickTheme(t.id)} style={{display:'flex',alignItems:'center',gap:12,textAlign:'left',background:on?'rgba(245,196,81,0.06)':'#0D0D0F',border:`1px solid ${on?'rgba(245,196,81,0.55)':'#232328'}`,borderRadius:12,padding:'13px 14px',cursor:'pointer',fontFamily:'inherit'}}>
+                    <span style={{width:28,height:28,borderRadius:6,background:t.swatch,border:'1px solid #3A3A40',flexShrink:0}}/>
+                    <span><span style={{display:'block',fontSize:14,color:T.cream}}>{t.label}</span><span style={{display:'block',fontSize:12,color:'#8A8985',marginTop:2}}>{t.desc}</span></span>
+                  </button>
+                );
+              })}
+            </div>
+            <div style={{fontSize:14.5,fontWeight:600,color:T.cream,margin:'24px 0 8px'}}>Issued versions</div>
+            {issued.length===0?(
+              <div style={{fontSize:13,color:'#8A8985'}}>Not issued yet.</div>
+            ):(
+              <div style={{display:'flex',flexDirection:'column',gap:8}}>
+                {issued.slice().sort((a,b)=>b.version-a.version).map(v=>(
+                  <div key={v.version} style={{fontSize:13,color:'#D4D4D8'}}>
+                    Version {v.version} <span style={{color:'#8A8985'}}>· {callSheetUpdated(v.at)}{v.by?` · ${v.by}`:''}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+
+      {mode==='edit'&&(
+      <div style={{display:'flex',flexDirection:mob?'column':'row',gap:20,alignItems:'flex-start'}}>
+        {/* Sections */}
+        <nav aria-label="Call sheet sections" style={{width:mob?'100%':220,flexShrink:0,background:'#0D0D0F',border:'1px solid #232328',borderRadius:12,padding:6,position:mob?'static':'sticky',top:16}}>
+          {CS_SECTIONS.map(s=>{
+            const st=sectionState[s.id];const active=section===s.id;
+            return(
+              <button key={s.id} type="button" aria-current={active?'true':undefined} onClick={()=>setSection(s.id)} style={{width:'100%',display:'flex',alignItems:'center',gap:10,padding:'11px 12px',borderRadius:8,border:'none',background:active?'#1C1C20':'transparent',color:T.cream,fontSize:13.5,cursor:'pointer',textAlign:'left',fontFamily:'inherit'}}>
+                <StateIcon st={st}/>
+                <span style={{flex:1}}>{s.label}</span>
+                {st.kind==='issues'&&<span style={{fontSize:11,color:'#E06B52'}}>{st.count}</span>}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Content */}
+        <div style={{flex:1,minWidth:0,background:'#0D0D0F',border:'1px solid #232328',borderRadius:12,padding:mob?'18px 16px':'24px 24px 30px'}}>
+          {section==='overview'&&(
+            <div>
+              <div style={{fontSize:18,fontWeight:600,color:T.cream}}>Overview</div>
+              <div style={{fontSize:12.5,color:'#8A8985',marginTop:3,marginBottom:22}}>Production team, call times, conditions and meals.</div>
+
+              <CsHeading title="Production information"/>
+              <div style={grid(2)}>
+                <CsField label="Production title"><input style={csInput} value={draft.title} onChange={e=>set('title',e.target.value)}/></CsField>
+                <CsField label="Production type"><input style={{...csInput,color:'#A1A1AA'}} value={project.type||'—'} readOnly/></CsField>
+                <CsField label="Production logo" hint="Optional. A link to the logo image; shown at the top of the call sheet."><input style={csInput} type="url" placeholder="https://..." value={draft.logo} onChange={e=>set('logo',e.target.value)}/></CsField>
+                <CsField label="Shooting day" hint="From the shooting schedule. Change the date there."><input style={{...csInput,color:'#A1A1AA'}} value={`Day ${dayNo} of ${shootDays.length} · ${day.date?longDate(day.date).replace(/^\w+,?\s*/,(w)=>w.replace(',','').slice(0,3)+' '):'Date TBC'}`} readOnly/></CsField>
+              </div>
+              {csDivider}
+
+              <CsHeading title="Production team" desc="Carried over from your last call sheet. Update anyone who has changed."/>
+              <div style={grid(2)}>
+                {CS_TEAM_ROLES.map(r=>(
+                  <CsField key={r} label={r==='Make Up'?'Make UP':r}><input style={csInput} value={draft.team[r]} onChange={e=>setIn('team',r,e.target.value)}/></CsField>
+                ))}
+              </div>
+              {csDivider}
+
+              <CsHeading title="Call times" desc="Talent can have their own call times in Cast & Background."/>
+              <div style={grid(3)}>
+                <CsField label="General call" required><input style={csInput} type="time" value={draft.general} onChange={e=>set('general',e.target.value)}/></CsField>
+                <CsField label="Crew call"><input style={csInput} type="time" value={draft.crew} onChange={e=>set('crew',e.target.value)}/></CsField>
+                <CsField label="Art department call"><input style={csInput} type="time" value={draft.art} onChange={e=>set('art',e.target.value)}/></CsField>
+                <CsField label="Actors' call" hint="Default for talent without their own time."><input style={csInput} type="time" value={draft.actors} onChange={e=>set('actors',e.target.value)}/></CsField>
+                <CsField label="Shooting call" hint="First planned scene start."><input style={csInput} type="time" value={draft.shooting} onChange={e=>set('shooting',e.target.value)}/></CsField>
+                <CsField label="Estimated wrap" hint={draft.wrap?"From the schedule's working hours.":`From the schedule's working hours (about ${csFromMin(endMin)}).`}><input style={csInput} type="time" value={draft.wrap} placeholder={csFromMin(endMin)} onChange={e=>set('wrap',e.target.value)}/></CsField>
+              </div>
+
+              <div style={{fontSize:13,fontWeight:500,color:T.cream,margin:'22px 0 8px'}}>Actors' call</div>
+              <div style={{display:'flex',flexDirection:'column',gap:8}}>
+                {draft.actorCalls.length===0&&<div style={{fontSize:12.5,color:'#71717A'}}>No cast in today's scenes yet.</div>}
+                {draft.actorCalls.map((a,i)=>(
+                  <div key={i} style={{display:'grid',gridTemplateColumns:mob?'1fr 120px 32px':'1fr 130px 40px',gap:8,alignItems:'center'}}>
+                    <input aria-label="Actor or character" style={csInput} value={a.name} placeholder="Character or actor" onChange={e=>set('actorCalls',draft.actorCalls.map((x,j)=>j===i?{...x,name:e.target.value}:x))}/>
+                    <input aria-label={`Call time for ${a.name||'actor'}`} style={{...csInput,padding:'11px 10px'}} type="time" value={a.time} onChange={e=>set('actorCalls',draft.actorCalls.map((x,j)=>j===i?{...x,time:e.target.value}:x))}/>
+                    <button type="button" aria-label={`Remove ${a.name||'row'}`} onClick={()=>removeActor(i)} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}><X size={16}/></button>
+                  </div>
+                ))}
+              </div>
+              <button type="button" onClick={addActor} style={{background:'none',border:'none',padding:'12px 8px 0',color:'#6BB0F5',fontSize:13,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:7,fontFamily:'inherit'}}>
+                <Plus size={14}/><span>Add Actor's call</span>
+              </button>
+              {csDivider}
+
+              <CsHeading title="Daily conditions" desc="Enter these from a forecast you trust. NKÒ never fills in weather or daylight on its own."/>
+              <div style={grid(4)}>
+                <CsField label="Weather"><input style={csInput} placeholder="e.g. Partly cloudy" value={draft.weather} onChange={e=>set('weather',e.target.value)}/></CsField>
+                <CsField label="Temperature"><input style={csInput} placeholder="e.g. 24–31°C" value={draft.temperature} onChange={e=>set('temperature',e.target.value)}/></CsField>
+                <CsField label="Sunrise"><input style={csInput} type="time" value={draft.sunrise} onChange={e=>set('sunrise',e.target.value)}/></CsField>
+                <CsField label="Sunset"><input style={csInput} type="time" value={draft.sunset} onChange={e=>set('sunset',e.target.value)}/></CsField>
+              </div>
+              <div style={{marginTop:18}}>
+                <CsField label="Source" hint="Printed with the conditions so the crew knows where they came from."><input style={csInput} placeholder="e.g. NiMet forecast, checked 18:00 the day before" value={draft.source} onChange={e=>set('source',e.target.value)}/></CsField>
+              </div>
+              {csDivider}
+
+              <CsHeading title="Meal schedule"/>
+              <div style={grid(3)}>
+                {MEALS.map(m=>(
+                  <CsField key={m} label={m}><input style={csInput} type="time" value={draft.meals[m]} onChange={e=>setIn('meals',m,e.target.value)}/></CsField>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {section==='schedule'&&(
+            <div>
+              <div style={{fontSize:18,fontWeight:600,color:T.cream}}>Schedule</div>
+              <div style={{fontSize:12.5,color:'#8A8985',marginTop:3,marginBottom:22}}>The scenes being shot today, in shooting order.</div>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap',marginBottom:16}}>
+                <CsHeading title="Shooting order" desc="Order and timings here only change this call sheet. The breakdown and schedule stay as they are."/>
+                <button type="button" onClick={refreshFromSchedule} style={{...btn,fontSize:13,padding:'9px 13px',background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream}}>
+                  <RefreshCw size={14}/><span>Refresh from schedule</span>
+                </button>
+              </div>
+              <div style={{fontSize:13.5,color:T.cream,fontWeight:600,marginBottom:10}}>
+                {ordered.length} scene{ordered.length===1?'':'s'}<span style={{color:'#8A8985',fontWeight:400}}>{totalEighths>0?` · ${fmtPages8(totalEighths)} pages`:''}</span>
+              </div>
+              {ordered.length===0?(
+                <div style={{padding:'26px 0',textAlign:'center',fontSize:13,color:'#71717A'}}>No scenes are scheduled on this day. Add scenes to Day {dayNo} in the schedule.</div>
+              ):(
+                <div style={{overflowX:'auto'}}>
+                  <table style={{width:'100%',borderCollapse:'collapse',minWidth:780}}>
+                    <thead>
+                      <tr style={{borderBottom:'1px solid #1C1C20',color:'#8A8985',fontSize:11.5,textAlign:'left'}}>
+                        {['#','Scene','I/E','Heading · set','D/N','Pages','Cast','Planned',''].map((h,i)=>(
+                          <th key={i} style={{padding:'9px 10px',fontWeight:500,whiteSpace:'nowrap'}}>{h}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ordered.map((sc,i)=>{
+                        const open=openScene===sc.id;
+                        const det=open?sceneDetail(sc):null;
+                        const set_=sceneLoc(sc);
+                        const cellS={padding:'16px 10px',fontSize:13,color:'#D4D4D8',verticalAlign:'top'};
+                        return(
+                          <Fragment key={sc.id}>
+                            <tr onClick={()=>setOpenScene(open?null:sc.id)} style={{borderTop:i===0?'none':'1px solid #1C1C20',cursor:'pointer',background:open?'#111113':'transparent'}}>
+                              <td style={{...cellS,color:'#8A8985'}}>{i+1}</td>
+                              <td style={{...cellS,fontWeight:700,color:T.cream}}>{sc.sceneNumber}</td>
+                              <td style={cellS}>{String(sc.intExt||'').toUpperCase()}</td>
+                              <td style={cellS}>
+                                <div style={{color:T.cream,fontWeight:500}}>{String(sc.heading||'').replace(/\s+[-–—]\s+(?:NIGHT|DAY|DAWN|DUSK|MORNING|EVENING|CONTINUOUS|LATER)\b.*$/i,'')}</div>
+                                {set_&&<div style={{fontSize:11.5,color:'#8A8985',marginTop:2}}>{day.location||set_}</div>}
+                              </td>
+                              <td style={cellS}>{todLabel(sc)}</td>
+                              <td style={{...cellS,fontWeight:600,color:T.cream,whiteSpace:'nowrap'}}>{Number(sc.pages8)>0?fmtPages8(sc.pages8):'—'}</td>
+                              <td style={{...cellS,fontSize:12,maxWidth:200}}>{(sc.cast||[]).join(', ')||'—'}</td>
+                              <td style={{...cellS,whiteSpace:'nowrap'}}>{planned[sc.id]}</td>
+                              <td style={{...cellS,textAlign:'right'}}>
+                                <button type="button" aria-label={open?`Hide scene ${sc.sceneNumber} details`:`Show scene ${sc.sceneNumber} details`} aria-expanded={open} onClick={e=>{e.stopPropagation();setOpenScene(open?null:sc.id);}} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer',padding:0}}>
+                                  <ChevronDown size={16} style={{transform:open?'rotate(180deg)':'none',transition:'transform 0.15s ease'}}/>
+                                </button>
+                              </td>
+                            </tr>
+                            {open&&(
+                              <tr style={{background:'#111113'}}>
+                                <td colSpan={9} style={{padding:'4px 20px 20px'}}>
+                                  <div style={{display:'grid',gridTemplateColumns:mob?'1fr':'minmax(0,1.6fr) minmax(240px,1fr)',gap:24}}>
+                                    <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'18px 20px',alignContent:'start'}}>
+                                      {[
+                                        ['Description',det.description,true],
+                                        ['Day players',det.dayPlayers],['Background performers',det.background],
+                                        ['Props',det.props],['Picture vehicles',det.vehicles],
+                                        ['Other requirements',det.other,true],
+                                      ].map(([k,v,wide])=>(
+                                        <div key={k} style={{gridColumn:wide?'1 / -1':'auto'}}>
+                                          <div style={{fontSize:11.5,color:'#8A8985',marginBottom:4}}>{k}</div>
+                                          <div style={{fontSize:13,color:T.cream,lineHeight:1.5}}>{v}</div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                    <div style={{display:'flex',flexDirection:'column',gap:14}}>
+                                      <CsField label="Planned shooting time"><input style={csInput} placeholder="e.g. 08:00-09:30" value={draft.sceneTimes[sc.id]||''} onChange={e=>setIn('sceneTimes',sc.id,e.target.value)}/></CsField>
+                                      <CsField label="Notes for this scene"><textarea style={{...csInput,minHeight:70,resize:'vertical'}} value={draft.sceneNotes[sc.id]||''} onChange={e=>setIn('sceneNotes',sc.id,e.target.value)}/></CsField>
+                                      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
+                                        <button type="button" disabled={i===0} onClick={()=>move(sc.id,-1)} style={{...btn,justifyContent:'center',fontSize:13,padding:'9px 10px',background:'#0F0F12',border:'1px solid #2A2A30',color:i===0?'#52525B':T.cream,cursor:i===0?'default':'pointer'}}><ArrowUp size={14}/><span>Earlier</span></button>
+                                        <button type="button" disabled={i===ordered.length-1} onClick={()=>move(sc.id,1)} style={{...btn,justifyContent:'center',fontSize:13,padding:'9px 10px',background:'#0F0F12',border:'1px solid #2A2A30',color:i===ordered.length-1?'#52525B':T.cream,cursor:i===ordered.length-1?'default':'pointer'}}><ArrowDown size={14}/><span>Later</span></button>
+                                      </div>
+                                    </div>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </Fragment>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
+
+          {section==='cast'&&(
+            <div>
+              <div style={{fontSize:18,fontWeight:600,color:T.cream}}>Cast &amp; Background</div>
+              <div style={{fontSize:12.5,color:'#8A8985',marginTop:3,marginBottom:22}}>Who is called, when, and for which scenes.</div>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap',marginBottom:6}}>
+                <CsHeading title="Talent" desc="Set each call time, or an actors' call in Overview to use for everyone."/>
+                <button type="button" onClick={openAdd} style={{...btn,fontSize:13,padding:'9px 13px',background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream}}>
+                  <UserPlus size={14}/><span>Add cast</span>
+                </button>
+              </div>
+              {castGroups.length===0&&<div style={{fontSize:13,color:'#71717A',padding:'10px 0 6px'}}>No speaking cast in today's scenes. Use Add cast to call someone.</div>}
+              {castGroups.map(g=>(
+                <div key={g.label} style={{marginBottom:18}}>
+                  <div style={{fontSize:11.5,fontWeight:600,letterSpacing:'0.06em',color:'#A1A1AA',margin:'10px 0 6px'}}>{g.label} <span style={{color:'#71717A'}}>· {g.rows.length}</span></div>
+                  <div style={{overflowX:'auto'}}>
+                    <table style={{width:'100%',borderCollapse:'collapse',minWidth:820}}>
+                      <thead>
+                        <tr style={{borderBottom:'1px solid #1C1C20',color:'#8A8985',fontSize:11.5,textAlign:'left'}}>
+                          {['ID','Actor','Character','Status','Call','On set','Est. shoot','Scenes',''].map((h,i)=><th key={i} style={{padding:'6px 6px',fontWeight:500}}>{h}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {g.rows.map(({a,i})=>{
+                          const missing=!a.time&&!draft.actors&&String(a.name||'').trim();
+                          const scenesFor=ordered.filter(sc=>(sc.cast||[]).includes(a.name)).map(sc=>sc.sceneNumber);
+                          const tIn={...csInput,padding:'9px 8px',fontSize:13.5};
+                          return(
+                            <tr key={i} style={{borderTop:'1px solid #17171B'}}>
+                              <td style={{padding:'10px 6px'}}><span style={{display:'inline-flex',alignItems:'center',justifyContent:'center',minWidth:28,height:28,borderRadius:6,background:'rgba(245,196,81,0.1)',border:'1px solid rgba(245,196,81,0.25)',color:'#F5C451',fontSize:12,fontWeight:700}}>{castIdx.idx[a.name]||'—'}</span></td>
+                              <td style={{padding:'10px 6px',minWidth:150}}>
+                                <input aria-label={`Actor playing ${a.name||'this role'}`} style={{...tIn,background:'transparent',border:'1px solid transparent',fontWeight:600,padding:'9px 4px'}} placeholder="Actor name" value={a.actor} onChange={e=>updateActor(i,{actor:e.target.value})}/>
+                              </td>
+                              <td style={{padding:'10px 6px',fontSize:12.5,color:'#D4D4D8',minWidth:120}}>
+                                {a.fromScript?String(a.name).toUpperCase():<input aria-label="Character" style={{...tIn,padding:'9px 8px'}} placeholder="Character" value={a.name} onChange={e=>updateActor(i,{name:e.target.value})}/>}
+                              </td>
+                              <td style={{padding:'10px 6px',width:90}}><input aria-label="Status" title="S = start, W = work, F = finish" style={tIn} value={a.status} onChange={e=>updateActor(i,{status:e.target.value.toUpperCase()})}/></td>
+                              <td style={{padding:'10px 6px',width:112}}><input aria-label="Call time" type="time" style={{...tIn,borderColor:missing?'#E06B52':'#2A2A30'}} value={a.time} onChange={e=>updateActor(i,{time:e.target.value})}/></td>
+                              <td style={{padding:'10px 6px',width:112}}><input aria-label="On set" type="time" style={tIn} value={a.onset} onChange={e=>updateActor(i,{onset:e.target.value})}/></td>
+                              <td style={{padding:'10px 6px',width:112}}><input aria-label="Estimated shoot" type="time" style={tIn} value={a.shoot||firstShoot(a.name)} onChange={e=>updateActor(i,{shoot:e.target.value})}/></td>
+                              <td style={{padding:'10px 6px'}}>
+                                <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>
+                                  {scenesFor.length?scenesFor.map(n=><span key={n} style={{fontSize:11,fontWeight:600,color:'#D4D4D8',background:'#1C1C20',border:'1px solid #2A2A30',borderRadius:4,padding:'2px 6px'}}>{n}</span>):<span style={{fontSize:12,color:'#52525B'}}>—</span>}
+                                </div>
+                              </td>
+                              <td style={{padding:'10px 6px',textAlign:'right'}}>
+                                <button type="button" aria-label={`Remove ${a.name||'row'} from this call sheet`} onClick={()=>removeActor(i)} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer'}}><X size={16}/></button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))}
+              {csDivider}
+              <CsHeading title="Background performers" desc="Extras, background extras and crowd, by headcount."/>
+              {draft.background.length===0?(
+                <div style={{fontSize:13,color:'#A1A1AA'}}>No background performers are called for this day.</div>
+              ):(
+                <div style={{display:'flex',flexDirection:'column',gap:8}}>
+                  {draft.background.map((g,i)=>(
+                    <div key={g.key} style={{display:'grid',gridTemplateColumns:mob?'1fr 90px 110px 28px':'minmax(0,1fr) 110px 130px 36px',gap:8,alignItems:'center'}}>
+                      <div style={{minWidth:0}}>
+                        <div style={{fontSize:13.5,fontWeight:600,color:T.cream}}>{g.label}</div>
+                        <div style={{fontSize:11.5,color:'#8A8985'}}>Scenes {g.scenes.join(', ')}</div>
+                      </div>
+                      <input aria-label={`${g.label} headcount`} type="number" min="0" placeholder="Headcount" style={{...csInput,padding:'9px 8px'}} value={g.count} onChange={e=>set('background',draft.background.map((x,j)=>j===i?{...x,count:e.target.value}:x))}/>
+                      <input aria-label={`${g.label} call time`} type="time" style={{...csInput,padding:'9px 8px'}} value={g.call} onChange={e=>set('background',draft.background.map((x,j)=>j===i?{...x,call:e.target.value}:x))}/>
+                      <button type="button" aria-label={`Remove ${g.label}`} onClick={()=>setDraft(p=>({...p,background:p.background.filter((_,j)=>j!==i),bgRemoved:[...p.bgRemoved,g.key]}))} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer'}}><X size={16}/></button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {section==='crew'&&(
+            <div>
+              <div style={{fontSize:18,fontWeight:600,color:T.cream}}>Crew</div>
+              <div style={{fontSize:12.5,color:'#8A8985',marginTop:3,marginBottom:22}}>The crew directory for the day, by department.</div>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap',marginBottom:12}}>
+                <CsHeading title="Crew directory" desc="Grouped by department. Add only the people working today; suggested positions are optional."/>
+                <button type="button" onClick={()=>addCrew('','')} style={{...btn,fontSize:13,padding:'9px 13px',background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream}}>
+                  <Plus size={14}/><span>Add crew</span>
+                </button>
+              </div>
+              <div style={{position:'relative',marginBottom:18}}>
+                <Search size={15} style={{position:'absolute',left:14,top:'50%',transform:'translateY(-50%)',color:'#71717A'}}/>
+                <input aria-label="Search crew" style={{...csInput,paddingLeft:40}} placeholder="Search names, positions or departments" value={crewSearch} onChange={e=>setCrewSearch(e.target.value)}/>
+              </div>
+              {[...CS_CREW_DEPTS,...[...new Set(draft.crewList.map(m=>String(m.dept||'').trim()).filter(Boolean))].filter(d=>!CS_CREW_DEPTS.some(x=>x.id===d)).map(d=>({id:d,suggest:[]}))].map(dep=>{
+                const q=crewSearch.trim().toLowerCase();
+                const members=draft.crewList.filter(m=>m.dept===dep.id||(dep.id==='Production'&&!String(m.dept||'').trim()));
+                const shown=members.filter(m=>!q||[m.name,m.position,dep.id].some(v=>String(v||'').toLowerCase().includes(q)));
+                const listed=new Set(members.map(m=>String(m.position||'').toLowerCase()));
+                const chips=q?[]:dep.suggest.filter(p=>!listed.has(p.toLowerCase()));
+                if(q&&!shown.length&&!dep.id.toLowerCase().includes(q))return null;
+                return(
+                  <div key={dep.id} style={{marginBottom:20}}>
+                    <div style={{fontSize:11.5,fontWeight:600,letterSpacing:'0.06em',color:'#A1A1AA',marginBottom:6}}>{dep.id}{members.length>0&&<span style={{color:'#71717A'}}> · {members.length}</span>}</div>
+                    {shown.map(m=>(
+                      <div key={m.id} style={{display:'grid',gridTemplateColumns:mob?'1fr auto':'minmax(0,1.2fr) minmax(0,1fr) minmax(0,1.3fr) auto',gap:12,alignItems:'center',padding:'12px 0',borderBottom:'1px solid #1C1C20'}}>
+                        <div style={{minWidth:0}}>
+                          <div style={{fontSize:14.5,fontWeight:500,color:T.cream}}>{m.name||<span style={{color:'#71717A'}}>Name not set</span>}</div>
+                          <div style={{fontSize:12.5,color:'#8A8985',marginTop:2}}>{m.position||'Position not set'}</div>
+                        </div>
+                        {!mob&&<div style={{fontSize:13.5,color:m.phone?'#D4D4D8':'#8A8985'}}>{m.phone||'No phone'}</div>}
+                        {!mob&&<div style={{fontSize:13.5,color:m.email?'#D4D4D8':'#8A8985',display:'flex',alignItems:'center',gap:8,minWidth:0}}>{m.email?<><Mail size={15} style={{flexShrink:0}}/><span style={{overflow:'hidden',textOverflow:'ellipsis'}}>{m.email}</span></>:'No email'}</div>}
+                        <div style={{display:'flex',gap:6}}>
+                          <button type="button" aria-label={`Edit ${m.name||'crew member'}`} onClick={()=>editCrew(m)} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer',padding:6}}><Pencil size={16}/></button>
+                          <button type="button" aria-label={`Remove ${m.name||'crew member'}`} onClick={()=>removeCrew(m.id)} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer',padding:6}}><Trash2 size={16}/></button>
+                        </div>
+                      </div>
+                    ))}
+                    {chips.length>0&&(
+                      <div style={{display:'flex',flexWrap:'wrap',gap:8,marginTop:12}}>
+                        {chips.map(p=>(
+                          <button key={p} type="button" onClick={()=>addCrew(dep.id,p)} style={{display:'inline-flex',alignItems:'center',gap:6,background:'#0F0F12',border:'1px solid #2A2A30',borderRadius:999,padding:'8px 14px',color:'#D4D4D8',fontSize:13,cursor:'pointer',fontFamily:'inherit'}}>
+                            <Plus size={13}/><span>{p}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {section==='locations'&&(
+            <div>
+              <div style={{fontSize:18,fontWeight:600,color:T.cream}}>Locations &amp; Safety</div>
+              <div style={{fontSize:12.5,color:'#8A8985',marginTop:3,marginBottom:22}}>Where the unit is working and what to do in an emergency.</div>
+              <CsHeading title="Location" desc="Taken from the breakdown. Edits here only change this call sheet; update the breakdown to keep them for later days."/>
+              {draft.locations.length===0&&<div style={{fontSize:13,color:'#71717A',marginBottom:10}}>No location yet — add scenes to this day in the schedule.</div>}
+              {draft.locations.map((l,i)=>{
+                const upd=patch=>set('locations',draft.locations.map((x,j)=>j===i?{...x,...patch}:x));
+                return(
+                  <div key={l.key} style={{marginBottom:i<draft.locations.length-1?28:0}}>
+                    <div style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:14}}>
+                      <div style={{fontSize:15,fontWeight:600,color:T.cream}}>{l.name||'Location'}</div>
+                      <span style={{fontSize:12,color:'#8A8985'}}>Scenes</span>
+                      <div style={{display:'flex',gap:4,flexWrap:'wrap'}}>{l.scenes.map(n=><span key={n} style={{fontSize:11,fontWeight:600,color:'#D4D4D8',background:'#1C1C20',border:'1px solid #2A2A30',borderRadius:4,padding:'2px 6px'}}>{n}</span>)}</div>
+                    </div>
+                    <div style={grid(2)}>
+                      <CsField label="Location name"><input style={csInput} value={l.name} onChange={e=>upd({name:e.target.value})}/></CsField>
+                      <CsField label="Set location"><input style={csInput} value={l.set} onChange={e=>upd({set:e.target.value})}/></CsField>
+                    </div>
+                    <div style={{marginTop:18}}>
+                      <CsField label="Full address" required><textarea style={{...csInput,minHeight:70,resize:'vertical',borderColor:l.address?'#2A2A30':'rgba(224,107,82,0.6)'}} value={l.address} onChange={e=>upd({address:e.target.value})}/></CsField>
+                    </div>
+                    <div style={{...grid(2),marginTop:18}}>
+                      <CsField label="Contact person"><input style={csInput} value={l.contactPerson} onChange={e=>upd({contactPerson:e.target.value})}/></CsField>
+                      <CsField label="Contact phone"><input style={csInput} type="tel" value={l.contactPhone} onChange={e=>upd({contactPhone:e.target.value})}/></CsField>
+                      <CsField label="Access instructions"><textarea style={{...csInput,minHeight:70,resize:'vertical'}} value={l.access} onChange={e=>upd({access:e.target.value})}/></CsField>
+                      <CsField label="Parking"><textarea style={{...csInput,minHeight:70,resize:'vertical'}} value={l.parking} onChange={e=>upd({parking:e.target.value})}/></CsField>
+                    </div>
+                    <div style={{marginTop:18}}>
+                      <CsField label="Location notes"><textarea style={{...csInput,minHeight:70,resize:'vertical'}} value={l.notes} onChange={e=>upd({notes:e.target.value})}/></CsField>
+                    </div>
+                  </div>
+                );
+              })}
+              {csDivider}
+              <div style={{fontSize:12.5,color:'#8A8985',marginBottom:16}}>Emergency details must be confirmed by your team. NKÒ never fills in hospitals or emergency numbers.</div>
+              <div style={grid(2)}>
+                <CsField label="Nearest hospital" required><input style={{...csInput,borderColor:draft.hospital?'#2A2A30':'rgba(224,107,82,0.6)'}} value={draft.hospital} onChange={e=>set('hospital',e.target.value)}/></CsField>
+                <CsField label="Hospital address"><input style={csInput} value={draft.hospitalAddress} onChange={e=>set('hospitalAddress',e.target.value)}/></CsField>
+              </div>
+              <div style={{marginTop:18}}>
+                <CsField label="Emergency contact" required hint="Name and number of the on-set emergency contact or local services."><input style={{...csInput,borderColor:draft.emergencyContact?'#2A2A30':'rgba(224,107,82,0.6)'}} value={draft.emergencyContact} onChange={e=>set('emergencyContact',e.target.value)}/></CsField>
+              </div>
+              {csDivider}
+              <CsHeading title="Safety and production information"/>
+              <div style={grid(2)}>
+                <CsField label="General safety instructions"><textarea style={{...csInput,minHeight:90,resize:'vertical'}} value={draft.safety.general} onChange={e=>setIn('safety','general',e.target.value)}/></CsField>
+                <CsField label="Emergency procedures"><textarea style={{...csInput,minHeight:90,resize:'vertical'}} placeholder="Muster point, first aider, how to call for help" value={draft.safety.procedures} onChange={e=>setIn('safety','procedures',e.target.value)}/></CsField>
+                <CsField label="Restricted activities"><textarea style={{...csInput,minHeight:90,resize:'vertical'}} value={draft.safety.restricted} onChange={e=>setIn('safety','restricted',e.target.value)}/></CsField>
+                <CsField label="Set rules"><textarea style={{...csInput,minHeight:90,resize:'vertical'}} value={draft.safety.rules} onChange={e=>setIn('safety','rules',e.target.value)}/></CsField>
+              </div>
+              <div style={{marginTop:18}}>
+                <CsField label="Special instructions"><textarea style={{...csInput,minHeight:90,resize:'vertical'}} value={draft.safety.special} onChange={e=>setIn('safety','special',e.target.value)}/></CsField>
+              </div>
+
+              <div style={{fontSize:13,fontWeight:500,color:T.cream,margin:'24px 0 8px'}}>Walkie-talkie channels</div>
+              <div style={{display:'flex',flexDirection:'column',gap:8}}>
+                {draft.channels.map((ch,i)=>(
+                  <div key={i} style={{display:'grid',gridTemplateColumns:mob?'90px 1fr 32px':'120px 1fr 40px',gap:8,alignItems:'center'}}>
+                    <input aria-label="Channel" style={csInput} placeholder="Ch. 1" value={ch.channel} onChange={e=>set('channels',draft.channels.map((x,j)=>j===i?{...x,channel:e.target.value}:x))}/>
+                    <input aria-label="Used by" style={csInput} placeholder="e.g. Production / ADs" value={ch.use} onChange={e=>set('channels',draft.channels.map((x,j)=>j===i?{...x,use:e.target.value}:x))}/>
+                    <button type="button" aria-label="Remove channel" onClick={()=>set('channels',draft.channels.filter((_,j)=>j!==i))} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer',display:'flex',justifyContent:'center'}}><X size={16}/></button>
+                  </div>
+                ))}
+              </div>
+              <button type="button" onClick={()=>set('channels',[...draft.channels,{channel:'',use:''}])} style={{background:'none',border:'none',padding:'10px 8px 0',color:'#6BB0F5',fontSize:13,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:7,fontFamily:'inherit'}}>
+                <Plus size={14}/><span>Add channel</span>
+              </button>
+
+              <div style={{fontSize:13,fontWeight:500,color:T.cream,margin:'24px 0 8px'}}>Additional safety notes</div>
+              <div style={{display:'flex',flexDirection:'column',gap:8}}>
+                {draft.safetyNotes.map((n,i)=>(
+                  <div key={i} style={{display:'grid',gridTemplateColumns:mob?'1fr 32px':'1fr 40px',gap:8,alignItems:'center'}}>
+                    <input aria-label={`Safety note ${i+1}`} style={csInput} value={n} onChange={e=>set('safetyNotes',draft.safetyNotes.map((x,j)=>j===i?e.target.value:x))}/>
+                    <button type="button" aria-label="Remove safety note" onClick={()=>set('safetyNotes',draft.safetyNotes.filter((_,j)=>j!==i))} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer',display:'flex',justifyContent:'center'}}><X size={16}/></button>
+                  </div>
+                ))}
+              </div>
+              <button type="button" onClick={()=>set('safetyNotes',[...draft.safetyNotes,''])} style={{background:'none',border:'none',padding:'10px 8px 0',color:'#6BB0F5',fontSize:13,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:7,fontFamily:'inherit'}}>
+                <Plus size={14}/><span>Add safety note</span>
+              </button>
+            </div>
+          )}
+
+          {section==='notes'&&(
+            <div>
+              <div style={{fontSize:18,fontWeight:600,color:T.cream}}>Notes &amp; Instructions</div>
+              <div style={{fontSize:12.5,color:'#8A8985',marginTop:3,marginBottom:22}}>The daily message and department notes.</div>
+              <div style={{border:'1px solid rgba(245,196,81,0.45)',background:'rgba(245,196,81,0.04)',borderRadius:12,padding:mob?'16px':'20px 22px'}}>
+                <div style={{display:'flex',alignItems:'center',gap:9,fontSize:15,fontWeight:600,color:T.cream}}><Megaphone size={17} style={{color:'#F5C451'}}/>Daily production message</div>
+                <div style={{fontSize:12.5,color:'#8A8985',marginTop:4,marginBottom:14}}>Printed prominently near the top of the call sheet.</div>
+                <textarea aria-label="Daily production message" style={{...csInput,minHeight:120,resize:'vertical'}} placeholder="e.g. Night exteriors today — bring warm layers. Thank you for a great first week." value={draft.message} onChange={e=>set('message',e.target.value)}/>
+              </div>
+              {csDivider}
+              <CsHeading title="Notes and instructions"/>
+              <CsField label="General production announcements" hint="Starts with the shooting day notes from the schedule.">
+                <textarea style={{...csInput,minHeight:120,resize:'vertical'}} value={draft.announcements} onChange={e=>set('announcements',e.target.value)}/>
+              </CsField>
+              <div style={{border:'1px solid #2A2A30',borderRadius:12,marginTop:22,overflow:'hidden'}}>
+                <button type="button" aria-expanded={deptOpen} onClick={()=>setDeptOpen(o=>!o)} style={{width:'100%',display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,background:'#111113',border:'none',padding:'14px 18px',cursor:'pointer',textAlign:'left',fontFamily:'inherit'}}>
+                  <span>
+                    <span style={{display:'block',fontSize:14.5,fontWeight:500,color:T.cream}}>Department notes{deptCount>0?` · ${deptCount}`:''}</span>
+                    <span style={{display:'block',fontSize:12.5,color:'#8A8985',marginTop:3}}>Cast, wardrobe, makeup, transport, location, weather, equipment, catering and other notices</span>
+                  </span>
+                  <ChevronDown size={17} style={{color:'#A1A1AA',transform:deptOpen?'rotate(180deg)':'none',transition:'transform 0.15s ease',flexShrink:0}}/>
+                </button>
+                {deptOpen&&(
+                  <div style={{...grid(2),padding:'18px'}}>
+                    {CS_DEPT_NOTES.map(dep=>(
+                      <CsField key={dep} label={dep==='Other'?'Other notices':`${dep} notes`}>
+                        <textarea style={{...csInput,minHeight:70,resize:'vertical'}} value={draft.deptNotes[dep]} onChange={e=>setIn('deptNotes',dep,e.target.value)}/>
+                      </CsField>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+        </div>
+      </div>
+      )}
+
+      {/* Add / edit crew member */}
+      <AnimatePresence>
+        {crewForm&&(
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setCrewForm(null)} style={{position:'fixed',inset:0,zIndex:1050,background:'rgba(0,0,0,0.74)',backdropFilter:'blur(6px)',WebkitBackdropFilter:'blur(6px)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+            <motion.div role="dialog" aria-modal="true" aria-label={crewForm.id?'Edit crew member':'Add crew member'} onClick={e=>e.stopPropagation()} initial={{opacity:0,scale:0.95,y:12}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:0.96,y:8}} transition={{type:'spring',stiffness:420,damping:32}} style={{width:'100%',maxWidth:560,maxHeight:'90vh',overflowY:'auto',background:'#141416',border:'1px solid #26262B',borderRadius:16,boxShadow:'0 30px 80px rgba(0,0,0,0.8)',fontFamily:'Inter,sans-serif'}}>
+              <div style={{padding:'24px 26px 16px',display:'flex',justifyContent:'space-between',gap:12}}>
+                <div>
+                  <div style={{fontSize:21,fontWeight:700,color:T.cream}}>{crewForm.id?'Edit crew member':'Add crew member'}</div>
+                  <div style={{fontSize:13.5,color:'#8A8985',marginTop:6,lineHeight:1.5}}>Saved with this call sheet and carried forward to the next one you create.</div>
+                </div>
+                <button type="button" aria-label="Close" onClick={()=>setCrewForm(null)} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer',alignSelf:'flex-start',padding:4}}><X size={18}/></button>
+              </div>
+              <div style={{padding:'0 26px 22px',display:'flex',flexDirection:'column',gap:18}}>
+                <div style={{display:'grid',gridTemplateColumns:mob?'1fr':'1fr 1fr',gap:16}}>
+                  <CsField label="Department" required hint="Pick one or type a new department.">
+                    <input autoFocus={!crewForm.dept} list="cs-crew-depts" style={csInput} value={crewForm.dept} onChange={e=>setCrewForm(p=>({...p,dept:e.target.value}))}/>
+                    <datalist id="cs-crew-depts">{CS_CREW_DEPTS.map(d=><option key={d.id} value={d.id}/>)}</datalist>
+                  </CsField>
+                  <CsField label="Position" required hint="Suggestions are optional; any title works.">
+                    <input list="cs-crew-positions" style={csInput} value={crewForm.position} onChange={e=>setCrewForm(p=>({...p,position:e.target.value}))}/>
+                    <datalist id="cs-crew-positions">{(CS_CREW_DEPTS.find(d=>d.id===crewForm.dept)?.suggest||CS_CREW_DEPTS.flatMap(d=>d.suggest)).map(pos=><option key={pos} value={pos}/>)}</datalist>
+                  </CsField>
+                </div>
+                <CsField label="Name" required><input autoFocus={Boolean(crewForm.dept)} style={csInput} value={crewForm.name} onChange={e=>setCrewForm(p=>({...p,name:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter')saveCrewForm();}}/></CsField>
+                <div style={{display:'grid',gridTemplateColumns:mob?'1fr':'1fr 1fr',gap:16}}>
+                  <CsField label="Phone number"><input type="tel" placeholder="+234…" style={csInput} value={crewForm.phone} onChange={e=>setCrewForm(p=>({...p,phone:e.target.value}))}/></CsField>
+                  <CsField label="Email"><input type="email" style={csInput} value={crewForm.email} onChange={e=>setCrewForm(p=>({...p,email:e.target.value}))}/></CsField>
+                </div>
+              </div>
+              <div style={{borderTop:'1px solid #232328',padding:'16px 26px',display:'flex',justifyContent:'flex-end',gap:10}}>
+                <button type="button" onClick={()=>setCrewForm(null)} style={{...btn,background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream}}>Cancel</button>
+                <button type="button" disabled={!crewFormValid} onClick={saveCrewForm} style={{...btn,border:'none',background:crewFormValid?'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)':'#3A3A40',color:crewFormValid?'#0A0A0A':'#71717A',fontWeight:700,cursor:crewFormValid?'pointer':'default'}}>{crewForm.id?'Save changes':'Add to crew'}</button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Add to today's call */}
+      <AnimatePresence>
+        {addOpen&&(
+          <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>setAddOpen(false)} style={{position:'fixed',inset:0,zIndex:1050,background:'rgba(0,0,0,0.74)',backdropFilter:'blur(6px)',WebkitBackdropFilter:'blur(6px)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+            <motion.div role="dialog" aria-modal="true" aria-label="Add to today's call" onClick={e=>e.stopPropagation()} initial={{opacity:0,scale:0.95,y:12}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:0.96,y:8}} transition={{type:'spring',stiffness:420,damping:32}} style={{width:'100%',maxWidth:560,maxHeight:'85vh',display:'flex',flexDirection:'column',background:'#141416',border:'1px solid #26262B',borderRadius:16,boxShadow:'0 30px 80px rgba(0,0,0,0.8)',fontFamily:'Inter,sans-serif'}}>
+              <div style={{padding:'24px 26px 14px',display:'flex',justifyContent:'space-between',gap:12}}>
+                <div>
+                  <div style={{fontSize:21,fontWeight:700,color:T.cream}}>Add to today's call</div>
+                  <div style={{fontSize:13.5,color:'#8A8985',marginTop:6,lineHeight:1.5}}>Only this call sheet changes. The breakdown keeps its own scene assignments.</div>
+                </div>
+                <button type="button" aria-label="Close" onClick={()=>setAddOpen(false)} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer',alignSelf:'flex-start',padding:4}}><X size={18}/></button>
+              </div>
+              {addStep==='new'?(
+                <>
+                  <div style={{padding:'4px 24px 20px',display:'flex',flexDirection:'column',gap:16}}>
+                    <CsField label="Category">
+                      <select aria-label="Category" style={{...csInput,appearance:'auto'}} value={newCast.category} onChange={e=>setNewCast(p=>({...p,category:e.target.value}))}>
+                        {CAST_CATEGORIES.map(cat=><option key={cat} value={cat}>{cat}</option>)}
+                      </select>
+                    </CsField>
+                    <div style={{display:'grid',gridTemplateColumns:mob?'1fr':'1fr 1fr',gap:16}}>
+                      <CsField label={CS_EXTRA_CATS.includes(newCast.category)?'Group':'Character'} required><input autoFocus style={csInput} value={newCast.character} onChange={e=>setNewCast(p=>({...p,character:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter')addNewCast();}}/></CsField>
+                      {!CS_EXTRA_CATS.includes(newCast.category)&&<CsField label="Actor"><input style={csInput} value={newCast.actor} onChange={e=>setNewCast(p=>({...p,actor:e.target.value}))} onKeyDown={e=>{if(e.key==='Enter')addNewCast();}}/></CsField>}
+                    </div>
+                  </div>
+                  <div style={{borderTop:'1px solid #232328',padding:'16px 24px',display:'flex',justifyContent:'flex-end',gap:10,flexWrap:'wrap'}}>
+                    <button type="button" onClick={()=>setAddStep('list')} style={{...btn,background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream}}>Back to breakdown cast</button>
+                    <button type="button" disabled={!newCast.character.trim()} onClick={addNewCast} style={{...btn,border:'none',background:newCast.character.trim()?'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)':'#3A3A40',color:newCast.character.trim()?'#0A0A0A':'#71717A',fontWeight:700,cursor:newCast.character.trim()?'pointer':'default'}}>Add to call sheet</button>
+                  </div>
+                </>
+              ):(<>
+              <div style={{padding:'0 24px 6px',position:'relative'}}>
+                <Search size={16} style={{position:'absolute',left:40,top:'50%',transform:'translateY(-50%)',color:'#71717A'}}/>
+                <input autoFocus aria-label="Search actors, characters or categories" style={{...csInput,paddingLeft:42}} placeholder="Search actors, characters or categories" value={addSearch} onChange={e=>setAddSearch(e.target.value)}/>
+              </div>
+              <div style={{flex:1,overflowY:'auto',padding:'6px 24px'}}>
+                {addCandidates.length===0&&<div style={{fontSize:13,color:'#71717A',padding:'18px 2px'}}>{addSearch?'No one matches that search.':"Everyone on the breakdown's cast list is already on today's call."}</div>}
+                {addCandidates.map(cand=>(
+                  <div key={cand.key} style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,padding:'11px 2px',borderBottom:'1px solid #1E1E22'}}>
+                    <div style={{minWidth:0}}>
+                      <div style={{fontSize:14.5,fontWeight:600,color:T.cream}}>{cand.title}</div>
+                      <div style={{fontSize:12.5,color:'#8A8985',marginTop:2}}>{cand.sub}</div>
+                    </div>
+                    <button type="button" aria-label={`Add ${cand.title} to today's call`} onClick={()=>cand.add()} style={{background:'none',border:'none',color:'#6BB0F5',cursor:'pointer',padding:6,flexShrink:0}}><UserPlus size={17}/></button>
+                  </div>
+                ))}
+              </div>
+              <div style={{padding:'12px 24px 22px'}}>
+                <button type="button" onClick={()=>setAddStep('new')} style={{background:'none',border:'none',padding:0,color:'#6BB0F5',fontSize:13.5,cursor:'pointer',fontFamily:'inherit'}}>Add someone who isn't in the breakdown</button>
+              </div>
+              </>)}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onRemoveDay,onUpdateScene,isOwner}){
   const mob=useIsMobile();
   const[ppd,setPpd]=useState('5');
@@ -11467,6 +12975,7 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
             const next=new Set(prev);
             next.add(d.id);
             try{window.localStorage.setItem(`nko_callsheets_${project.id}`,JSON.stringify([...next]));}catch{}
+            try{const mk=`nko_callsheet_meta_${project.id}`;const meta=JSON.parse(window.localStorage.getItem(mk)||'{}')||{};meta[d.id]={updatedAt:new Date().toISOString()};window.localStorage.setItem(mk,JSON.stringify(meta));}catch{} // "Last updated" on the Call Sheets page
             return next;
           });
         }}
@@ -11534,6 +13043,7 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
             const next=new Set(prev);
             next.add(d.id);
             try{window.localStorage.setItem(`nko_callsheets_${project.id}`,JSON.stringify([...next]));}catch{}
+            try{const mk=`nko_callsheet_meta_${project.id}`;const meta=JSON.parse(window.localStorage.getItem(mk)||'{}')||{};meta[d.id]={updatedAt:new Date().toISOString()};window.localStorage.setItem(mk,JSON.stringify(meta));}catch{} // "Last updated" on the Call Sheets page
             return next;
           });
           setCallSheetModalOpen(false);
@@ -21289,6 +22799,7 @@ function Workspace(){
           )}
           {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
           {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onUpdateScene={updateScene} isOwner={!project?.user_id || project?.user_id===user.id}/>}
+          {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
           {view==='revenue'&&<RevenueView project={project} items={revenueItems} onAdd={addRevenueItem} onUpdate={updateRevenueItem} onRemove={removeRevenueItem} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
           {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrders} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id}/>}
