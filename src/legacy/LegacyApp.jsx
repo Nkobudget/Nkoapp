@@ -12,7 +12,7 @@ import { useLang } from '../i18n/LangContext';
 import { readOnboarding } from '../onboarding/storage';
 import { generateBudgetDocsHtml, budgetDocs } from './exportBudgetDocs.js';
 import { parseScriptFile, extractTextFromPdfBuffer, isSceneHeadingLine } from './scriptBreakdownParser.js';
-import { FEATURE_FILM_ITEMS, SHORT_FILM_ITEMS, COMMERCIAL_ITEMS, buildScriptBudget, classifyCast } from './budgetTemplates.js';
+import { FEATURE_FILM_ITEMS, SHORT_FILM_ITEMS, COMMERCIAL_ITEMS, buildScriptBudget, classifyCast, pricingForType } from './budgetTemplates.js';
 import './dashboard.css';
 import { toast } from '../components/ToastProvider';
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
@@ -138,6 +138,9 @@ const ACCENT_COLORS=['#D4AF37','#E06B52','#52B07A','#4A90D9','#9B7FD4','#F5A623'
    These are illustrative rates and should be treated as approximate — update RATES_TO_USD as real rates move. */
 const RATES_TO_USD={NGN:1/1550,GHS:1/15.5,KES:1/129,ZAR:1/18.2,UGX:1/3700,TZS:1/2500,XOF:1/605,ETB:1/128,USD:1,GBP:1.27};
 const toUSD=(amount,code)=>Number(amount||0)*(RATES_TO_USD[code]??0);
+/* Template and reference rates are in naira; this converts them to a production's currency. */
+const ngnRateFactor=code=>(!code||code==='NGN'||!RATES_TO_USD[code])?1:RATES_TO_USD.NGN/RATES_TO_USD[code];
+const fromNGN=(rate,code)=>{const f=ngnRateFactor(code);return f===1?(Number(rate)||0):Math.round((Number(rate)||0)*f*100)/100;};
 
 /* ── Templates ── */
 const TEMPLATES=[
@@ -429,6 +432,28 @@ const mkScene=(num,heading,ie,dn,cast,props,notes)=>({
    Claim the budget for a given upload once so those calls cannot insert it twice. */
 const recentScriptBudgets=new Map();
 const claimScriptBudget=key=>{const now=Date.now();const t=recentScriptBudgets.get(key);if(t&&now-t<120000)return false;recentScriptBudgets.set(key,now);return true;};
+/* Build and save the tailored A–Z budget for an upload (Budget and Breakdown pages share this).
+   - only into an empty budget; if lines already exist, say so once instead of silently skipping
+   - one build per upload; a failed save releases the claim so the next apply can retry */
+const applyUploadedScriptBudget=({onApplyScript,project,scriptName,scenes,summaryData,existingItems=[]})=>{
+  if(!onApplyScript||!project)return;
+  const key=`${project.id}|${scriptName}|${scenes.length}`;
+  /* An existing budget with no prices in it (e.g. one generated before rates existed, all ₦0) holds no
+     figures to lose, so it is replaced by the priced A–Z budget. Once any line has a price, the
+     producer has worked on it: leave it alone and say how to rebuild it. */
+  const hasLines=existingItems.length>0;
+  const hasPrices=existingItems.some(i=>(Number(i.rate)||0)>0);
+  if(hasPrices){
+    if(!summaryData?.silent&&!recentScriptBudgets.has(key))toast.info('Budget not changed','This production already has a priced budget. To rebuild it from this script, use Reset budget in the … menu on the Budget page, then upload the script again.');
+    return;
+  }
+  if(!claimScriptBudget(key))return;
+  const prodType=summaryData?.productionType||project.type;
+  const lines=buildScriptBudget({baseItems:templateItemsForType(prodType),scenes,type:prodType,pricing:pricingForType(prodType),rateFactor:ngnRateFactor(project.base_currency)});
+  Promise.resolve(onApplyScript(lines,{replace:hasLines}))
+    .then(ok=>{if(!ok)recentScriptBudgets.delete(key);})
+    .catch(()=>recentScriptBudgets.delete(key));
+};
 const templateItemsForType=type=>(TEMPLATES.find(t=>t.type===type)||TEMPLATES.find(t=>t.id==='feature')).items;
 const COMMUNITY_TEMPLATES=[
   {id:'ct1',label:'Nollywood TV Drama',author:'Zestyn Media',type:'Television Series / TV Show',
@@ -6073,7 +6098,9 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
       deptBreakdownMap[re.dept].actual += Number(re.amount || 0);
     }
   });
-  const deptBreakdownRows = Object.values(deptBreakdownMap).sort((a,b)=>deptShortName(a.dept).localeCompare(deptShortName(b.dept)));
+  // A–Z by department code, the same order as the Categories tab.
+  const deptOrder = d => { const i = DEPTS.indexOf(d); return i >= 0 ? i : 100 + deptCode(d).charCodeAt(0); };
+  const deptBreakdownRows = Object.values(deptBreakdownMap).sort((a,b)=>deptOrder(a.dept)-deptOrder(b.dept));
 
   // Real Phase Totals
   const phaseColors = ['#4A90D9', '#F5C451', '#E5E5E0', '#71717A'];
@@ -6116,6 +6143,13 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
     { id: 'btl', label: 'Below the Line', codeRange: 'G–Z', totalLabel: 'Total Below the Line Costs', depts: visibleDepts.filter(d => deptSectionFor(d) === 'btl'), sectionTotal: btlTotal },
     { id: 'cont', label: 'Insurance, Bond & Contingency', codeRange: 'V', totalLabel: 'Total Contingency & Support', depts: visibleDepts.filter(d => deptSectionFor(d) === 'cont'), sectionTotal: contSectionTotal },
   ].filter(sec => sec.depts.length > 0);
+
+  // Summary tab: every department A–Z, grouped Above / Below the Line / Contingency like Categories (not filtered by search).
+  const summarySections = [
+    { id: 'atl', label: 'Above the Line', pct: atlPct, total: atlTotal },
+    { id: 'btl', label: 'Below the Line', pct: btlPct, total: btlTotal },
+    { id: 'cont', label: 'Insurance, Bond & Contingency', pct: totalBudgetInBase > 0 ? Math.round((contSectionTotal / totalBudgetInBase) * 100) : 0, total: contSectionTotal },
+  ].map(sec => ({ ...sec, rows: deptBreakdownRows.filter(r => deptSectionFor(r.dept) === sec.id) })).filter(sec => sec.rows.length > 0);
 
   const numStyle = { fontFamily:'Inter,sans-serif', fontVariantNumeric:'tabular-nums', letterSpacing:'-0.02em' };
 
@@ -6358,7 +6392,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
           const newCast = deriveCastFromScenes(ns, [], false);
           try { localStorage.setItem(`nko_cast_members_${project.id}`, JSON.stringify(newCast)); } catch {}
           if (onSaveCharactersBatch) {
-            const res = await onSaveCharactersBatch(newCast, project?.id, scriptName, ns);
+            const res = await onSaveCharactersBatch(newCast, project?.id, scriptName, ns, { silent: Boolean(summaryData?.silent) });
             if (res && typeof res === 'object' && res.projectId) {
               effectiveProjectId = res.projectId;
             }
@@ -6402,10 +6436,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
           // Tailored A–Z budget for the chosen production type, built from the script breakdown:
           // cast by tier under F - Talents, one line per location and picture vehicle, and only the
           // stunt / SFX / armoury lines the script actually needs. Only when the budget is still empty.
-          if (onApplyScript && (!pItems || pItems.length === 0)) {
-            const prodType = summaryData?.productionType || project.type;
-            if (claimScriptBudget(`${project.id}|${scriptName}|${ns.length}`)) onApplyScript(buildScriptBudget({ baseItems: templateItemsForType(prodType), scenes: ns, type: prodType }));
-          }
+          applyUploadedScriptBudget({ onApplyScript, project, scriptName, scenes: ns, summaryData, existingItems: pItems || [] });
         }}
         onSaveCharacter={onSaveCharacter}
       />
@@ -7544,14 +7575,25 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
               </div>
             ):(
               <div style={{display:'flex',flexDirection:'column',gap:8,fontSize:12.5}}>
-                <div style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #16161A'}}>
-                  <span style={{color:'#D4D4D8'}}>Above the Line ({atlPct}%)</span>
-                  <span style={{...numStyle,fontWeight:600,color:'#F5F5F0'}}>{sym(baseCur)}{fmt(atlTotal)}</span>
-                </div>
-                <div style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #16161A'}}>
-                  <span style={{color:'#D4D4D8'}}>Below the Line ({btlPct}%)</span>
-                  <span style={{...numStyle,fontWeight:600,color:'#F5F5F0'}}>{sym(baseCur)}{fmt(btlTotal)}</span>
-                </div>
+                {summarySections.map(sec => (
+                  <div key={sec.id} style={{display:'flex',flexDirection:'column',marginBottom:6}}>
+                    <div style={{fontSize:11,color:'#8A8985',textTransform:'uppercase',letterSpacing:'0.06em',fontWeight:600,padding:'6px 0'}}>{sec.label}</div>
+                    {sec.rows.map(row => (
+                      <div key={row.dept} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,padding:'7px 0',borderBottom:'1px solid #141418'}}>
+                        <div style={{display:'flex',alignItems:'center',gap:10,minWidth:0}}>
+                          <span style={{width:22,height:22,borderRadius:5,background:'rgba(245,196,81,0.08)',border:'1px solid rgba(245,196,81,0.22)',color:'#D4A843',fontFamily:'IBM Plex Mono,monospace',fontSize:10,fontWeight:700,display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>{deptCode(row.dept)}</span>
+                          <span style={{color:'#E5E5E0',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{deptShortName(row.dept)}</span>
+                          <span style={{color:'#63636A',fontSize:11,flexShrink:0}}>{row.lines} line{row.lines===1?'':'s'}</span>
+                        </div>
+                        <span style={{...numStyle,color:row.allocated>0?'#F5F5F0':'#63636A',flexShrink:0}}>{sym(baseCur)}{fmt(row.allocated)}</span>
+                      </div>
+                    ))}
+                    <div style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #16161A'}}>
+                      <span style={{color:'#D4D4D8',fontWeight:600}}>Total {sec.label} ({sec.pct}%)</span>
+                      <span style={{...numStyle,fontWeight:600,color:'#F5F5F0'}}>{sym(baseCur)}{fmt(sec.total)}</span>
+                    </div>
+                  </div>
+                ))}
                 <div style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #16161A'}}>
                   <span style={{color:'#D4D4D8'}}>Contingency ({contingencyPct}%)</span>
                   <span style={{...numStyle,fontWeight:600,color:'#F5F5F0'}}>{sym(baseCur)}{fmt(autoContingency)}</span>
@@ -7610,7 +7652,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                         onMouseLeave={e=>{e.currentTarget.style.background='transparent';}}
                       >
                         <td style={{padding:'10px 0',minWidth:150}}>
-                          <div style={{color:'#F5F5F0',fontSize:12,fontWeight:500,marginBottom:5}}>{deptShortName(row.dept)}</div>
+                          <div style={{display:'flex',alignItems:'center',gap:8,color:'#F5F5F0',fontSize:12,fontWeight:500,marginBottom:5}}><span style={{width:20,height:20,borderRadius:5,background:'rgba(245,196,81,0.08)',border:'1px solid rgba(245,196,81,0.22)',color:'#D4A843',fontFamily:'IBM Plex Mono,monospace',fontSize:9.5,fontWeight:700,display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>{deptCode(row.dept)}</span><span>{deptShortName(row.dept)}</span></div>
                           <div style={{width:108,height:3,borderRadius:9999,background:'#1A1A1E',overflow:'hidden'}}>
                             <motion.div
                               initial={{width:0}}
@@ -8893,11 +8935,20 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter}){
       };
 
       setParsedSummary(summaryData);
+      // A file with no character cues is almost never a screenplay (e.g. a budget sheet exported to PDF):
+      // say so, instead of quietly producing an empty cast.
+      if(!summaryData.characterCount){
+        toast.error(
+          'No characters found in this file',
+          `"${f.name}" doesn't look like a screenplay — no character names were found, so the cast is empty. Upload the script itself (PDF, Final Draft, Fountain or text), not a budget or other document.`
+        );
+      }
       setState('done');
 
       // Automatically apply to production immediately so scenes are populated in the workspace!
       try {
-        onApply(scenes, f.name, characters, summaryData);
+        // Quietly: the modal already shows the success view. The notification comes from the apply on close.
+        onApply(scenes, f.name, characters, { ...summaryData, silent: true });
       } catch (err) {
         console.warn('Auto apply failed:', err);
       }
@@ -17965,7 +18016,7 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
           const newCast = deriveCastFromScenes(ns, castMembers, false);
           saveCastMembersList(newCast);
           if (onSaveCharactersBatch) {
-            const res = await onSaveCharactersBatch(newCast, project?.id, scriptName, ns);
+            const res = await onSaveCharactersBatch(newCast, project?.id, scriptName, ns, { silent: Boolean(summaryData?.silent) });
             if (res && typeof res === 'object' && res.projectId) {
               effectiveProjectId = res.projectId;
             }
@@ -18005,10 +18056,7 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
             characterCount: uniqueCast,
             locationCount: uniqueLocs
           });
-          if (onApplyScript && !(items || []).some(i => matchesProject(i.project_id, project.id, project.name))) {
-            const prodType = summaryData?.productionType || project.type;
-            if (claimScriptBudget(`${project.id}|${scriptName}|${ns.length}`)) onApplyScript(buildScriptBudget({ baseItems: templateItemsForType(prodType), scenes: ns, type: prodType }));
-          }
+          applyUploadedScriptBudget({ onApplyScript, project, scriptName, scenes: ns, summaryData, existingItems: (items || []).filter(i => matchesProject(i.project_id, project.id, project.name)) });
         }}
         onSaveCharacter={onSaveCharacter}
         onSaveCharactersBatch={onSaveCharactersBatch}
@@ -20550,7 +20598,7 @@ function Workspace(){
       description:t.description,
       qty:Number(t.qty)||1,
       unit:t.unit,
-      rate:Number(t.rate)||0,
+      rate:fromNGN(t.rate,project?.base_currency||'NGN'),
       currency:project?.base_currency||'NGN',
     }));
     let savedRows=null;
@@ -20569,7 +20617,7 @@ function Workspace(){
       else if(scData)setScenes(p=>[...p,...scData.map(r=>normalizeScene({...r.data,id:r.id,project_id:r.project_id}))]);
     }
   };
-  const applyScriptBudget=async lines=>{
+  const applyScriptBudget=async(lines,{replace=false}={})=>{
     let targetId = project?.id || currentId;
     let verifiedProject = null;
     if (sb && targetId) {
@@ -20592,6 +20640,14 @@ function Workspace(){
     if (verifiedProjectId !== currentId) {
       setCurrentId(verifiedProjectId);
     }
+    if(replace){
+      // Only reached for a budget with no prices in it (see applyUploadedScriptBudget).
+      const removedIds=budgetItems.filter(i=>i.project_id===verifiedProjectId).map(i=>String(i.id));
+      try{const k=`nko_del_bi_${user.id}`;const cur=JSON.parse(localStorage.getItem(k)||'[]');localStorage.setItem(k,JSON.stringify([...new Set([...cur,...removedIds])]));}catch{}
+      const{error:delErr}=await sb.from('budget_items').delete().eq('project_id',verifiedProjectId);
+      if(delErr){toast.error('Could not replace the budget', delErr.message);return false;}
+      setBudgetItems(p=>p.filter(i=>i.project_id!==verifiedProjectId));
+    }
     const rows=lines.map(l=>({
       project_id:verifiedProjectId,
       user_id:user.id,
@@ -20602,9 +20658,24 @@ function Workspace(){
       rate:Number(l.rate)||0,
       currency:project?.base_currency || 'NGN',
     }));
-    const{data,error}=await sb.from('budget_items').insert(rows).select();
-    if(error){toast.error('Could not apply budget', error.message);return;}
-    if(data){setBudgetItems(p=>[...p,...data]);broadcastActivity('applied script budget');}
+    /* Same retry every other budget insert uses (addBudgetItem, applyTemplate): if the table doesn't
+       generate ids, the first insert fails and the rows need explicit ids. Without this the script
+       budget was never saved, so the Budget page stayed empty after an upload. */
+    let{data,error}=await sb.from('budget_items').insert(rows).select();
+    if(error||!data?.length){
+      console.warn('Script budget insert failed, retrying with explicit ids:', error);
+      const withIds=rows.map(r=>({id:Math.random().toString(36).slice(2,10),...r}));
+      const retry=await sb.from('budget_items').insert(withIds).select();
+      if(!retry.error&&retry.data?.length){data=retry.data;error=null;}
+      else error=retry.error||error;
+    }
+    if(error||!data?.length){
+      toast.error('Could not create the budget from the script', error?.message || 'The budget lines were not saved.');
+      return false;
+    }
+    setBudgetItems(p=>[...p,...data]);
+    broadcastActivity('applied script budget');
+    return true;
   };
   const addAdvance=async a=>{const{data,error}=await sb.from('advances').insert({...a,user_id:user.id}).select().single();if(error){alert(`Could not save advance: ${error.message}`);return;}if(data){setAdvances(p=>[...p,data]);broadcastActivity('created an advance');}};
   const updateAdvance=async(id,upd)=>{setAdvances(p=>p.map(a=>a.id===id?{...a,...upd}:a));const{error}=await sb.from('advances').update(upd).eq('id',id);if(error)alert(`Could not update advance: ${error.message}`);};
@@ -20780,7 +20851,7 @@ function Workspace(){
     alert(`Removed ${toRemove.length} duplicate scene${toRemove.length!==1?'s':''}.`);
   };
   /* Batched Character Insertion for Script Upload (prevents 50+ individual failing requests) */
-  const saveCharactersBatch = async (castList = [], targetProjectId, scriptName, scenesArr = []) => {
+  const saveCharactersBatch = async (castList = [], targetProjectId, scriptName, scenesArr = [], { silent = false } = {}) => {
     if (!castList || !castList.length) return { success: true, projectId: targetProjectId };
 
     // (2) Use the project ID returned by the project insert for this upload, not a stale currentId
@@ -20965,10 +21036,11 @@ function Workspace(){
         return Array.from(map.values());
       });
 
-      // (4) Green "Successfully uploaded" toast on success
+      // (4) Green "Successfully uploaded" toast on success — once per upload. The uploader saves
+      // silently while it is still open and shows this when the user closes it to view the breakdown.
       const sceneCount = scenesArr?.length || 0;
       const totalChars = rowsToInsert.length + updatedExisting.length;
-      toast.success(
+      if (!silent) toast.success(
         'Successfully uploaded',
         `Script "${scriptName || 'Screenplay'}" (${sceneCount > 0 ? `${sceneCount} scenes, ` : ''}${totalChars} cast) uploaded & ready to schedule.`
       );

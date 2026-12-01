@@ -27,7 +27,7 @@ for (const [name, items] of Object.entries(TEMPLATES)) {
     for (const i of items) {
       assert.ok(DEPTS.includes(i.dept), `${name}: unknown department ${i.dept}`);
       assert.ok(UNITS.includes(i.unit), `${name}: unknown unit ${i.unit} on ${i.description}`);
-      assert.equal(i.rate, 0, `${name}: template rates are left for the producer`);
+      assert.ok(Number.isFinite(i.rate) && i.rate >= 0, `${name}: bad rate on ${i.description}`);
     }
     assert.equal(items[0].dept, 'A - Research & Development');
     assert.equal(items.at(-1).dept, 'Z - Sales & Distribution');
@@ -145,4 +145,40 @@ test('shoot days and locations helpers', () => {
   assert.equal(estimateShootDays(scenes, 'Feature Film'), 22);  // 110 pages at 5 a day
   assert.equal(estimateShootDays(scenes, 'Short Film'), 28);
   assert.equal(estimateShootDays(scenes.slice(0, 6), 'Branded Content'), 1);
+});
+
+test('templates carry the source budgets\' rates', () => {
+  const rate = (items, d) => items.find(i => i.description === d);
+  // OBI AGU
+  assert.equal(rate(FEATURE_FILM_ITEMS, 'Director').rate, 10000000);
+  assert.deepEqual([rate(FEATURE_FILM_ITEMS, 'Production designer — prep/shoot/wrap').rate, rate(FEATURE_FILM_ITEMS, 'Production designer — prep/shoot/wrap').unit], [22309700, 'flat']);
+  assert.equal(rate(FEATURE_FILM_ITEMS, 'Camera & grip rental package (bodies ×2, lenses, support)').rate, 2150000);
+  // Bardar Brandy — the template totals its A–R sections at one shoot day
+  assert.equal(rate(COMMERCIAL_ITEMS, 'DOP').rate, 1500000);
+  assert.equal(rate(COMMERCIAL_ITEMS, 'Campaign photography').rate, 10000000);
+  assert.equal(COMMERCIAL_ITEMS.reduce((s, i) => s + i.rate * i.qty, 0), 54860000);
+  // Short film day rates
+  assert.equal(rate(SHORT_FILM_ITEMS, 'Director of photography (DP)').rate, 280000);
+});
+
+test('generated cast and location lines are priced, and rates convert to the production currency', async () => {
+  const { pricingForType } = await import('../src/legacy/budgetTemplates.js');
+  const { scenes } = parseScriptFile(SCRIPT, 'script.txt');
+  const ngn = buildScriptBudget({ baseItems: FEATURE_FILM_ITEMS, scenes, type: 'Feature Film', pricing: pricingForType('Feature Film') });
+  const line = (lines, start) => lines.find(l => l.description.startsWith(start));
+  assert.equal(line(ngn, 'Lead — KELECHI').rate, 3250000);
+  assert.equal(line(ngn, 'Support — CHIDI').rate, 1000000);
+  assert.equal(line(ngn, 'Talking extra — SOLDIER 1').rate, 100000);
+  assert.equal(line(ngn, 'Background — Traders').rate, 500000);
+  assert.ok(line(ngn, 'Location — MARKET').rate > 0);
+  const total = ngn.reduce((s, l) => s + l.qty * l.rate, 0);
+  assert.ok(total > 50000000, `feature total should not be ₦0 (got ${total})`);
+
+  const usd = buildScriptBudget({ baseItems: FEATURE_FILM_ITEMS, scenes, type: 'Feature Film', rateFactor: 1 / 1550 });
+  assert.equal(line(usd, 'Lead — KELECHI').rate, Math.round(3250000 / 1550 * 100) / 100);
+  assert.equal(usd.find(l => l.description === 'Director').rate, Math.round(10000000 / 1550 * 100) / 100);
+
+  const commercial = buildScriptBudget({ baseItems: COMMERCIAL_ITEMS, scenes, type: 'Branded Content' });
+  assert.equal(line(commercial, 'Lead — KELECHI').rate, 300000);
+  assert.equal(line(commercial, 'Location — MARKET').rate, 2500000);
 });
