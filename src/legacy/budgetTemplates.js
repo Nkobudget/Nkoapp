@@ -101,7 +101,7 @@ export const FEATURE_FILM_ITEMS = [
   L(G, 'Grip best boy — shoot', 'week'),
   L(G, 'Grip assistants — shoot', 'week'),
   // H. Camera & grip equipment
-  L(H, 'Cinema camera bodies (×2)', 'day'),
+  L(H, 'Camera & grip rental package (bodies ×2, lenses, support)', 'day'),
   L(H, 'Full-frame cine prime lens set', 'day'),
   L(H, 'Cine zoom lens', 'day'),
   L(H, 'Stabiliser / gimbal (Ronin, Tilta Float)', 'day'),
@@ -442,6 +442,182 @@ export const COMMERCIAL_ITEMS = [
   L(Z, 'Broadcast & platform deliverables'),                           // added
 ];
 
+/* ── Reference rates (NGN) ──
+   Taken from the source budgets so a new budget opens with real figures instead of ₦0.
+   A number keeps the line's unit; { rate, unit } also changes it — used where the source books a
+   lump sum ("allow") on a line that would otherwise be multiplied by shoot days or weeks.
+   Lines the source leaves at 0 stay at 0. Rates are in naira; buildScriptBudget converts them. */
+const withRates = (items, rates, label) => {
+  Object.entries(rates).forEach(([description, r]) => {
+    const it = items.find(i => i.description === description);
+    if (!it) throw new Error(`${label} rate for unknown line: ${description}`);
+    const { rate, unit } = typeof r === 'number' ? { rate: r } : r;
+    it.rate = rate;
+    if (unit) it.unit = unit;
+  });
+};
+const flat = rate => ({ rate, unit: 'flat' });
+
+// OBI AGU feature budget (BUDGET BREAKDOWN sheet), naira.
+withRates(FEATURE_FILM_ITEMS, {
+  'Development workshop fees': 850000,
+  'Writers workshop fees': 400000,
+  'Script hard copies': 279550,
+  'Table read': 363750,
+  'Location recce': 4231872,
+  'Line producer': 2000000,
+  'Director': 10000000,
+  'Associate producer — prep/shoot/wrap': 1000000,
+  'Production manager — prep/shoot/wrap': 1000000,
+  'Production coordinator — prep/shoot/wrap': 700000,
+  'Production assistants — shoot': flat(300000),          // 2 × ₦150,000
+  'Extras coordinator — shoot': 250000,
+  '1st AD — prep/shoot': 600000,                         // per week
+  '2nd AD — shoot': 150000,                              // per week
+  '3rd AD — shoot': 100000,                              // per call
+  'Director of photography — shoot': 5000000,
+  '1st AC / focus puller — prep/shoot/wrap': 2100000,
+  '2nd assistant camera — prep/shoot/wrap': 400000,
+  'Camera technician': flat(600000),
+  'Key grip — prep/shoot/wrap': flat(1300000),
+  'Camera & grip rental package (bodies ×2, lenses, support)': 2150000, // ₦38.7M over 18 days
+  'Camera consumables': 380000,
+  'Grip consumables': 150000,
+  'Gaffer — prep/shoot/wrap': 400000,                    // per week
+  'Best boy — prep/shoot/wrap': 200000,
+  'Best boy 2': 100000,
+  'Sparks': 400000,
+  'Cherry picker': flat(3300000),                        // 6 days × ₦550,000
+  'Gels, diffusion & consumables': 555700,
+  'Sound mixer — prep & shoot': 750000,
+  'Assistant sound engineer — prep & shoot': 200000,     // per week
+  'Boom swinger — shoot': 150000,                        // per week
+  'Batteries': 340000,
+  'Production designer — prep/shoot/wrap': flat(22309700),
+  'Stylist / costume designer — prep/shoot/wrap': 12000000,
+  'Key make-up artist — prep/shoot/wrap': 12880000,
+  'Crew coaster bus (30-seater)': flat(3045500),
+  'Light & grip truck': flat(1350000),
+  'Fuel allowance — cars': flat(6000000),                // 10 × ₦600,000
+  'Transport allowance': 10000,
+  'Flights': 10080450,
+  'Unit set captain': 150000,
+  'On-set unit assistants': 150000,                      // per week
+  'Security': flat(2385000),
+  'Unit package': flat(800000),
+  'Portable toilets': 210000,                            // per day
+  'Set nurse': 300000,
+  'Cast catering': flat(12305600),
+  'Water, soft drinks, coffee & tea': 665500,
+  'Ice (for cooling)': 20000,                            // 2 × ₦10,000 per day
+  'Craft services — crew': 60000,                        // 60 × ₦1,000 per day
+  'Craft services — cast & day players': 15000,          // 10 × ₦1,500 per day
+  'Food delivery': 30000,                                // per day
+  'Accommodation — key cast': flat(8587500),
+  'Accommodation — crew': flat(13140000),
+  'Phones, telephone & data': 200000,
+  'Office supplies': 300000,
+  'Legal fees': 1250000,
+  'Lab & data-management software': 5000000,
+  'Stills photographer': 1700000,
+  'BTS package': 2300000,
+}, 'feature');
+
+// Elektra has no rates; these are OBI AGU fees as day rates (fee ÷ 18 shoot days), rounded.
+// Department lump sums (art, wardrobe, make-up) are not converted — a feature's department
+// total is not a fair price for a short — so those lines stay at 0 for the producer to price.
+withRates(SHORT_FILM_ITEMS, {
+  'Producer': { rate: 110000, unit: 'day' },
+  'Director': { rate: 555000, unit: 'day' },
+  'Assistant director': { rate: 100000, unit: 'day' },
+  'Production manager': { rate: 55000, unit: 'day' },
+  'Production assistant': 25000,
+  'Director of photography (DP)': 280000,
+  'First AC': 115000,
+  'Second AC': 20000,
+  'Key grip': 215000,
+  'Camera package rental': 2150000,
+  'Gaffer': 65000,
+  'Best boy': 35000,
+  'Lighting kit rental': 30000,
+  'Sound mixer': 40000,
+  'Boom swinger': 25000,
+  'Sound utility': 35000,
+  'Location fees': 120000,
+  'Water': 35000,
+  'Medic': 15000,
+  'Meals': 90000,
+}, 'short');
+
+// Bardar Brandy campaign budget, naira (NO. × RATE).
+withRates(COMMERCIAL_ITEMS, {
+  'Producer': 2000000,
+  'Director': 2000000,
+  'Models (5)': 1500000,
+  'Extras — background audience (20)': 1000000,          // 20 × ₦50,000 per day
+  '1st assistant director': flat(1000000),
+  'Production managers': 500000,
+  'Production coordinators': 300000,
+  'Runners': 50000,
+  'DOP': 1500000,
+  'Camera operators': 200000,
+  'Camera assistants': 100000,
+  'Grip': 500000,
+  'Camera': 850000,
+  'Camera accessories (lens, track/dolly, steadicam, etc.)': 2000000,
+  'Grip accessories': 750000,
+  'Gaffer + best boy': 500000,
+  'Lighting accessories': 1500000,
+  'Sound engineer and equipment (2)': 1000000,           // 2 × ₦500,000 per day
+  'Art director, crew & set-up': flat(7000000),             // one package, not per day
+  'Studio': 3000000,
+  'Kiosk': 2000000,
+  'Wardrobe for talent (5)': 1000000,                    // 5 × ₦200,000
+  'Stylist': 2000000,
+  'Hair and make-up (5 talent)': 1250000,                // 5 × ₦250,000 per day
+  'Transportation — crew': 200000,
+  'Transportation — talents': 200000,
+  'Protocol officers (2)': 400000,                       // 2 × ₦200,000 per day
+  'Catering — crew and talent (50)': 1000000,            // 50 × ₦20,000 per day
+  'Catering — client (2)': 60000,                        // 2 × ₦30,000 per day
+  'Hard drives, etc.': 100000,                           // × 2
+  'Graphics': 1500000,
+  'Editor': 1500000,
+  'Colorist': 1000000,
+  'Final mix': 500000,
+  'Title sequence': 1500000,
+  'Music': 2500000,
+  'Sound pack': 800000,
+  'Campaign photography': flat(10000000),                   // one campaign shoot package
+}, 'commercial');
+
+/* Rates for the lines buildScriptBudget generates from the script, per production type (NGN).
+   feature    lead = average of OBI AGU's priced leads, support = OBI AGU's typical support fee,
+              talking extras = OBI AGU day-player call, location = OBI AGU locations ÷ 23 sets
+   commercial lead/support = Bardar model fee, extras = Bardar ₦50,000 per extra per day,
+              location = average of Bardar's studio and kiosk day rates
+   short      feature talent fees as day rates (÷ 18), extras as feature */
+export const SCRIPT_PRICING = {
+  feature: {
+    lead: { rate: 3250000, unit: 'flat' }, support: { rate: 1000000, unit: 'flat' },
+    talkingExtra: 100000, extraPerHead: 50000, backgroundHeads: 10, location: 120000,
+  },
+  short: {
+    lead: { rate: 180000, unit: 'day' }, support: { rate: 55000, unit: 'day' },
+    talkingExtra: 100000, extraPerHead: 50000, backgroundHeads: 10, location: 120000,
+  },
+  commercial: {
+    lead: { rate: 300000, unit: 'flat' }, support: { rate: 300000, unit: 'flat' },
+    talkingExtra: 50000, extraPerHead: 50000, backgroundHeads: 20, location: 2500000,
+  },
+};
+export const pricingForType = (type = '') => {
+  const t = String(type).toLowerCase();
+  if (/short/.test(t)) return SCRIPT_PRICING.short;
+  if (/branded|commercial/.test(t)) return SCRIPT_PRICING.commercial;
+  return SCRIPT_PRICING.feature;
+};
+
 /* ── Cast classification ──
    lead          named characters carrying the story
    support       other named characters (incl. one-scene day players)
@@ -540,21 +716,27 @@ function scriptSpecificLines(scenes) {
 
 /* Build a budget tailored to the uploaded script.
    baseItems: the template for the chosen production type (one of the arrays above, or any app template).
+   pricing:    rates for the generated cast / location lines (pricingForType); defaults from the type.
+   rateFactor: naira → production currency (1 for NGN). Template rates are naira too.
    Returns plain line objects: {dept, description, qty, unit, rate, lockDept}. */
-export function buildScriptBudget({ baseItems = FEATURE_FILM_ITEMS, scenes = [], type = '' } = {}) {
+export function buildScriptBudget({ baseItems = FEATURE_FILM_ITEMS, scenes = [], type = '', pricing, rateFactor = 1 } = {}) {
   const days = estimateShootDays(scenes, type);
   const weeks = Math.max(1, Math.ceil(days / 6));
-  const scaled = it => ({
-    ...it,
-    qty: it.unit === 'day' ? days : it.unit === 'week' ? weeks : (Number(it.qty) || 1),
-  });
+  const qtyFor = (unit, fallback) => (unit === 'day' ? days : unit === 'week' ? weeks : fallback);
+  const scaled = it => ({ ...it, qty: qtyFor(it.unit, Number(it.qty) || 1) });
+  const P = pricing || pricingForType(type);
+  const rateOf = r => (typeof r === 'number' ? r : r.rate);
 
   const cast = classifyCast(scenes);
+  const tierLine = (label, c, tier) =>
+    L(F, `${label} — ${c.name} (${plural(c.count, 'scene')})`, tier.unit, qtyFor(tier.unit, 1), { rate: tier.rate });
   const talent = [
-    ...cast.lead.map(c => L(F, `Lead — ${c.name} (${plural(c.count, 'scene')})`, 'flat', 1)),
-    ...cast.support.map(c => L(F, `Support — ${c.name} (${plural(c.count, 'scene')})`, 'flat', 1)),
-    ...cast.talkingExtras.map(c => L(F, `Talking extra — ${c.name} (scenes ${sceneList(c.scenes)})`, 'day', c.count)),
-    ...cast.background.map(c => L(F, `Background — ${c.name} (scenes ${sceneList(c.scenes)})`, 'day', c.count)),
+    ...cast.lead.map(c => tierLine('Lead', c, P.lead)),
+    ...cast.support.map(c => tierLine('Support', c, P.support)),
+    // One call per scene the role speaks in.
+    ...cast.talkingExtras.map(c => L(F, `Talking extra — ${c.name} (scenes ${sceneList(c.scenes)})`, 'day', c.count, { rate: rateOf(P.talkingExtra) })),
+    // Headcount is not in the script: priced for a typical group, per day the group is needed.
+    ...cast.background.map(c => L(F, `Background — ${c.name}, about ${P.backgroundHeads} extras (scenes ${sceneList(c.scenes)})`, 'day', c.count, { rate: P.extraPerHead * P.backgroundHeads })),
   ].map(l => ({ ...l, lockDept: true }));
 
   const locMap = new Map();
@@ -567,7 +749,8 @@ export function buildScriptBudget({ baseItems = FEATURE_FILM_ITEMS, scenes = [],
   });
   const locations = [...locMap.entries()]
     .sort((a, b) => b[1].length - a[1].length)
-    .map(([loc, nums]) => L(O, `Location — ${loc} (${plural(nums.length, 'scene')})`, 'day', 1, { lockDept: true }));
+    // Days at a location: its scenes at the script's overall pace of scenes per shoot day.
+    .map(([loc, nums]) => L(O, `Location — ${loc} (${plural(nums.length, 'scene')})`, 'day', Math.max(1, Math.round(nums.length / Math.max(1, scenes.length / days))), { rate: P.location, lockDept: true }));
 
   const vehMap = new Map();
   scenes.forEach(sc => (sc.pictureVehicles || []).forEach(v => {
@@ -617,5 +800,6 @@ export function buildScriptBudget({ baseItems = FEATURE_FILM_ITEMS, scenes = [],
     if (later >= 0) out.splice(later, 0, line); else out.push(line);
   });
 
-  return out.map(({ slot: _slot, keep: _keep, ...rest }) => rest);
+  const convert = r => (rateFactor === 1 ? r : Math.round(r * rateFactor * 100) / 100);
+  return out.map(({ slot: _slot, keep: _keep, ...rest }) => ({ ...rest, rate: convert(Number(rest.rate) || 0) }));
 }
