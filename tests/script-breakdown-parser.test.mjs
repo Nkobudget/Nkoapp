@@ -230,3 +230,31 @@ It is quiet.
   assert.ok(isSceneHeadingLine('1 EXT. RIVERTOWN TRAIN STATION – NIGHT 1'));
   assert.ok(!isSceneHeadingLine('Kelechi nods.'));
 });
+
+test('scenes without dialogue pick up recurring characters named in the action', () => {
+  const script = `
+1 INT. KITCHEN - DAY 1
+KELECHI
+Morning.
+OBINNA
+Morning.
+2 EXT. GARDEN - DAY 2
+Kelechi waters the plants alone. A photograph of Obinna sits on the bench beside Obinna's hat.
+3 INT. HALLWAY - NIGHT 3
+KELECHI
+Goodnight.
+OBINNA
+Goodnight.
+4 EXT. STREET - NIGHT 4
+Rain falls on the empty street.
+`;
+  const { scenes } = parseScriptFile(script, 'script.txt');
+  // Silent scene: present character added, photo and possessive mentions ignored
+  assert.deepEqual(scenes[1].cast, ['KELECHI']);
+  assert.equal(scenes[1].status, 'ready');
+  // Nobody in the scene: stays incomplete
+  assert.deepEqual(scenes[3].cast, []);
+  assert.equal(scenes[3].status, 'incomplete');
+  // Scenes with dialogue are unchanged
+  assert.deepEqual(scenes[0].cast, ['KELECHI', 'OBINNA']);
+});

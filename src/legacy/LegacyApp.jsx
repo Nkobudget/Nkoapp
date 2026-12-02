@@ -16,6 +16,7 @@ import { FEATURE_FILM_ITEMS, SHORT_FILM_ITEMS, COMMERCIAL_ITEMS, buildScriptBudg
 import './dashboard.css';
 import { toast } from '../components/ToastProvider';
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { DURATION, EASE_OUT, fadeUp, staggerContainer } from '../lib/motion';
 import {
@@ -44,6 +45,7 @@ import {
   Compass,
   CreditCard,
   Download,
+  Eraser,
   Eye,
   FilePlus,
   FileSpreadsheet,
@@ -3478,6 +3480,376 @@ function DashboardView({projects=[],budgetItems=[],advances=[],reconEntries=[],p
       </>
       )}
       {collabModalProject&&<CollaboratorsModal project={collabModalProject} isOwner={collabModalProject.user_id===currentUserId} collaborators={collaborators.filter(c=>c.project_id===collabModalProject.id)} onInvite={email=>onInviteCollaborator(collabModalProject.id,email)} onRemove={(collabId)=>onRemoveCollaborator(collabId,collabModalProject.id)} onLeave={onLeaveProject} currentUserId={currentUserId} onClose={()=>setCollabModalProject(null)}/>}
+      <NewProjectModal open={showModal} onClose={()=>setShowModal(false)} onCreate={onCreate} onOpenProject={id=>onSelect(id)} defaultCurrency={defaultCurrency}/>
+    </div>
+  );
+}
+
+/* ── Productions page: greeting, "Your Productions" grid/list, filter by status ── */
+const PROD_PHASE_ORDER=['Development','Planning','Pre-production','Production','Post-production','Completed','Wrapped'];
+function prodStatusTone(label){
+  const sl=String(label||'').toLowerCase();
+  if(sl==='production')return{border:'rgba(245,196,81,0.75)',text:'#F5C451',dot:'#F5C451',bg:'rgba(245,196,81,0.06)'};
+  if(sl.includes('pre'))return{border:'rgba(74,144,217,0.75)',text:'#6BB0F5',dot:'#6BB0F5',bg:'rgba(74,144,217,0.07)'};
+  if(sl.includes('post'))return{border:'rgba(245,244,240,0.7)',text:'#F5F4F0',dot:'#F5F4F0',bg:'rgba(245,244,240,0.03)'};
+  return{border:'#3A3A40',text:'#D4D4D8',dot:'#A1A1AA',bg:'rgba(255,255,255,0.02)'};
+}
+function prodCompactMoney(val,cur){
+  const n=Number(val||0);const abs=Math.abs(n);const s=sym(cur);const neg=n<0?'-':'';
+  const short=(v,suf)=>`${neg}${s}${v.toFixed(1).replace(/\.0$/,'')}${suf}`;
+  if(abs>=1e9)return short(abs/1e9,'B');
+  if(abs>=1e6)return short(abs/1e6,'M');
+  if(abs>=1e3)return short(abs/1e3,'K');
+  return `${neg}${s}${fmt(abs)}`;
+}
+function prodRelTime(ts){
+  if(!ts)return 'Just now';
+  const t=new Date(ts).getTime();if(!Number.isFinite(t))return 'Just now';
+  const mins=Math.floor(Math.max(0,Date.now()-t)/60000);
+  if(mins<2)return 'Just now';
+  if(mins<60)return `${mins} min ago`;
+  const hrs=Math.floor(mins/60);
+  if(hrs<24)return `${hrs} hour${hrs>1?'s':''} ago`;
+  const days=Math.floor(hrs/24);
+  if(days===1)return 'Yesterday';
+  if(days<7)return `${days} days ago`;
+  if(days<30){const w=Math.floor(days/7);return `${w} week${w>1?'s':''} ago`;}
+  if(days<365){const m=Math.floor(days/30);return `${m} month${m>1?'s':''} ago`;}
+  const y=Math.floor(days/365);return `${y} year${y>1?'s':''} ago`;
+}
+
+function ProductionsView({projects=[],budgetItems=[],advances=[],reconEntries=[],payees=[],purchaseOrders=[],currentId,onSelect,onCreate,onDelete,showModal,setShowModal,defaultCurrency,collaborators=[],currentUserId,onInviteCollaborator,onRemoveCollaborator,onLeaveProject,trialCount,trialLimit,searchQuery='',userEmail='',userName=''}){
+  const{t}=useLang();
+  const mob=useIsMobile();
+  const[statusFilter,setStatusFilter]=useState('all');
+  const[selected,setSelected]=useState(new Set());
+  const[confirmDel,setConfirmDel]=useState(null);
+  const[confirmMulti,setConfirmMulti]=useState(false);
+  const[collabModalProject,setCollabModalProject]=useState(null);
+  const[menuFor,setMenuFor]=useState(null);
+  const layoutStorageKey=`nko_prod_layout_${currentUserId||'default'}`;
+  const[layoutMode,setLayoutMode]=useState(()=>{
+    try{const saved=window.localStorage.getItem(layoutStorageKey);return saved==='list'||saved==='grid'?saved:'grid';}catch{return 'grid';}
+  });
+  useEffect(()=>{try{window.localStorage.setItem(layoutStorageKey,layoutMode);}catch{}},[layoutStorageKey,layoutMode]);
+  useEffect(()=>{
+    if(!menuFor)return;
+    const close=()=>setMenuFor(null);
+    const onKey=e=>{if(e.key==='Escape')close();};
+    window.addEventListener('click',close);window.addEventListener('keydown',onKey);window.addEventListener('resize',close);window.addEventListener('scroll',close,true);
+    return()=>{window.removeEventListener('click',close);window.removeEventListener('keydown',onKey);window.removeEventListener('resize',close);window.removeEventListener('scroll',close,true);};
+  },[menuFor]);
+  // Drop selections for productions that no longer exist.
+  useEffect(()=>{
+    setSelected(prev=>{const ids=new Set(projects.map(p=>p.id));const next=new Set([...prev].filter(id=>ids.has(id)));return next.size===prev.size?prev:next;});
+  },[projects]);
+
+  const hour=new Date().getHours();
+  const greetingPrefix=hour<12?'Good morning':hour<18?'Good afternoon':'Good evening';
+  const firstName=String(userName||'').trim().split(/\s+/)[0]||'';
+  const handle=userEmail?userEmail.split('@')[0]:'';
+  const displayName=firstName?firstName.charAt(0).toUpperCase()+firstName.slice(1):(handle?handle.charAt(0).toUpperCase()+handle.slice(1):t('studio'));
+
+  const statusOf=p=>p.status||'Planning';
+  const statuses=[...new Set(projects.map(statusOf))].sort((a,b)=>{
+    const ia=PROD_PHASE_ORDER.indexOf(a),ib=PROD_PHASE_ORDER.indexOf(b);
+    return (ia<0?99:ia)-(ib<0?99:ib)||a.localeCompare(b);
+  });
+  useEffect(()=>{if(statusFilter!=='all'&&!statuses.includes(statusFilter))setStatusFilter('all');},[statuses.join('|'),statusFilter]); // eslint-disable-line react-hooks/exhaustive-deps
+  const q=searchQuery.trim().toLowerCase();
+  const visibleProjects=projects.filter(p=>
+    (statusFilter==='all'||statusOf(p)===statusFilter)&&
+    (!q||[p.name,p.type,p.location,statusOf(p)].some(v=>String(v||'').toLowerCase().includes(q)))
+  );
+
+  // Everything a card or row shows, from this production's own data.
+  const statsFor=p=>{
+    const mine=list=>(list||[]).filter(x=>matchesProject(x.project_id,p.id,p.name));
+    const pi=mine(budgetItems);
+    const pAdv=mine(advances),pPay=mine(payees),pPO=mine(purchaseOrders);
+    const{totalUSD:spentUSD}=computeTotalSpend(pAdv,reconEntries,pPay,pPO);
+    const lineCurs=[...new Set(pi.map(i=>i.currency||p.base_currency||'NGN'))];
+    const cur=p.base_currency&&(lineCurs.length===0||lineCurs.includes(p.base_currency))?p.base_currency:(lineCurs[0]||p.base_currency||defaultCurrency||'NGN');
+    const budgetUSD=pi.length>0?pi.reduce((s,i)=>s+toUSD(lTot(i),i.currency||cur),0):toUSD(Number(p.target_budget||0),cur);
+    const perUnit=toUSD(1,cur)||1;
+    const budget=budgetUSD/perUnit,spent=spentUSD/perUnit,remaining=budget-spent;
+    const hasBudget=budget>0;
+    const rawPct=hasBudget?Math.round((spentUSD/budgetUSD)*100):0;
+    const over=hasBudget&&spentUSD>budgetUSD;
+    const stamps=[p.updated_at,p.created_at,...pi.map(i=>i.updated_at||i.created_at),...pAdv.map(a=>a.updated_at||a.created_at),...pPay.map(x=>x.updated_at||x.created_at),...pPO.map(x=>x.updated_at||x.created_at)]
+      .map(v=>v?new Date(v).getTime():NaN).filter(Number.isFinite);
+    const lastTs=stamps.length?Math.max(...stamps):null;
+    return{cur,budget,spent,remaining,hasBudget,rawPct,over,lastTs,spentUSD};
+  };
+  const toggleSel=id=>setSelected(prev=>{const n=new Set(prev);n.has(id)?n.delete(id):n.add(id);return n;});
+  const selecting=selected.size>0;
+  const openOrToggle=id=>{if(selecting)toggleSel(id);else onSelect(id);};
+  const inviteTo=p=>{
+    const count=(collaborators||[]).filter(c=>matchesProject(c.project_id,p.id,p.name)).length;
+    const email=window.prompt(`Invite collaborator (${count+1} of 4) by email — they'll need an NKÒ account already:`);
+    if(email)onInviteCollaborator(p.id,email);
+  };
+
+  const label={fontSize:11.5,color:'#8E8E93',fontFamily:'Inter,sans-serif',marginBottom:6};
+  const value={fontFamily:'Inter,sans-serif',fontVariantNumeric:'tabular-nums',letterSpacing:'-0.01em',fontSize:15,fontWeight:700,color:'#F5F4F0',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'};
+  const menuItem={display:'flex',alignItems:'center',gap:9,width:'100%',padding:'9px 12px',background:'none',border:'none',borderRadius:7,color:'#E4E4E7',fontSize:12.5,fontFamily:'Inter,sans-serif',cursor:'pointer',textAlign:'left'};
+
+  // The ⋯ menu is drawn on <body> so table edges and card transforms never clip it.
+  const openMenu=(e,p,align)=>{
+    e.stopPropagation();
+    if(menuFor?.id===p.id){setMenuFor(null);return;}
+    const r=e.currentTarget.getBoundingClientRect();
+    const below=window.innerHeight-r.bottom>250;
+    setMenuFor({id:p.id,pos:{
+      ...(below?{top:r.bottom+6}:{bottom:window.innerHeight-r.top+6}),
+      ...(align==='right'?{right:Math.max(8,window.innerWidth-r.right)}:{left:Math.max(8,r.left)}),
+    }});
+  };
+  const cardMenu=(p,isOwner,count,align='left')=>(
+    <div onClick={e=>e.stopPropagation()}>
+      <button type="button" className="nko-pcard-more" aria-label={`More actions for ${p.name}`} aria-haspopup="menu" aria-expanded={menuFor?.id===p.id}
+        onClick={e=>openMenu(e,p,align)}
+        style={{background:'none',border:'none',cursor:'pointer',color:'#8E8E93',display:'flex',alignItems:'center',padding:4,borderRadius:6,opacity:menuFor?.id===p.id?1:undefined}}>
+        <MoreHorizontal size={16}/>
+      </button>
+      {menuFor?.id===p.id&&createPortal(
+        <div role="menu" className="nko-pmenu" onClick={e=>e.stopPropagation()} style={{position:'fixed',...menuFor.pos,zIndex:1200,minWidth:200,background:'#18181B',border:'1px solid #2A2A30',borderRadius:10,padding:5,boxShadow:'0 18px 40px rgba(0,0,0,0.6)'}}>
+          {isOwner&&count<4&&<button type="button" role="menuitem" style={menuItem} onClick={()=>{setMenuFor(null);inviteTo(p);}}><UserPlus size={14}/>Invite collaborator</button>}
+          {(count>0||!isOwner)&&<button type="button" role="menuitem" style={menuItem} onClick={()=>{setMenuFor(null);setCollabModalProject(p);}}><Users size={14}/>{isOwner?`Collaborators (${count}/4)`:'Collaborators'}</button>}
+          {!isOwner&&<button type="button" role="menuitem" style={{...menuItem,color:'#E06B52'}} onClick={()=>{setMenuFor(null);setCollabModalProject(p);}}><LogOut size={14}/>Leave production</button>}
+          <button type="button" role="menuitem" style={menuItem} onClick={()=>{setMenuFor(null);toggleSel(p.id);}}><Check size={14}/>{selected.has(p.id)?'Unselect':'Select'}</button>
+          {isOwner&&<button type="button" role="menuitem" style={{...menuItem,color:'#E06B52'}} onClick={()=>{setMenuFor(null);setConfirmDel(p);}}><Trash2 size={14}/>Delete production</button>}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+
+  return(
+    <div>
+      <style>{`.nko-pcard .nko-pcard-more{opacity:0;transition:opacity .15s ease}.nko-pcard:hover .nko-pcard-more,.nko-pcard:focus-within .nko-pcard-more{opacity:1}@media (hover:none){.nko-pcard .nko-pcard-more{opacity:1}}.nko-pmenu button:hover{background:rgba(255,255,255,0.05)}`}</style>
+
+      {/* Breadcrumb & greeting */}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:16,flexWrap:'wrap',marginBottom:24}}>
+        <div style={{minWidth:0}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,fontFamily:'Inter,sans-serif',fontSize:13,color:'#A1A1AA',marginBottom:10}}>
+            <span>Workspace</span>
+            <ChevronRight size={13} style={{color:'#A1A1AA'}}/>
+            <span style={{color:'#F5F4F0'}}>Productions</span>
+          </div>
+          <h2 style={{margin:0,fontFamily:'Inter,sans-serif',fontSize:mob?26:32,fontWeight:600,letterSpacing:'-0.03em',color:'#F5F4F0',lineHeight:1.15}}>
+            {greetingPrefix}, {displayName}
+          </h2>
+          <div style={{fontSize:14,color:'#A1A1AA',marginTop:8,fontFamily:'Inter,sans-serif'}}>
+            Here&apos;s what&apos;s happening across your productions.
+          </div>
+        </div>
+        <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginTop:mob?0:18}}>
+          {typeof trialCount==='number'&&trialCount<trialLimit&&(
+            <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:'8px 12px',fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>
+              {trialLimit-trialCount} of {trialLimit} free productions left
+            </div>
+          )}
+          <button type="button" onClick={()=>setShowModal(true)} style={{background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',border:'none',borderRadius:12,padding:'12px 22px',display:'inline-flex',alignItems:'center',gap:9,boxShadow:'0 8px 28px rgba(255,179,71,0.35), inset 0 1px 0 rgba(255,255,255,0.28)',fontWeight:600,fontSize:15,fontFamily:'Inter,sans-serif',cursor:'pointer'}}>
+            <FilePlus size={16}/>
+            <span>New Production</span>
+          </button>
+        </div>
+      </div>
+
+      {confirmDel&&<div style={{position:'fixed',inset:0,background:'rgba(0,0,0,.85)',display:'flex',alignItems:'center',justifyContent:'center',padding:20,zIndex:100}}><div style={{background:T.panel,border:`1px solid ${T.coral}`,borderRadius:12,padding:26,maxWidth:360,textAlign:'center'}}><div style={{fontFamily:'Inter,sans-serif',fontSize:17,color:T.cream,marginBottom:8}}>Delete "{confirmDel.name}"?</div><div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:16}}>All budget lines, advances and payments will be deleted.</div><div style={{display:'flex',gap:8,justifyContent:'center'}}><Btn variant="danger" onClick={()=>{const id=confirmDel.id;setConfirmDel(null);setSelected(prev=>{const n=new Set(prev);n.delete(id);return n;});onDelete([id]);}}>{t('deleteWord')}</Btn><Btn variant="ghost" onClick={()=>setConfirmDel(null)}>{t('cancel')}</Btn></div></div></div>}
+      {confirmMulti&&<div style={{position:'fixed',inset:0,background:'rgba(0,0,0,.85)',display:'flex',alignItems:'center',justifyContent:'center',padding:20,zIndex:100}}><div style={{background:T.panel,border:`1px solid ${T.coral}`,borderRadius:12,padding:26,maxWidth:360,textAlign:'center'}}><div style={{fontFamily:'Inter,sans-serif',fontSize:17,color:T.cream,marginBottom:8}}>Delete {selected.size} production{selected.size>1?'s':''}?</div><div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif'}}>Only productions you own are deleted.</div><div style={{display:'flex',gap:8,justifyContent:'center',marginTop:16}}><Btn variant="danger" onClick={()=>{const ids=[...selected].filter(id=>{const p=projects.find(x=>x.id===id);return p&&(!p.user_id||p.user_id===currentUserId);});setSelected(new Set());setConfirmMulti(false);if(ids.length)onDelete(ids);}}>Delete</Btn><Btn variant="ghost" onClick={()=>setConfirmMulti(false)}>{t('cancel')}</Btn></div></div></div>}
+
+      {projects.length===0?(
+        <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:14,padding:48,textAlign:'center'}}>
+          <div style={{width:44,height:44,borderRadius:12,background:T.hi,border:`1px solid ${T.line}`,display:'inline-flex',alignItems:'center',justifyContent:'center',marginBottom:14,color:T.gold}}><Clapperboard size={20}/></div>
+          <div style={{fontFamily:'Inter,sans-serif',fontSize:18,fontWeight:600,color:T.cream,marginBottom:6}}>{t('noProductionsYet')}</div>
+          <div style={{color:T.dim,fontSize:13,marginBottom:20,fontFamily:'Inter,sans-serif'}}>{t('createFirstDesc')}</div>
+          <Btn onClick={()=>setShowModal(true)} style={{background:'#FFB347',color:'#000000',borderRadius:10}}>{t('createFirstBtn')}</Btn>
+        </div>
+      ):(
+        <div style={{background:'#0A0A0B',border:'1px solid #1F1F23',borderRadius:16,padding:mob?'22px 16px':(layoutMode==='list'?'28px 16px 20px':'40px 24px 42px')}}>
+          {/* Section header */}
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:14,flexWrap:'wrap',marginBottom:26,padding:mob?0:(layoutMode==='list'?'0 10px':'0 18px')}}>
+            <div>
+              <div style={{fontFamily:'Inter,sans-serif',fontSize:20,fontWeight:600,letterSpacing:'-0.02em',color:'#F5F4F0'}}>Your Productions</div>
+              <div style={{fontSize:14,color:'#A1A1AA',fontFamily:'Inter,sans-serif',marginTop:3}}>Manage and monitor all your active productions.</div>
+            </div>
+            <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
+              {selecting&&(
+                <div style={{display:'flex',alignItems:'center',gap:8,fontFamily:'Inter,sans-serif'}}>
+                  <span style={{fontSize:12.5,color:'#A1A1AA'}}>{selected.size} selected</span>
+                  <Btn size="sm" variant="ghost" onClick={()=>setSelected(new Set())}>Clear</Btn>
+                  <Btn size="sm" variant="danger" onClick={()=>setConfirmMulti(true)}>Delete</Btn>
+                </div>
+              )}
+              <div style={{position:'relative'}}>
+                <select aria-label="Filter by status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}
+                  style={{appearance:'none',WebkitAppearance:'none',width:mob?160:182,height:40,boxSizing:'border-box',background:'#0F0F11',border:'1px solid #2A2A2F',borderRadius:10,padding:'0 36px 0 12px',color:statusFilter==='all'?'#A1A1AA':'#F5F4F0',fontSize:14,fontFamily:'Inter,sans-serif',cursor:'pointer',outline:'none'}}>
+                  <option value="all">Filter by status</option>
+                  {statuses.map(s=><option key={s} value={s}>{s}</option>)}
+                </select>
+                <ChevronDown size={16} style={{position:'absolute',right:12,top:12,color:'#A1A1AA',pointerEvents:'none'}}/>
+              </div>
+              <div style={{display:'inline-flex',height:40,boxSizing:'border-box',border:'1px solid #2A2A2F',borderRadius:10,background:'#0F0F11',padding:4,gap:4}}>
+                {[['grid',LayoutGrid,'Grid view'],['list',List,'List view']].map(([mode,Icon,aria])=>(
+                  <button key={mode} type="button" aria-label={aria} aria-pressed={layoutMode===mode} onClick={()=>setLayoutMode(mode)}
+                    style={{width:34,border:'none',borderRadius:7,cursor:'pointer',background:layoutMode===mode?'#26262B':'transparent',color:layoutMode===mode?'#F5C451':'#A1A1AA',display:'flex',alignItems:'center',justifyContent:'center',transition:'all .15s ease'}}>
+                    <Icon size={16}/>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {visibleProjects.length===0&&(
+            <div style={{padding:'28px 18px',fontSize:13,color:'#8E8E93',fontFamily:'Inter,sans-serif',textAlign:'center'}}>
+              No productions match {statusFilter!=='all'?`“${statusFilter}”`:'your search'}.
+            </div>
+          )}
+
+          {layoutMode==='list'?(visibleProjects.length>0&&(
+            <div style={{background:'#0E0E10',border:'1px solid #2A2A2F',borderRadius:12,overflow:'hidden'}}>
+              <div style={{overflowX:'auto'}}>
+                <table style={{width:'100%',minWidth:900,borderCollapse:'collapse',fontFamily:'Inter,sans-serif'}}>
+                  <thead>
+                    <tr style={{borderBottom:'1px solid #2A2A2F',color:'#C4C4C8',fontSize:13,fontWeight:500,letterSpacing:'0.06em',textAlign:'left'}}>
+                      <th style={{padding:'17px 14px 17px 20px',fontWeight:500,whiteSpace:'nowrap'}}>Production</th>
+                      <th style={{padding:'17px 14px',fontWeight:500,whiteSpace:'nowrap'}}>Status</th>
+                      <th style={{padding:'17px 14px',fontWeight:500,textAlign:'right',whiteSpace:'nowrap'}}>Budget</th>
+                      <th style={{padding:'17px 14px',fontWeight:500,textAlign:'right',whiteSpace:'nowrap'}}>Spend</th>
+                      <th style={{padding:'17px 14px',fontWeight:500,textAlign:'right',whiteSpace:'nowrap'}}>Remaining</th>
+                      <th style={{padding:'17px 14px 17px 18px',fontWeight:500,whiteSpace:'nowrap'}}>Utilisation</th>
+                      <th style={{padding:'17px 14px',fontWeight:500,whiteSpace:'nowrap'}}>Last activity</th>
+                      <th style={{padding:'17px 18px 17px 10px',fontWeight:500,textAlign:'right',whiteSpace:'nowrap'}}>Open</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleProjects.map((p,idx)=>{
+                      const st=statsFor(p);const tone=prodStatusTone(statusOf(p));
+                      const isSel=selected.has(p.id);
+                      const isOwner=!p.user_id||p.user_id===currentUserId;
+                      const count=(collaborators||[]).filter(c=>matchesProject(c.project_id,p.id,p.name)).length;
+                      const barColor=st.over?'#E5604D':st.rawPct>=80?'#F5D547':'#4CAF7A';
+                      const rowBg=isSel?'rgba(224,107,82,.08)':'transparent';
+                      return(
+                        <tr key={p.id} className="nko-pcard" onClick={()=>openOrToggle(p.id)}
+                          tabIndex={0} aria-label={`${selecting?(isSel?'Unselect':'Select'):'Open'} ${p.name}`}
+                          onKeyDown={e=>{if((e.key==='Enter'||e.key===' ')&&e.target===e.currentTarget){e.preventDefault();openOrToggle(p.id);}}}
+                          style={{borderBottom:idx===visibleProjects.length-1?'none':'1px solid #2A2A2F',cursor:'pointer',background:rowBg,outline:'none',transition:'background .15s ease'}}
+                          onMouseEnter={e=>{if(!isSel)e.currentTarget.style.background='rgba(255,255,255,0.025)';}}
+                          onMouseLeave={e=>{e.currentTarget.style.background=rowBg;}}>
+                          <td style={{padding:'18px 14px 18px 20px',minWidth:220}}>
+                            <div style={{fontSize:15.5,fontWeight:600,color:'#F5F4F0',lineHeight:1.35}}>{p.name}</div>
+                            <div style={{fontSize:14,color:'#A1A1AA',marginTop:3,lineHeight:1.35}}>{p.type||'Type not set'} · {p.location||'Location not set'}</div>
+                          </td>
+                          <td style={{padding:'18px 14px'}}>
+                            <span style={{display:'inline-flex',alignItems:'center',gap:7,fontSize:14,fontWeight:500,padding:'5px 10px',borderRadius:6,background:tone.bg,border:`1px solid ${tone.border}`,color:tone.text,whiteSpace:'nowrap'}}>
+                              <span style={{width:6,height:6,borderRadius:'50%',background:tone.dot,flexShrink:0}}/>{statusOf(p)}
+                            </span>
+                          </td>
+                          <td style={{padding:'18px 14px',textAlign:'right',fontSize:14.5,fontWeight:700,color:'#F5F4F0',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums'}}>{st.hasBudget?prodCompactMoney(st.budget,st.cur):'—'}</td>
+                          <td style={{padding:'18px 14px',textAlign:'right',fontSize:14.5,fontWeight:400,color:'#E4E4E7',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums'}}>{prodCompactMoney(st.spent,st.cur)}</td>
+                          <td style={{padding:'18px 14px',textAlign:'right',fontSize:14.5,fontWeight:400,color:st.over?'#E5604D':'#E4E4E7',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums'}} title={st.over?`Over by ${prodCompactMoney(-st.remaining,st.cur)}`:undefined}>
+                            {!st.hasBudget?'—':st.over?'–':prodCompactMoney(st.remaining,st.cur)}
+                          </td>
+                          <td style={{padding:'18px 14px 18px 18px',minWidth:150}}>
+                            <div style={{display:'flex',alignItems:'center',gap:10}}>
+                              <div style={{width:80,flexShrink:0,height:4,borderRadius:9999,background:'#2A2A2F',overflow:'hidden'}}>
+                                <div style={{width:`${Math.min(100,st.rawPct)}%`,height:'100%',borderRadius:9999,background:barColor,transition:'width .35s ease'}}/>
+                              </div>
+                              <span style={{fontSize:14,fontWeight:600,color:st.over?'#E5604D':'#C4C4C8',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums'}}>{st.rawPct}%</span>
+                            </div>
+                          </td>
+                          <td style={{padding:'18px 14px',fontSize:14,color:'#A1A1AA',whiteSpace:'nowrap'}}>{prodRelTime(st.lastTs)}</td>
+                          <td style={{padding:'18px 18px 18px 10px',textAlign:'right',whiteSpace:'nowrap'}}>
+                            <div style={{display:'inline-flex',alignItems:'center',gap:6,verticalAlign:'middle'}}>
+                              <div className="nko-pmenu">{cardMenu(p,isOwner,count,'right')}</div>
+                              <button type="button" aria-label={`Open ${p.name}`} onClick={e=>{e.stopPropagation();onSelect(p.id);}}
+                                style={{background:'none',border:'none',cursor:'pointer',color:'#F5F4F0',padding:2,display:'flex',alignItems:'center'}}>
+                                <ChevronRight size={18}/>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )):(
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(100%,300px),1fr))',gap:20,padding:mob?0:'0 0'}}>
+              {visibleProjects.map(p=>{
+                const st=statsFor(p);const tone=prodStatusTone(statusOf(p));
+                const isSel=selected.has(p.id);
+                const isOwner=!p.user_id||p.user_id===currentUserId;
+                const count=(collaborators||[]).filter(c=>matchesProject(c.project_id,p.id,p.name)).length;
+                const barColor=st.over?'#E5484D':st.rawPct>=80?'#F5D547':'#4CAF7A';
+                return(
+                  <motion.div key={p.id} className="nko-pcard" whileHover={{y:-2}} transition={{duration:DURATION.fast,ease:EASE_OUT}}
+                    onClick={()=>openOrToggle(p.id)}
+                    role="button" tabIndex={0} aria-label={`${selecting?(isSel?'Unselect':'Select'):'Open'} ${p.name}`}
+                    onKeyDown={e=>{if((e.key==='Enter'||e.key===' ')&&e.target===e.currentTarget){e.preventDefault();openOrToggle(p.id);}}}
+                    style={{background:isSel?'rgba(224,107,82,.08)':'#141416',border:`1px solid ${isSel?T.coral:p.id===currentId?'rgba(245,196,81,0.35)':'#1F1F23'}`,borderRadius:12,padding:'18px 16px 14px',display:'flex',flexDirection:'column',cursor:'pointer',outline:'none',fontFamily:'Inter,sans-serif',transition:'border-color .16s ease, background .16s ease'}}>
+                    <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:10}}>
+                      <div style={{fontSize:17,fontWeight:600,letterSpacing:'-0.01em',color:'#F5F4F0',lineHeight:1.3,minWidth:0,overflowWrap:'anywhere'}}>{p.name}</div>
+                      <span style={{display:'inline-flex',alignItems:'center',gap:6,flexShrink:0,fontSize:12,fontWeight:500,padding:'3px 8px',borderRadius:4,background:tone.bg,border:`1px solid ${tone.border}`,color:tone.text,whiteSpace:'nowrap'}}>
+                        <span style={{width:5,height:5,borderRadius:'50%',background:tone.dot}}/>{statusOf(p)}
+                      </span>
+                    </div>
+                    <div style={{fontSize:13,color:'#A1A1AA',marginTop:8}}>{p.type||'Type not set'}</div>
+                    <div style={{display:'flex',alignItems:'center',gap:8,fontSize:13,color:'#A1A1AA',marginTop:20}}>
+                      <MapPin size={14} style={{color:'#A1A1AA',flexShrink:0}}/>
+                      <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{p.location||'Location not set'}</span>
+                    </div>
+
+                    <div style={{borderTop:'1px solid #2A2A2F',marginTop:16,paddingTop:8,display:'grid',gridTemplateColumns:'repeat(3,minmax(0,1fr))',gap:10}}>
+                      <div style={{minWidth:0}}><div style={label}>Budget</div><div style={value}>{st.hasBudget?prodCompactMoney(st.budget,st.cur):'—'}</div></div>
+                      <div style={{minWidth:0}}><div style={label}>Spent</div><div style={value}>{prodCompactMoney(st.spent,st.cur)}</div></div>
+                      <div style={{minWidth:0}}><div style={label}>Remaining</div><div style={{...value,color:st.over?'#E5484D':'#F5F4F0'}}>{st.hasBudget?prodCompactMoney(st.remaining,st.cur):'—'}</div></div>
+                    </div>
+
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:12.5,color:'#A1A1AA',marginTop:22,marginBottom:10}}>
+                      <span>Budget used</span>
+                      <span style={{fontVariantNumeric:'tabular-nums',color:st.over?'#E5484D':'#F5F4F0',fontWeight:600}}>{st.rawPct}%{st.over?' · over budget':''}</span>
+                    </div>
+                    <div style={{height:5,background:'#26262B',borderRadius:9999,overflow:'hidden'}}>
+                      <div style={{width:`${Math.min(100,st.rawPct)}%`,height:'100%',borderRadius:9999,background:barColor,transition:'width .35s ease'}}/>
+                    </div>
+
+                    <div style={{flex:1,minHeight:20}}/>
+                    <div style={{borderTop:'1px solid #2A2A2F',paddingTop:10,display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
+                      <div style={{display:'flex',alignItems:'center',gap:4,minWidth:0}}>
+                        <span style={{fontSize:12.5,color:'#A1A1AA',whiteSpace:'nowrap'}}>Updated {prodRelTime(st.lastTs)}</span>
+                        <div className="nko-pmenu">{cardMenu(p,isOwner,count)}</div>
+                      </div>
+                      <button type="button" onClick={e=>{e.stopPropagation();onSelect(p.id);}}
+                        style={{background:'none',border:'none',cursor:'pointer',color:'#4A9EF5',fontSize:14,fontWeight:600,fontFamily:'Inter,sans-serif',padding:0,display:'inline-flex',alignItems:'center',gap:6,whiteSpace:'nowrap'}}>
+                        Open Production<ArrowRight size={15}/>
+                      </button>
+                    </div>
+                  </motion.div>
+                );
+              })}
+
+              {statusFilter==='all'&&!q&&(
+                <motion.button type="button" whileHover={{y:-2}} whileTap={{scale:0.99}} transition={{duration:DURATION.fast,ease:EASE_OUT}}
+                  onClick={()=>setShowModal(true)}
+                  style={{background:'#141416',border:'1px solid #1F1F23',borderRadius:12,padding:24,minHeight:268,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',textAlign:'center',cursor:'pointer',fontFamily:'Inter,sans-serif'}}>
+                  <span style={{width:40,height:40,borderRadius:'50%',background:'#2A2A2F',display:'inline-flex',alignItems:'center',justifyContent:'center',marginBottom:22,color:'#F5C451'}}>
+                    <Plus size={20} strokeWidth={2.2}/>
+                  </span>
+                  <span style={{fontSize:15,fontWeight:600,color:'#F5F4F0'}}>New production</span>
+                  <span style={{fontSize:13,color:'#A1A1AA',marginTop:16,maxWidth:240,lineHeight:1.65}}>Start from scratch or let NKÒ draft the budget for you.</span>
+                </motion.button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {collabModalProject&&<CollaboratorsModal project={collabModalProject} isOwner={collabModalProject.user_id===currentUserId} collaborators={collaborators.filter(c=>c.project_id===collabModalProject.id)} onInvite={email=>onInviteCollaborator(collabModalProject.id,email)} onRemove={collabId=>onRemoveCollaborator(collabId,collabModalProject.id)} onLeave={onLeaveProject} currentUserId={currentUserId} onClose={()=>setCollabModalProject(null)}/>}
       <NewProjectModal open={showModal} onClose={()=>setShowModal(false)} onCreate={onCreate} onOpenProject={id=>onSelect(id)} defaultCurrency={defaultCurrency}/>
     </div>
   );
@@ -12486,7 +12858,7 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
   );
 }
 
-function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onRemoveDay,onUpdateScene,isOwner}){
+function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onRemoveDay,onRemoveDays,onClearDays,onUpdateScene,isOwner}){
   const mob=useIsMobile();
   const[ppd,setPpd]=useState('5');
   const[start,setStart]=useState(nextMonday);
@@ -12500,6 +12872,8 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
   const[callSheetModalOpen,setCallSheetModalOpen]=useState(false);
   const[exportModalOpen,setExportModalOpen]=useState(false);
   const[moreMenuOpen,setMoreMenuOpen]=useState(false);
+  const[schedConfirm,setSchedConfirm]=useState(null); // {kind:'clear'|'reset'|'delete'|'day', day?}
+  const[schedBusy,setSchedBusy]=useState(false);
   const[createdCallSheetIds,setCreatedCallSheetIds]=useState(()=>{
     try{
       const raw=window.localStorage.getItem(`nko_callsheets_${project?.id||'none'}`);
@@ -12610,6 +12984,39 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
   const addDay=kind=>{
     const last=[...days].reverse().find(d=>d.date);
     onAddDays([{kind,date:last?addIsoDays(last.date,1):start,title:kind==='off'?'DAY OFF':kind==='note'?'NOTE':'',scene_ids:[]}]);
+  };
+  // Call sheets saved in this browser for days that no longer exist are forgotten too.
+  const forgetCallSheets=ids=>{
+    const gone=new Set(ids);
+    setCreatedCallSheetIds(prev=>{
+      const next=new Set([...prev].filter(id=>!gone.has(id)));
+      try{window.localStorage.setItem(`nko_callsheets_${project.id}`,JSON.stringify([...next]));}catch{}
+      return next;
+    });
+    try{const mk=`nko_callsheet_meta_${project.id}`;const meta=JSON.parse(window.localStorage.getItem(mk)||'{}')||{};ids.forEach(id=>{delete meta[id];});window.localStorage.setItem(mk,JSON.stringify(meta));}catch{}
+  };
+  const runSchedConfirm=async()=>{
+    if(!schedConfirm||schedBusy)return;
+    const{kind,day}=schedConfirm;
+    setSchedBusy(true);
+    let ok=false;
+    if(kind==='clear'){
+      ok=await onClearDays(days.filter(d=>(d.scene_ids||[]).length>0).map(d=>d.id));
+    }else if(kind==='day'){
+      ok=await onRemoveDays([day.id]);
+      if(ok){forgetCallSheets([day.id]);if(selectedDayId===day.id)setSelectedDayId(null);if(openDay===day.id)setOpenDay(null);}
+    }else{
+      const ids=days.map(d=>d.id);
+      ok=await onRemoveDays(ids);
+      if(ok){forgetCallSheets(ids);setSelectedDayId(null);setOpenDay(null);setEditMode(false);}
+    }
+    setSchedBusy(false);
+    if(ok){
+      setSchedConfirm(null);
+      if(kind==='reset'){setPpd('5');setStart(nextMonday());setSkipSun(true);setShowBuild(true);}
+      const msg={clear:['Schedule cleared','Every scene is back in Unscheduled. Your days are kept.'],reset:['Schedule reset','Build a fresh schedule from your breakdown.'],delete:['Schedule deleted','All shoot days, days off and notes were removed.'],day:['Day deleted',`Its scenes are back in Unscheduled.`]}[kind];
+      toast.success(msg[0],msg[1]);
+    }
   };
   const editPages=sc=>{
     const v=window.prompt(`Page length for scene ${sc.sceneNumber}, in eighths of a page.\n8/8 = one full page, 6/8 = three-quarters.\nExamples: 7/8, 2, 1 2/8`,sc.pages8>0?fmtPages8(sc.pages8):'');
@@ -12980,6 +13387,42 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
           });
         }}
       />
+      {/* Clear / reset / delete confirmation */}
+      <AnimatePresence>
+        {schedConfirm&&(()=>{
+          const{kind,day}=schedConfirm;
+          const nDays=days.length,nShoot=shootDays.length,nPlaced=scheduledScenes.length;
+          const dayList=day?dayScenes(day):[];
+          const copy={
+            clear:{title:'Clear the schedule?',body:`All ${nPlaced} scheduled scene${nPlaced===1?'':'s'} go back to Unscheduled. Your ${nShoot} shoot day${nShoot===1?'':'s'}, dates, call times and call sheet details are kept.`,cta:'Clear schedule',danger:false},
+            reset:{title:'Reset the schedule?',body:`This deletes all ${nDays} day${nDays===1?'':'s'} (shoot days, days off and notes), including their call sheets, then opens Generate Schedule so you can build it again from your breakdown.`,cta:'Reset schedule',danger:true},
+            delete:{title:'Delete the whole schedule?',body:`This permanently deletes all ${nDays} day${nDays===1?'':'s'} (shoot days, days off and notes), including their call sheets. Your scenes stay in the breakdown.`,cta:'Delete schedule',danger:true},
+            day:{title:`Delete Day ${day?shootNo[day.id]:''}?`,body:`${dayList.length?`Its ${dayList.length} scene${dayList.length===1?'':'s'} go back to Unscheduled. `:''}The day's call sheet is deleted too.`,cta:'Delete day',danger:true},
+          }[kind];
+          return(
+            <motion.div key="sched-confirm" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>{if(!schedBusy)setSchedConfirm(null);}}
+              style={{position:'fixed',inset:0,zIndex:1100,background:'rgba(0,0,0,0.74)',backdropFilter:'blur(5px)',WebkitBackdropFilter:'blur(5px)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+              <motion.div role="alertdialog" aria-modal="true" aria-label={copy.title} onClick={e=>e.stopPropagation()}
+                initial={{opacity:0,scale:0.95,y:10}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:0.96,y:8}} transition={{duration:0.18,ease:EASE_OUT}}
+                style={{width:'100%',maxWidth:420,background:'#141416',border:`1px solid ${copy.danger?'rgba(224,107,82,0.45)':'#26262B'}`,borderRadius:14,padding:'22px 22px 18px',boxShadow:'0 28px 80px rgba(0,0,0,0.8)',fontFamily:'Inter,sans-serif'}}>
+                <div style={{display:'flex',gap:12,alignItems:'flex-start'}}>
+                  <span style={{width:34,height:34,borderRadius:10,flexShrink:0,display:'inline-flex',alignItems:'center',justifyContent:'center',background:copy.danger?'rgba(224,107,82,0.12)':'rgba(255,179,71,0.12)',color:copy.danger?'#E06B52':'#F5C451'}}>
+                    {kind==='clear'?<Eraser size={16}/>:kind==='reset'?<RotateCcw size={16}/>:<Trash2 size={16}/>}
+                  </span>
+                  <div>
+                    <div style={{fontSize:16,fontWeight:600,color:T.cream}}>{copy.title}</div>
+                    <div style={{fontSize:12.5,color:'#A1A1AA',marginTop:6,lineHeight:1.55}}>{copy.body}</div>
+                  </div>
+                </div>
+                <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:20}}>
+                  <button type="button" disabled={schedBusy} onClick={()=>setSchedConfirm(null)} style={{background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream,borderRadius:9,padding:'8px 14px',fontSize:12.5,fontWeight:600,fontFamily:'inherit',cursor:schedBusy?'default':'pointer'}}>Cancel</button>
+                  <button type="button" autoFocus disabled={schedBusy} onClick={runSchedConfirm} style={{background:copy.danger?'#E06B52':'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',border:'none',color:copy.danger?'#FFFFFF':'#0A0A0A',borderRadius:9,padding:'8px 14px',fontSize:12.5,fontWeight:700,fontFamily:'inherit',cursor:schedBusy?'default':'pointer',opacity:schedBusy?0.7:1}}>{schedBusy?'Working…':copy.cta}</button>
+                </div>
+              </motion.div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
       {/* Schedule Modals */}
       <ExportScheduleModal
         open={exportModalOpen}
@@ -13155,6 +13598,42 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
 
           <motion.button
             type="button"
+            disabled={!isOwner||scheduledScenes.length===0}
+            whileHover={!isOwner||scheduledScenes.length===0?undefined:{y:-1}}
+            whileTap={!isOwner||scheduledScenes.length===0?undefined:{scale:0.98}}
+            onClick={()=>setSchedConfirm({kind:'clear'})}
+            title={!isOwner?'Only the production admin can clear the schedule':scheduledScenes.length===0?'No scenes are scheduled yet':'Unassign every scene and keep the days'}
+            style={{background:'#111113',border:'1px solid #26262B',color:!isOwner||scheduledScenes.length===0?'#52525B':'#E5E5E0',borderRadius:9,padding:'7px 12px',fontSize:12,fontWeight:600,fontFamily:'Inter,sans-serif',cursor:!isOwner||scheduledScenes.length===0?'not-allowed':'pointer',display:'inline-flex',alignItems:'center',gap:6,opacity:!isOwner||scheduledScenes.length===0?0.6:1}}
+          >
+            <Eraser size={13}/>
+            <span>Clear</span>
+          </motion.button>
+          <motion.button
+            type="button"
+            disabled={!isOwner||days.length===0}
+            whileHover={!isOwner||days.length===0?undefined:{y:-1}}
+            whileTap={!isOwner||days.length===0?undefined:{scale:0.98}}
+            onClick={()=>setSchedConfirm({kind:'reset'})}
+            title={!isOwner?'Only the production admin can reset the schedule':days.length===0?'Nothing to reset yet':'Delete all days and build a new schedule'}
+            style={{background:'#111113',border:'1px solid rgba(224,107,82,0.35)',color:!isOwner||days.length===0?'#52525B':'#E06B52',borderRadius:9,padding:'7px 12px',fontSize:12,fontWeight:600,fontFamily:'Inter,sans-serif',cursor:!isOwner||days.length===0?'not-allowed':'pointer',display:'inline-flex',alignItems:'center',gap:6,opacity:!isOwner||days.length===0?0.6:1}}
+          >
+            <RotateCcw size={13}/>
+            <span>Reset</span>
+          </motion.button>
+          <motion.button
+            type="button"
+            disabled={!isOwner||days.length===0}
+            whileHover={!isOwner||days.length===0?undefined:{y:-1}}
+            whileTap={!isOwner||days.length===0?undefined:{scale:0.98}}
+            onClick={()=>setSchedConfirm({kind:'delete'})}
+            title={!isOwner?'Only the production admin can delete the schedule':days.length===0?'Nothing to delete yet':'Delete every day in this schedule'}
+            style={{background:'#111113',border:'1px solid rgba(224,107,82,0.35)',color:!isOwner||days.length===0?'#52525B':'#E06B52',borderRadius:9,padding:'7px 12px',fontSize:12,fontWeight:600,fontFamily:'Inter,sans-serif',cursor:!isOwner||days.length===0?'not-allowed':'pointer',display:'inline-flex',alignItems:'center',gap:6,opacity:!isOwner||days.length===0?0.6:1}}
+          >
+            <Trash2 size={13}/>
+            <span>Delete</span>
+          </motion.button>
+          <motion.button
+            type="button"
             whileHover={{y:-1}}
             whileTap={{scale:0.98}}
             onClick={()=>setEditMode(e=>!e)}
@@ -13259,6 +13738,13 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
                       <span style={{fontSize:10,fontWeight:600,padding:'2px 8px',borderRadius:6,background:badge.bg,border:`1px solid ${badge.border}`,color:badge.color,whiteSpace:'nowrap'}}>
                         {badge.label}
                       </span>
+                      {isOwner&&(
+                        <button type="button" aria-label={`Delete Day ${n}`} title={`Delete Day ${n}`} onClick={()=>setSchedConfirm({kind:'day',day:d})}
+                          style={{background:'none',border:'none',color:'#71717A',cursor:'pointer',padding:2,display:'inline-flex',alignItems:'center'}}
+                          onMouseEnter={e=>{e.currentTarget.style.color='#E06B52';}} onMouseLeave={e=>{e.currentTarget.style.color='#71717A';}}>
+                          <Trash2 size={13}/>
+                        </button>
+                      )}
                       <button
                         type="button"
                         aria-label={`Toggle Day ${n} details`}
@@ -22694,6 +23180,22 @@ function Workspace(){
     const{error}=await sb.from('schedule_days').update(upd).eq('id',id);
     if(error){setScheduleDays(p=>p.map(d=>d.id===id?prev:d));alert(`Could not save the change: ${error.message}`);}
   };
+  const removeScheduleDays=async ids=>{
+    const set=new Set(ids);if(!set.size)return true;
+    const prev=scheduleDays;
+    setScheduleDays(p=>p.filter(d=>!set.has(d.id)));
+    const{error}=await sb.from('schedule_days').delete().in('id',[...set]);
+    if(error){setScheduleDays(prev);alert(`Could not delete the schedule: ${error.message}`);return false;}
+    return true;
+  };
+  const clearScheduleDays=async ids=>{
+    const set=new Set(ids);if(!set.size)return true;
+    const prev=scheduleDays;
+    setScheduleDays(p=>p.map(d=>set.has(d.id)?{...d,scene_ids:[]}:d));
+    const{error}=await sb.from('schedule_days').update({scene_ids:[]}).in('id',[...set]);
+    if(error){setScheduleDays(prev);alert(`Could not clear the schedule: ${error.message}`);return false;}
+    return true;
+  };
   const removeScheduleDay=async id=>{
     const{error}=await sb.from('schedule_days').delete().eq('id',id);
     if(error){alert(`Could not remove that day: ${error.message}`);return;}
@@ -22795,10 +23297,10 @@ function Workspace(){
             view==='dashboard'&&<DashboardView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrders} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
           )}
           {view==='productions'&&(
-            <DashboardView onlyProductions projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrders} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
+            <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrders} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
           )}
           {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
-          {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onUpdateScene={updateScene} isOwner={!project?.user_id || project?.user_id===user.id}/>}
+          {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onRemoveDays={removeScheduleDays} onClearDays={clearScheduleDays} onUpdateScene={updateScene} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
           {view==='revenue'&&<RevenueView project={project} items={revenueItems} onAdd={addRevenueItem} onUpdate={updateRevenueItem} onRemove={removeRevenueItem} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
