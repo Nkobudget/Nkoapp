@@ -12,6 +12,36 @@ const HEADING_CONTINUATION = /^(?:PRESENT\.?|BACK TO PRESENT\.?|CONTINUOUS|DAY|N
 /* All-caps lines that look like a character cue but are not a person. */
 const NON_CHARACTER_CUES = /^(?:CONTINUOUS|PRESENT|BACK TO PRESENT|FLASHBACK(?: ENDS)?|DREAM(?:\/ ?FLASHBACK)?(?: ENDS)?|INTERCUT(?: WITH)?|MATCH CUT(?: TO)?|MOMENTS LATER|LATER|BEAT|MORE|CONT'?’?D|TEXT ON SCREEN|SUPER|TITLE|THE END|FADE TO BLACK|END|INSERT|BACK TO SCENE|ANGLE ON|CLOSE ON|POV)$/;
 
+/* Scenes with no dialogue come out with an empty cast, so they show as "Incomplete" even when a
+   character is clearly in them ("Awele steps out of the taxi"). For those scenes only, add the
+   script's recurring characters whose names appear in the scene's own text. Scenes that already
+   have speaking cast are never changed. */
+const GENERIC_CAST_NAME = /\b(?:SOLDIERS?|OFFICERS?|NEWSCASTER|REPORTER|ANNOUNCER|CHILDREN|VILLAGERS?|PASSENGERS?|DRIVERS?|MOURNERS?|WOMAN|MAN|BOY|GIRL|CROWD|VOICE|ALL|EVERYONE|SOME)\b/;
+function fillSilentSceneCast(scenes, bodies, charCounts) {
+  if (scenes.length !== bodies.length) return;
+  const recurring = Object.entries(charCounts)
+    .filter(([name, count]) => count >= 2 && name.length >= 3 && !/\d/.test(name) && !GENERIC_CAST_NAME.test(name))
+    .map(([name]) => name);
+  if (!recurring.length) return;
+  const esc = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const title = v => v.toLowerCase().replace(/(^|[\s'’.-])(\p{L})/gu, (m, p, c) => p + c.toUpperCase());
+  scenes.forEach((sc, i) => {
+    if (sc.cast.length) return;
+    const text = bodies[i] || '';
+    // Capitalised as a name ("Awele" / "AWELE"), whole word — not the same letters inside another word.
+    // A mention is not a presence: skip possessives ("Nkiru's grave") and pictures ("photograph of Onochie").
+    const found = recurring.filter(name => new RegExp(
+      `(?<![\\p{L}])(?<!(?:photograph|picture|photo|portrait|image) of )(?:${esc(name)}|${esc(title(name))})(?![\\p{L}])(?!\\s*['’]s\\b)`, 'u'
+    ).test(text));
+    if (!found.length) return;
+    sc.cast = found;
+    found.forEach(name => { charCounts[name] = (charCounts[name] || 0) + 1; });
+    const isReady = sc.cast.length > 0 && sc.location && sc.dayNight && sc.pages8 > 0;
+    sc.status = isReady ? 'ready' : 'incomplete';
+    sc.ready = Boolean(isReady);
+  });
+}
+
 /* A numbered sub-scene heading with no INT./EXT., numbered on both margins:
    "2 AT THE TAXI PARK: 2", "38 INSIDE AWELE'S ROOM: 38", "60 MOMENTS LATER... 60". */
 export function matchSubSceneHeading(line = '') {
@@ -210,6 +240,7 @@ export function parseFinalDraftXml(xmlText) {
   let cur = null;
   let actionLines = [];
   let fdxBody = [];
+  const fdxBodies = []; // text of each scene, for fillSilentSceneCast
   let lineCount = 0;
 
   paras.forEach(p => {
@@ -232,6 +263,7 @@ export function parseFinalDraftXml(xmlText) {
         cur.status = isReady ? 'ready' : 'incomplete';
         cur.ready = isReady;
         outScenes.push(cur);
+        fdxBodies.push(fdxBody.join(' '));
       }
 
       const upper = text.toUpperCase();
@@ -283,7 +315,9 @@ export function parseFinalDraftXml(xmlText) {
     cur.status = isReady ? 'ready' : 'incomplete';
     cur.ready = isReady;
     outScenes.push(cur);
+    fdxBodies.push(fdxBody.join(' '));
   }
+  fillSilentSceneCast(outScenes, fdxBodies, charCounts);
 
   const characters = Object.entries(charCounts)
     .sort((a, b) => b[1] - a[1])
@@ -306,6 +340,7 @@ export function parseScriptText(rawText) {
   let cur = null;
   let actionLines = [];
   let bodyLines = [];
+  const sceneBodies = []; // text of each scene, for fillSilentSceneCast
   let lineCount = 0;
 
   // Scan the WHOLE scene for props and vehicles, not just the first few action lines —
@@ -322,6 +357,7 @@ export function parseScriptText(rawText) {
     cur.status = isReady ? 'ready' : 'incomplete';
     cur.ready = isReady;
     outScenes.push(cur);
+    sceneBodies.push(bodyLines.join(' '));
     cur = null;
   };
 
@@ -420,6 +456,7 @@ export function parseScriptText(rawText) {
   }
 
   closeScene();
+  fillSilentSceneCast(outScenes, sceneBodies, charCounts);
 
   // Fallback pass for plain text if no scenes were identified using standard INT/EXT sluglines
   if (!outScenes.length) {
