@@ -11,7 +11,7 @@ import IrisLoader from '../components/IrisLoader';
 import { useLang } from '../i18n/LangContext';
 import { readOnboarding } from '../onboarding/storage';
 import { generateBudgetDocsHtml, budgetDocs } from './exportBudgetDocs.js';
-import { parseScriptFile, extractTextFromPdfBuffer, isSceneHeadingLine } from './scriptBreakdownParser.js';
+import { parseScriptFile, parseSetName, extractTextFromPdfBuffer, isSceneHeadingLine } from './scriptBreakdownParser.js';
 import { FEATURE_FILM_ITEMS, SHORT_FILM_ITEMS, COMMERCIAL_ITEMS, TELEVISION_ITEMS, VERTICAL_ITEMS, MUSIC_VIDEO_ITEMS, DOCUMENTARY_ITEMS, CREATOR_ITEMS, PODCAST_ITEMS, ANIMATION_ITEMS, buildScriptBudget, classifyCast, pricingForType, withStartingRates, startingRateFor } from './budgetTemplates.js';
 import './dashboard.css';
 import { toast } from '../components/ToastProvider';
@@ -21912,7 +21912,7 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
         onConfirm={handleDeleteVehicle}
       />
       <div style={{marginTop:8}}>
-        <ProductionSpendBreakdownPanel project={project} items={items} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrdersCur}/>
+        <ProductionSpendBreakdownPanel project={project} items={items} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrders}/>
         {ps.length>0&&isOwner&&(
           <div style={{display:'flex',justifyContent:mob?'stretch':'flex-end',marginTop:8}}>
             <ExportMenu onPdf={()=>shareBreakdown(filtered,project,characters)} onExcel={()=>breakdownExcel(filtered,project,characters)} getPreview={()=>breakdownPreview(filtered,project)}/>
