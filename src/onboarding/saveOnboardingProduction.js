@@ -18,18 +18,18 @@ export function toNumber(value) {
 }
 
 export const BUDGET_ALLOCATIONS = [
-  { name: "Above the line", dept: "E - Creative Team", description: "Above the line", pct: 0.12, share: 12 },
-  { name: "Production crew", dept: "D - Production Team", description: "Production crew", pct: 0.20, share: 20 },
-  { name: "Talent & cast", dept: "F - Talents", description: "Talent & cast", pct: 0.08, share: 8 },
-  { name: "Camera", dept: "G - Camera & Grip Team", description: "Camera", pct: 0.09, share: 9 },
-  { name: "Lighting & grip", dept: "I - Light & Power Team", description: "Lighting & grip", pct: 0.07, share: 7 },
-  { name: "Art department", dept: "M - Art Team", description: "Art department", pct: 0.06, share: 6 },
-  { name: "Wardrobe & makeup", dept: "P - Wardrobe", description: "Wardrobe & makeup", pct: 0.04, share: 4 },
-  { name: "Locations & permits", dept: "O - Location", description: "Locations & permits", pct: 0.08, share: 8 },
-  { name: "Transport & logistics", dept: "S - Production Logistics", description: "Transport & logistics", pct: 0.05, share: 5 },
-  { name: "Catering", dept: "T - Hospitality & Welfare", description: "Catering", pct: 0.04, share: 4 },
-  { name: "Post-production", dept: "W - Post-Production Team", description: "Post-production", pct: 0.12, share: 12 },
-  { name: "Contingency", dept: "V - Production Support", description: "Contingency", pct: 0.05, share: 5 },
+  { name: "Above the line", dept: "C - Directors", description: "Above the line", pct: 0.12, share: 12 },
+  { name: "Production crew", dept: "F - Production Staff", description: "Production crew", pct: 0.20, share: 20 },
+  { name: "Talent & cast", dept: "E - Below the Line Cast", description: "Talent & cast", pct: 0.08, share: 8 },
+  { name: "Camera", dept: "H - Camera Crew", description: "Camera", pct: 0.09, share: 9 },
+  { name: "Lighting & grip", dept: "J - Lighting Crew", description: "Lighting & grip", pct: 0.07, share: 7 },
+  { name: "Art department", dept: "N - Set Design", description: "Art department", pct: 0.06, share: 6 },
+  { name: "Wardrobe & makeup", dept: "S - Wardrobe Department", description: "Wardrobe & makeup", pct: 0.04, share: 4 },
+  { name: "Locations & permits", dept: "W - Locations", description: "Locations & permits", pct: 0.08, share: 8 },
+  { name: "Transport & logistics", dept: "V - Transportation, Fuel & Toll Fees", description: "Transport & logistics", pct: 0.05, share: 5 },
+  { name: "Catering", dept: "U - Set Operations, Accommodation, Catering & Per Diem", description: "Catering", pct: 0.04, share: 4 },
+  { name: "Post-production", dept: "Z - Post Production", description: "Post-production", pct: 0.12, share: 12 },
+  { name: "Contingency", dept: "CC - Insurance, Bond & Contingency", description: "Contingency", pct: 0.05, share: 5 },
 ];
 
 /**
