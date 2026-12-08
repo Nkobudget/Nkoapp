@@ -19,7 +19,9 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   try {
-    const { to, subject, html, text } = req.body;
+    const { to, subject, html, text, replyTo } = req.body;
+    // Optional: replies go to this address (e.g. the producer who sent a Marketplace enquiry).
+    const replyToEmail = typeof replyTo === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(replyTo) ? replyTo : null;
     if (!to || !subject || (!html && !text)) {
       return res.status(400).json({ error: 'Missing to, subject, or html/text' });
     }
@@ -36,6 +38,7 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         sender: { name: SENDER_NAME, email: SENDER_EMAIL },
         to: [{ email: to }],
+        ...(replyToEmail ? { replyTo: { email: replyToEmail } } : {}),
         subject,
         htmlContent: html,
         textContent: text,

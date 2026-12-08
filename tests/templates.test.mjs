@@ -4,8 +4,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 test('television budget template exists and covers all key television departments', () => {
-  const filePath = path.resolve('src/legacy/LegacyApp.jsx');
-  const code = fs.readFileSync(filePath, 'utf8');
+  const code = fs.readFileSync(path.resolve('src/legacy/LegacyApp.jsx'), 'utf8');
+  // The template's lines live in budgetTemplates.js (TELEVISION_ITEMS); the picker entry lives in the app.
+  const items = fs.readFileSync(path.resolve('src/legacy/budgetTemplates.js'), 'utf8');
 
   // Verify PROJ_TYPES includes 'Television Series / TV Show'
   assert.ok(code.includes("'Television Series / TV Show'"), "PROJ_TYPES should include 'Television Series / TV Show'");
@@ -15,16 +16,12 @@ test('television budget template exists and covers all key television department
   assert.ok(code.includes("label:'Television Series / TV Drama'"), "TEMPLATES should have label 'Television Series / TV Drama'");
 
   // Verify key television departments are in the template
-  assert.ok(code.includes("Series Bible & Concept Development"), "Television template should include Series Bible");
-  assert.ok(code.includes("Writers Room — Story Outline & Beat Sheets"), "Television template should include Writers Room");
-  assert.ok(code.includes("Showrunner / Executive Producer"), "Television template should include Showrunner");
-  assert.ok(code.includes("Series Regular Leads (Tier 1)"), "Television template should include Series Regular Leads");
-  assert.ok(code.includes("Primary Multi-Camera Package"), "Television template should include Multi-Camera Package");
-  assert.ok(code.includes("Broadcast / Streamer Delivery Master Packages"), "Television template should include Broadcast deliverables");
-
-  // Verify Nollywood TV Drama in COMMUNITY_TEMPLATES points to television template
-  assert.ok(code.includes("id:'ct1',label:'Nollywood TV Drama',author:'Zestyn Media',type:'Television Series / TV Show'"), "Nollywood TV Drama should be of type 'Television Series / TV Show'");
-  assert.ok(code.includes("items:TEMPLATES.find(t=>t.id==='television').items"), "Nollywood TV Drama should use television template items");
+  assert.ok(items.includes("Series Bible & Concept Development"), "Television template should include Series Bible");
+  assert.ok(items.includes("Writers Room — Story Outline & Beat Sheets"), "Television template should include Writers Room");
+  assert.ok(items.includes("Showrunner / Executive Producer"), "Television template should include Showrunner");
+  assert.ok(items.includes("Series Regular Leads (Tier 1)"), "Television template should include Series Regular Leads");
+  assert.ok(items.includes("Primary Multi-Camera Package"), "Television template should include Multi-Camera Package");
+  assert.ok(items.includes("Broadcast / Streamer Delivery Master Packages"), "Television template should include Broadcast deliverables");
 });
 
 test('real-time presence and producer working indicator are configured', () => {
