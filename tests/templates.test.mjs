@@ -21,10 +21,6 @@ test('television budget template exists and covers all key television department
   assert.ok(code.includes("Series Regular Leads (Tier 1)"), "Television template should include Series Regular Leads");
   assert.ok(code.includes("Primary Multi-Camera Package"), "Television template should include Multi-Camera Package");
   assert.ok(code.includes("Broadcast / Streamer Delivery Master Packages"), "Television template should include Broadcast deliverables");
-
-  // Verify Nollywood TV Drama in COMMUNITY_TEMPLATES points to television template
-  assert.ok(code.includes("id:'ct1',label:'Nollywood TV Drama',author:'Zestyn Media',type:'Television Series / TV Show'"), "Nollywood TV Drama should be of type 'Television Series / TV Show'");
-  assert.ok(code.includes("items:TEMPLATES.find(t=>t.id==='television').items"), "Nollywood TV Drama should use television template items");
 });
 
 test('real-time presence and producer working indicator are configured', () => {

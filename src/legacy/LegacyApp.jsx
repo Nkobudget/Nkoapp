@@ -409,17 +409,7 @@ const TEMPLATES=[
 ];
 
 /* ── Creators ── */
-const CREATORS=[
-  {id:'c1',name:'Zestyn Media',role:'Production Company',loc:'Lagos',verified:true,downloads:196},
-  {id:'c2',name:'Lagos Digital Lab',role:'Digital Studio',loc:'Lagos',verified:true,downloads:98},
-  {id:'c3',name:'Rhythm House',role:'Music Video Director',loc:'Abuja',verified:true,downloads:87},
-  {id:'c4',name:'Pan-African Docs',role:'Documentary Studio',loc:'Accra',verified:false,downloads:63},
-  {id:'c5',name:'Toon Studios NG',role:'Animation Studio',loc:'Lagos',verified:true,downloads:35},
-  {id:'c6',name:'Indie Africa',role:'Independent Filmmaker',loc:'Nairobi',verified:false,downloads:41},
-];
-
-/* ── Vendor directory — service providers to hire, distinct from template-author Creators above ── */
-const VENDOR_CATEGORIES=['All','Hair & Makeup','Catering','Equipment Rental','Wardrobe & Costume','Location','Transport & Logistics','Security','Printing & Merchandise','Sound & Studio'];
+/* ── Starter vendor list — shown until the Supabase vendor directory is set up ── */
 const VENDORS=[
   {id:'v1',name:'Peculiar Taste Catering',category:'Catering',loc:'',contact:'+234 802 933 5102',verified:false},
   {id:'v2',name:'Nkemdil Cooks',category:'Catering',loc:'',contact:'0806 287 3093',verified:false},
@@ -427,14 +417,6 @@ const VENDORS=[
   {id:'v4',name:'Prints by H2H',category:'Printing & Merchandise',loc:'Abuja',contact:'0703 499 2881',verified:false,service:'Hardcover scripts, merch'},
   {id:'v5',name:'Microom',category:'Sound & Studio',loc:'Lagos',contact:'+234 805 902 2131',verified:false,service:'Sound design / studio for hire'},
 ];
-
-/* ── Community templates with bundled breakdown scenes ── */
-const mkScene=(num,heading,ie,dn,cast,props,notes)=>({
-  sceneNumber:num,heading,intExt:ie,dayNight:dn,timeNotes:'',
-  cast:cast||[],extras:'',location:heading.split(' - ')[0].replace(/INT\.|EXT\./,'').trim(),
-  props:props||[],vehicles:[],wardrobe:[],hairMakeup:'Per character brief',
-  specialEquip:[],vfxSfx:'None',sound:'Location sound',languageNotes:'',notes:notes||''
-});
 
 /* The A–Z template for a production type; anything without its own template uses the feature structure. */
 /* The uploader calls onApply more than once for one upload (auto-apply, View Breakdown, tab refocus).
@@ -464,65 +446,6 @@ const applyUploadedScriptBudget=({onApplyScript,project,scriptName,scenes,summar
     .catch(()=>recentScriptBudgets.delete(key));
 };
 const templateItemsForType=type=>(TEMPLATES.find(t=>t.type===type)||TEMPLATES.find(t=>t.id==='feature')).items;
-const COMMUNITY_TEMPLATES=[
-  {id:'ct1',label:'Nollywood TV Drama',author:'Zestyn Media',type:'Television Series / TV Show',
-   sub:'13-episode primetime drama',downloads:142,
-   items:TEMPLATES.find(t=>t.id==='television').items,
-   scenes:[
-     mkScene('1','INT. HOUSE - DAY','INT','DAY',['Lead','Mother'],'Phone, documents','Establish character world before conflict'),
-     mkScene('2','EXT. STREET - DAY','EXT','DAY',['Lead','Antagonist'],'Car, bag','Traffic control permit required'),
-     mkScene('3','INT. OFFICE - DAY','INT','DAY',['Lead','Boss','Secretary'],'Files, laptop','Lock location night before'),
-     mkScene('4','EXT. COMPOUND - NIGHT','EXT','NIGHT',['Lead','Antagonist'],'Torch','Night shoot — budget extra feeding and transport'),
-   ]},
-  {id:'ct2',label:'Vertical Thriller Series',author:'Lagos Digital Lab',type:'Vertical Series / Microdrama',
-   sub:'Social media vertical, 60-90 sec episodes',downloads:98,
-   items:TEMPLATES.find(t=>t.id==='vertical').items,
-   scenes:[
-     mkScene('Ep 1','INT. SITTING ROOM - DAY','INT','DAY',['Lead','Mother-in-law'],'Phone, food items','Shoot multiple scenes per location per day'),
-     mkScene('Ep 2','EXT. COMPOUND - DAY','EXT','DAY',['Lead','Neighbour'],'Luggage, broom','Compound scenes — drone for establishing shot'),
-     mkScene('Ep 3-5','INT / EXT. VARIOUS - DAY','INT','DAY',['All main cast'],'Per scene','Block shoot by location to save time and budget'),
-   ]},
-  {id:'ct3',label:'Afrobeats Music Video',author:'Rhythm House',type:'Music Video',
-   sub:'Performance and narrative hybrid, 2-day shoot',downloads:87,
-   items:TEMPLATES.find(t=>t.id==='musicvideo').items,
-   scenes:[
-     mkScene('Perf','EXT. HERO LOCATION - DAY','EXT','DAY',['Artist','Dancers x6'],'Mic prop, branded items','Shoot performance first while energy is high'),
-     mkScene('Narr','INT. STORY LOCATION - DAY','INT','DAY',['Artist','Co-star'],'Story props','Keep narrative and performance on separate halves of the day'),
-   ]},
-  {id:'ct4',label:'Documentary Dispatch',author:'Pan-African Docs',type:'Documentary',
-   sub:'Field journalism, East African rates',downloads:63,
-   items:TEMPLATES.find(t=>t.id==='documentary').items,
-   scenes:[
-     mkScene('OTV','EXT. ESTABLISHING - DAY','EXT','DAY',[],'None','Record 5 min of wild track on arrival'),
-     mkScene('INT','INT. INTERVIEW SETUP - DAY','INT','DAY',['Subject'],'Background items','Turn off AC before rolling'),
-     mkScene('OBS','EXT. OBSERVATIONAL - DAY','EXT','DAY',['Subject'],'Whatever is naturally there','Disappear — do not direct the subject'),
-   ]},
-  {id:'ct5',label:'Brand Content Series',author:'Zestyn Media',type:'Branded Content',
-   sub:'Branded episodic, corporate client',downloads:54,
-   items:TEMPLATES.find(t=>t.id==='branded').items,
-   scenes:[
-     mkScene('Hero','INT. STUDIO - DAY','INT','DAY',['Host'],'Product prominently placed','Send shot list to client before shoot day'),
-     mkScene('Test','INT. CLEAN INTERIOR - DAY','INT','DAY',['Customer / talent'],'Product natural in frame','Get 5 takes minimum — clients always want variations'),
-   ]},
-  {id:'ct6',label:'Festival Short Film',author:'Indie Africa',type:'Short Film',
-   sub:'15-minute short, festival circuit',downloads:41,
-   items:TEMPLATES.find(t=>t.id==='shortfilm').items,
-   scenes:[
-     mkScene('1','INT. ROOM - DAY','INT','DAY',['Lead'],'Letter, phone','This scene sets the entire film — spend time on it'),
-     mkScene('2','EXT. STREET - DAY','EXT','DAY',['Lead','Stranger'],'The letter from scene 1','Guerrilla shoot if possible'),
-     mkScene('3','INT. LOCATION - DUSK','INT','DUSK',['Lead'],'Minimal','End on an image not a speech'),
-   ]},
-  {id:'ct7',label:'African Cartoon Episode',author:'Toon Studios NG',type:'Animation / Cartoon',
-   sub:'2D animated episode, African studio pipeline',downloads:35,
-   items:TEMPLATES.find(t=>t.id==='animation').items,
-   scenes:[
-     mkScene('Rec','INT. RECORDING STUDIO - DAY','INT','DAY',['Lead VA','Supporting VAs'],'Scripts, water, snacks','Record characters separately where possible'),
-     mkScene('Board','INT. ANIMATION STUDIO - DAY','INT','DAY',['Director','Lead Animator'],'Storyboards, monitor','Do not animate until animatic is approved'),
-     mkScene('Anim','INT. STUDIO - MULTI-DAY','INT','DAY',[],'Workstations, tablets','Block by character across all scenes — faster than scene-by-scene'),
-   ]},
-];
-const MKTCAT=['All','Television Series / TV Show','Feature Film','Vertical Series / Microdrama','Music Video','Documentary','Short Film','Branded Content','Creator Content','Podcast','Animation / Cartoon'];
-
 /* ── AI Prompts ── */
 const CHAT_SYS=`You are a production finance co-pilot for African film and TV productions. You know Lagos, Accra, Nairobi and Johannesburg market rates. Give practical, specific advice in Naira, Cedis, Shillings or Rand as appropriate. Keep responses concise and actionable. IMPORTANT: Do not use any Markdown formatting. No asterisks for bold, no # for headers, no | for tables, no bullet points with *. Write in plain conversational text only. Use line breaks to separate points.`;
 const INVOICE_SYS=`You are a production accounting AI reading a raw vendor invoice or receipt for an African film production. Return ONLY valid JSON. No markdown. No code fences.
@@ -1397,8 +1320,8 @@ const NAV_ICON = {
   ai: Sparkles,
 };
 const SIDEBAR_GROUPS = [
-  { label: 'Workspace', ids: ['dashboard', 'productions'] },
-  { label: 'Management', ids: ['overview', 'budgets', 'breakdown', 'schedule', 'callsheets', 'market', 'ai'] },
+  { label: 'Workspace', ids: ['dashboard', 'productions', 'market'] },
+  { label: 'Management', ids: ['overview', 'budgets', 'breakdown', 'schedule', 'callsheets', 'ai'] },
   { label: 'Finance', ids: ['po', 'payments', 'recon', 'revenue'] },
 ];
 function ProductionSwitcher({projects=[],currentId,activeProject,onSelectProject,compact=false}){
@@ -1793,8 +1716,9 @@ function TopBar({view,setView,projects,currentId,onSelect,onCreate,searchQuery,o
     </div>
   );
 }
-function AskNkoPanel({open,onClose,userEmail,projects=[],budgetItems=[],advances=[],reconEntries=[],payees=[],purchaseOrders=[],defaultCurrency='NGN'}){
+function AskNkoPanel({open,onClose,userEmail,projects=[],budgetItems=[],advances=[],reconEntries=[],payees=[],purchaseOrders=[],defaultCurrency='NGN',onOpenMarketplace}){
   const[query,setQuery]=useState('');
+  const{vendors:marketVendors,status:marketStatus}=useMarketVendors(open);
   const[answer,setAnswer]=useState(null);
 
   useEffect(()=>{
@@ -1815,6 +1739,7 @@ function AskNkoPanel({open,onClose,userEmail,projects=[],budgetItems=[],advances
     {id:'summarise',Icon:Clapperboard,text:`Summarise ${firstProjName}'s budget`},
     {id:'receipts',Icon:Receipt,text:'Which receipts are waiting for approval?'},
     {id:'remaining',Icon:PiggyBank,text:'How much budget is left across the studio?'},
+    {id:'vendor',Icon:Store,text:'Find a lighting vendor in Lagos'},
   ];
 
   const handleAsk=promptText=>{
@@ -1841,8 +1766,9 @@ function AskNkoPanel({open,onClose,userEmail,projects=[],budgetItems=[],advances
       return bUSD>0&&sUSD>bUSD;
     });
 
-    let reply='';
+    let reply='';let foundVendors=null;
     const lower=text.toLowerCase();
+    const vendorAsk=/vendor|supplier|marketplace|\bhire\b|\brent|cater|lighting|gaffer|camera|equipment|transport|hotel|accommodation|wardrobe|costume|make ?up|sound stage|studio hire/.test(lower);
     if(lower.includes('over budget')){
       reply=overProjs.length?`${overProjs.length} production(s) currently exceed budget: ${overProjs.map(p=>p.name).join(', ')}.`:'All active productions are currently within budget.';
     }else if(lower.includes('payment')||lower.includes('due')){
@@ -1852,10 +1778,22 @@ function AskNkoPanel({open,onClose,userEmail,projects=[],budgetItems=[],advances
     }else if(lower.includes('left')||lower.includes('remaining')){
       const remUSD=Math.max(0,totalBudgetUSD-totalSpentUSD);
       reply=`Across ${projects.length} production(s), total logged spend is ${spendSummary} with approximately $${fmt(remUSD)} USD eq. in remaining budget headroom.`;
+    }else if(vendorAsk){
+      const{cats,places,hits}=marketFind(marketVendors,text);
+      const where=places.length?` in ${places.map(p=>p.replace(/(^|\s)\S/g,c=>c.toUpperCase())).join(' / ')}`:'';
+      const what=cats.length?cats.join(' or ').toLowerCase():'';
+      if(!marketVendors.length){
+        reply=marketStatus==='loading'||marketStatus==='idle'?'I\'m still loading the Marketplace. Ask me again in a moment.':'No vendors are listed in the Marketplace yet.';
+      }else if(!hits.length){
+        reply=`I couldn't find a${what?` ${what}`:''} vendor${where} in the Marketplace yet. There are ${marketVendors.length} vendors listed; open the Marketplace to browse them all.`;
+      }else{
+        foundVendors=hits.slice(0,3);
+        reply=`${hits.length} ${what||'production'} vendor${hits.length===1?'':'s'}${where} in the Marketplace${hits.length>3?'. The top 3':''}:`;
+      }
     }else{
       reply=`Across ${projects.length} active production(s), total logged spend is ${spendSummary} (≈ $${fmt(totalSpentUSD)} USD eq.), with ${openAdvCount} open advance(s) and ${unpaidCount} pending payee balance(s).`;
     }
-    setAnswer({question:text,reply});
+    setAnswer({question:text,reply,vendors:foundVendors,market:vendorAsk});
     setQuery('');
   };
 
@@ -1917,6 +1855,23 @@ function AskNkoPanel({open,onClose,userEmail,projects=[],budgetItems=[],advances
                   <div style={{background:'#141414',border:'1px solid #242424',borderRadius:12,padding:'14px 16px',marginBottom:12}}>
                     <div style={{fontSize:11,color:'#FFB347',fontWeight:600,marginBottom:6}}>{answer.question}</div>
                     <div style={{fontSize:13,lineHeight:1.6,color:'#E5E5E0'}}>{answer.reply}</div>
+                    {answer.vendors?.length>0&&(
+                      <div style={{display:'flex',flexDirection:'column',gap:8,marginTop:12}}>
+                        {answer.vendors.map(v=>(
+                          <div key={v.id} style={{background:'#0F0F0F',border:'1px solid #242424',borderRadius:10,padding:'10px 12px'}}>
+                            <div style={{display:'flex',justifyContent:'space-between',gap:8}}>
+                              <span style={{fontSize:13,fontWeight:600,color:'#F5F5F0'}}>{v.name}</span>
+                              {v.verified&&<span style={{fontSize:11,color:'#A9C9A4',whiteSpace:'nowrap'}}>✓ Verified</span>}
+                            </div>
+                            <div style={{fontSize:11.5,color:'#8E8A80',marginTop:3}}>{v.category} · {marketPlace(v)||'Location not set'}{v.review_count>0?` · ★ ${Number(v.rating).toFixed(1)} (${v.review_count})`:''}</div>
+                            {(v.phone||v.email)&&<div style={{fontSize:11.5,color:'#D4AF37',marginTop:3}}>{v.phone||v.email}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {answer.market&&onOpenMarketplace&&(
+                      <button type="button" onClick={onOpenMarketplace} style={{marginTop:12,background:'none',border:'1px solid rgba(255,179,71,0.4)',borderRadius:8,color:'#FFB347',fontSize:12,fontWeight:600,padding:'6px 10px',cursor:'pointer',fontFamily:'inherit'}}>Open Marketplace →</button>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -21890,92 +21845,756 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
 }
 
 /* ── Marketplace (Notion-style) ── */
-function CreatorCard({creator,selected,onClick}){
-  const init=creator.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
-  return(
-    <button onClick={onClick} style={{background:selected?T.hi:T.panel,border:`1px solid ${selected?T.gold:T.line}`,borderRadius:12,padding:'16px 14px',textAlign:'left',cursor:'pointer',flexShrink:0,width:155}}>
-      <div style={{width:40,height:40,borderRadius:'50%',background:selected?T.gold:T.hi,border:`2px solid ${selected?T.gold:T.line}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:14,fontWeight:700,color:selected?T.ink:T.goldDim,fontFamily:'Inter,sans-serif',marginBottom:10}}>{init}</div>
-      <div style={{fontFamily:'Inter,sans-serif',fontSize:13,color:T.cream,marginBottom:2}}>{creator.name}</div>
-      <div style={{fontSize:10,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:4}}>{creator.role}</div>
-      <div style={{fontSize:10,color:T.faint,fontFamily:'Inter,sans-serif'}}>{creator.loc} · {creator.downloads} uses</div>
-      {creator.verified&&<div style={{fontSize:9,color:T.sage,fontFamily:'Inter,sans-serif',fontWeight:700,marginTop:4}}>✓ NKÒ Verified</div>}
-    </button>
-  );
+/* ── Marketplace: vendor directory (Supabase `vendors` + `vendor_reviews`, see supabase/marketplace_vendors.sql) ── */
+const MARKET_CATEGORIES=['Equipment Rental','Catering','Transportation','Accommodation','Locations','Wardrobe','Makeup','Lighting','Production Services'];
+const MARKET_LEGACY_CATEGORY={'Hair & Makeup':'Makeup','Wardrobe & Costume':'Wardrobe','Location':'Locations','Transport & Logistics':'Transportation','Sound & Studio':'Production Services','Printing & Merchandise':'Production Services','Security':'Production Services'};
+const marketImage=v=>{
+  if(v.image_url)return v.image_url;
+  const c=v.category;
+  if(c==='Equipment Rental'||c==='Locations')return '/assets/studio.png';
+  if(c==='Lighting'||c==='Transportation'||c==='Makeup'||c==='Wardrobe')return '/assets/product-complex2.png';
+  return '/assets/product-complex1.png';
+};
+const marketPlace=v=>[v.city,v.country].filter(Boolean).join(', ');
+const marketWhatsApp=v=>{
+  let d=String(v.phone||'').replace(/[^0-9]/g,'');
+  if(!d)return '';
+  if(d.startsWith('0')&&(!v.country||v.country==='Nigeria'))d='234'+d.slice(1);
+  return `https://wa.me/${d}`;
+};
+const marketWebsite=w=>{const s=String(w||'').trim();if(!s)return '';return /^https?:\/\//i.test(s)?s:`https://${s}`;};
+const marketRank=(a,b)=>Number(b.featured)-Number(a.featured)||Number(b.verified)-Number(a.verified)||(Number(b.rating)||0)-(Number(a.rating)||0)||(b.review_count||0)-(a.review_count||0)||String(b.created_at||'').localeCompare(String(a.created_at||''));
+
+/* One shared copy of the directory for the Marketplace page and Ask NKÒ. */
+const marketStore={vendors:null,status:'idle',error:'',promise:null,listeners:new Set()};
+const marketEmit=()=>marketStore.listeners.forEach(fn=>fn());
+const marketFallback=()=>VENDORS.map(v=>({id:v.id,name:v.name,category:MARKET_LEGACY_CATEGORY[v.category]||v.category,city:v.loc||'',country:'Nigeria',services:v.service||'',about:'',phone:v.contact||'',email:'',website:'',image_url:'',verified:Boolean(v.verified),featured:false,rating:0,review_count:0,created_by:null,local:true}));
+const loadMarketVendors=(force=false)=>{
+  if(marketStore.promise&&!force)return marketStore.promise;
+  marketStore.status=marketStore.vendors?'refreshing':'loading';marketEmit();
+  marketStore.promise=sb.from('vendors').select('*').order('created_at',{ascending:false}).limit(1000).then(({data,error})=>{
+    if(error){
+      const missing=/vendors|relation|schema cache/i.test(error.message||'');
+      marketStore.vendors=marketStore.vendors&&!missing?marketStore.vendors:marketFallback();
+      marketStore.status=missing?'missing':'error';marketStore.error=error.message||'';
+    }else{
+      marketStore.vendors=data||[];marketStore.status='ready';marketStore.error='';
+    }
+    marketEmit();
+    return marketStore.vendors;
+  });
+  return marketStore.promise;
+};
+const setMarketVendors=fn=>{marketStore.vendors=fn(marketStore.vendors||[]);marketEmit();};
+function useMarketVendors(enabled=true){
+  const[,force]=useState(0);
+  useEffect(()=>{
+    const fn=()=>force(n=>n+1);
+    marketStore.listeners.add(fn);
+    return()=>{marketStore.listeners.delete(fn);};
+  },[]);
+  useEffect(()=>{if(enabled&&!marketStore.promise)loadMarketVendors();},[enabled]);
+  return{vendors:marketStore.vendors||[],status:marketStore.status,error:marketStore.error,reload:()=>loadMarketVendors(true)};
 }
-function VendorCard({vendor}){
+
+/* Words in a question → vendor categories (used by Ask NKÒ). */
+const MARKET_KEYWORDS=[
+  [/camera|lens|grip|equipment|gear|rental|dolly|crane/,'Equipment Rental'],
+  [/cater|food|meal|chef|cook/,'Catering'],
+  [/transport|vehicle|bus|car hire|driver|logistic/,'Transportation'],
+  [/hotel|accommodation|lodging|stay/,'Accommodation'],
+  [/location|studio space|sound stage|stage|venue/,'Locations'],
+  [/wardrobe|costume|stylist/,'Wardrobe'],
+  [/make ?up|hair|mua/,'Makeup'],
+  [/light|gaffer|power|generator/,'Lighting'],
+  [/production service|line produc|crew|print|sound/,'Production Services'],
+];
+const marketFind=(vendors,text)=>{
+  const lower=String(text||'').toLowerCase();
+  const cats=MARKET_KEYWORDS.filter(([re])=>re.test(lower)).map(([,c])=>c);
+  const places=[...new Set(vendors.flatMap(v=>[v.city,v.country]).filter(Boolean).map(p=>p.toLowerCase()))].filter(p=>lower.includes(p));
+  const hits=vendors.filter(v=>
+    (!cats.length||cats.includes(v.category))&&
+    (!places.length||places.some(p=>marketPlace(v).toLowerCase().includes(p)))
+  ).sort(marketRank);
+  return{cats,places,hits};
+};
+
+function MarketStars({value=0,size=14,onPick,label}){
+  const[hover,setHover]=useState(0);
+  const shown=hover||value;
   return(
-    <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:12,padding:16,display:'flex',flexDirection:'column',gap:8}}>
-      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
-        <div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream}}>{vendor.name}</div>
-        {vendor.verified&&<span style={{fontSize:9,color:T.sage,fontFamily:'Inter,sans-serif',fontWeight:700,whiteSpace:'nowrap'}}>✓ Verified</span>}
-      </div>
-      <div style={{display:'flex',gap:6,flexWrap:'wrap'}}><Pill>{vendor.category}</Pill>{vendor.loc&&<span style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif',alignSelf:'center'}}>{vendor.loc}</span>}</div>
-      {vendor.service&&<div style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>{vendor.service}</div>}
-      <div style={{fontFamily:'IBM Plex Mono,monospace',fontSize:13,color:T.goldDim,marginTop:4}}>{vendor.contact}</div>
+    <div role={onPick?'radiogroup':undefined} aria-label={label} style={{display:'inline-flex',gap:2}}>
+      {[1,2,3,4,5].map(n=>onPick?(
+        <button key={n} type="button" role="radio" aria-checked={value===n} aria-label={`${n} star${n>1?'s':''}`}
+          onMouseEnter={()=>setHover(n)} onMouseLeave={()=>setHover(0)} onClick={()=>onPick(n)}
+          style={{background:'none',border:'none',padding:1,cursor:'pointer',color:n<=shown?'#F5C451':'#3F3F46',fontSize:size+6,lineHeight:1}}>★</button>
+      ):(
+        <span key={n} aria-hidden="true" style={{color:n<=Math.round(shown)?'#F5C451':'#3F3F46',fontSize:size,lineHeight:1}}>★</span>
+      ))}
     </div>
   );
 }
-function MarketplaceView({onApplyTemplate}){
-  const{t:tr}=useLang();
-  const[tab,setTab]=useState('templates');
-  const[cat,setCat]=useState('All');const[sel,setSel]=useState(null);const[search,setSearch]=useState('');const[applied,setApplied]=useState(null);const mob=useIsMobile();
-  const[vCat,setVCat]=useState('All');const[vSearch,setVSearch]=useState('');
-  const filtered=COMMUNITY_TEMPLATES.filter(t=>(cat==='All'||t.type===cat)&&(!sel||t.author===sel)&&(!search||t.label.toLowerCase().includes(search.toLowerCase())||t.author.toLowerCase().includes(search.toLowerCase())));
-  const filteredVendors=VENDORS.filter(v=>(vCat==='All'||v.category===vCat)&&(!vSearch||v.name.toLowerCase().includes(vSearch.toLowerCase())||v.loc.toLowerCase().includes(vSearch.toLowerCase())));
-  const featured=CREATORS[0];
+
+function MarketVendorCard({vendor,onOpen}){
+  const v=vendor;
   return(
-    <div>
-      <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>{tr('marketplaceHeader')}</div><div style={{fontSize:14,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Community templates, and vendors to hire for your production.</div><div style={{marginTop:14}}><FS/></div></div>
-      <div style={{display:'flex',gap:8,marginBottom:20,borderBottom:`1px solid ${T.line}`}}>
-        <button onClick={()=>setTab('templates')} style={{background:'none',border:'none',borderBottom:`2px solid ${tab==='templates'?T.gold:'transparent'}`,color:tab==='templates'?T.gold:T.dim,fontSize:13,fontWeight:700,fontFamily:'Inter,sans-serif',padding:'8px 4px',cursor:'pointer'}}>Templates</button>
-        <button onClick={()=>setTab('vendors')} style={{background:'none',border:'none',borderBottom:`2px solid ${tab==='vendors'?T.gold:'transparent'}`,color:tab==='vendors'?T.gold:T.dim,fontSize:13,fontWeight:700,fontFamily:'Inter,sans-serif',padding:'8px 4px',cursor:'pointer'}}>Vendors</button>
+    <motion.div whileHover={{y:-2}} transition={{duration:DURATION.fast,ease:EASE_OUT}}
+      role="button" tabIndex={0} aria-label={`View ${v.name}`} onClick={()=>onOpen(v)}
+      onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onOpen(v);}}}
+      style={{background:'#141416',border:'1px solid #26262B',borderRadius:12,overflow:'hidden',cursor:'pointer',display:'flex',flexDirection:'column',fontFamily:'Inter,sans-serif',outline:'none'}}>
+      <div style={{height:156,background:'#0B0B0C',overflow:'hidden'}}>
+        <img src={marketImage(v)} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden';}} style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/>
       </div>
-      {tab==='vendors'?<div>
-        <Inp placeholder="Search vendors by name or city…" value={vSearch} onChange={e=>setVSearch(e.target.value)} style={{marginBottom:12}}/>
-        <div style={{overflowX:'auto',marginBottom:20}}><div style={{display:'flex',gap:6,minWidth:'max-content',paddingBottom:4}}>{VENDOR_CATEGORIES.map(c=><button key={c} onClick={()=>setVCat(c)} style={{padding:'6px 14px',borderRadius:20,border:`1px solid ${vCat===c?T.gold:T.line}`,background:vCat===c?T.goldGlow:'transparent',color:vCat===c?T.gold:T.dim,fontSize:12,fontFamily:'Inter,sans-serif',fontWeight:700,cursor:'pointer',whiteSpace:'nowrap'}}>{c}</button>)}</div></div>
-        {filteredVendors.length===0?<div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:32,textAlign:'center'}}><div style={{color:T.dim,fontFamily:'Inter,sans-serif'}}>No vendors match.</div></div>:
-        <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(220px,1fr))',gap:14}}>{filteredVendors.map(v=><VendorCard key={v.id} vendor={v}/>)}</div>}
-        <div style={{marginTop:28,padding:'20px 24px',background:T.panel,border:`1px solid ${T.line}`,borderRadius:12,textAlign:'center'}}><div style={{fontFamily:'Inter,sans-serif',fontSize:17,color:T.cream,marginBottom:6}}>List your business</div><div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:14,lineHeight:1.6}}>Reach producers actively budgeting for a shoot.</div><Btn variant="outline" onClick={()=>window.open('mailto:hello@nko.film?subject=Vendor listing','_blank')}>List your business →</Btn></div>
-      </div>:<>
-      {/* Featured creator hero */}
-      <div style={{background:T.panel,border:`1px solid ${T.gold}`,borderRadius:12,padding:20,marginBottom:24,display:'flex',gap:16,alignItems:'center',flexWrap:mob?'wrap':'nowrap'}}>
-        <div style={{width:52,height:52,borderRadius:'50%',background:T.gold,display:'flex',alignItems:'center',justifyContent:'center',fontSize:18,fontWeight:700,color:T.ink,fontFamily:'Inter,sans-serif',flexShrink:0}}>{featured.name.split(' ').map(w=>w[0]).join('').slice(0,2)}</div>
-        <div style={{flex:1}}><div style={{fontSize:10,color:T.goldDim,fontFamily:'Inter,sans-serif',fontWeight:700,textTransform:'uppercase',letterSpacing:'0.1em',marginBottom:3}}>Featured creator</div><div style={{fontFamily:'Inter,sans-serif',fontSize:17,color:T.cream}}>{featured.name}</div><div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginTop:2}}>{featured.role} · {featured.loc}</div></div>
-        <div style={{display:'flex',gap:16,flexShrink:0}}><div style={{textAlign:'center'}}><div style={{fontFamily:'IBM Plex Mono,monospace',fontSize:20,color:T.gold}}>2</div><div style={{fontSize:10,color:T.dim,fontFamily:'Inter,sans-serif'}}>templates</div></div><div style={{textAlign:'center'}}><div style={{fontFamily:'IBM Plex Mono,monospace',fontSize:20,color:T.gold}}>{featured.downloads}</div><div style={{fontSize:10,color:T.dim,fontFamily:'Inter,sans-serif'}}>uses</div></div></div>
+      <div style={{padding:'20px 16px 14px',display:'flex',flexDirection:'column',flex:1}}>
+        <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
+          <span style={{fontSize:12.5,color:'#F5A623',fontWeight:500}}>{v.category}</span>
+          {v.verified&&<span style={{fontSize:12,color:'#A9C9A4',whiteSpace:'nowrap'}}>✓ Verified</span>}
+        </div>
+        <div style={{fontSize:19,fontWeight:600,letterSpacing:'-0.01em',color:'#F5F4F0',marginTop:12,lineHeight:1.3,overflowWrap:'anywhere'}}>{v.name}</div>
+        <div style={{display:'flex',alignItems:'center',gap:6,fontSize:13.5,color:'#A1A1AA',marginTop:10}}>
+          <MapPin size={12} style={{color:'#71717A',flexShrink:0}}/>
+          <span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{marketPlace(v)||'Location not set'}</span>
+        </div>
+        <div style={{fontSize:13.5,color:'#D4D4D8',marginTop:12,lineHeight:1.45,overflow:'hidden',display:'-webkit-box',WebkitLineClamp:2,WebkitBoxOrient:'vertical'}}>{v.services||v.about||' '}</div>
+        <div style={{flex:1,minHeight:14}}/>
+        <div style={{borderTop:'1px solid #2A2A2F',paddingTop:12,display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
+          {v.review_count>0
+            ?<span style={{fontSize:13.5,color:'#F5F4F0',fontVariantNumeric:'tabular-nums'}}>★ {Number(v.rating).toFixed(1)}<span style={{marginLeft:8}}>({v.review_count} review{v.review_count===1?'':'s'})</span></span>
+            :<span style={{fontSize:13,color:'#8E8E93'}}>New listing</span>}
+          <span style={{fontSize:14,color:'#F5A623',fontWeight:500,display:'inline-flex',alignItems:'center',gap:6,whiteSpace:'nowrap'}}>View profile<ArrowRight size={14}/></span>
+        </div>
       </div>
-      {/* Creator row */}
-      <div style={{marginBottom:20}}><div style={{fontSize:10,color:T.dim,fontFamily:'Inter,sans-serif',fontWeight:700,textTransform:'uppercase',letterSpacing:'0.1em',marginBottom:12}}>Browse by creator</div>
-        <div style={{overflowX:'auto',WebkitOverflowScrolling:'touch'}}><div style={{display:'flex',gap:10,paddingBottom:8,minWidth:'max-content'}}>
-          <button onClick={()=>setSel(null)} style={{background:!sel?T.hi:T.panel,border:`1px solid ${!sel?T.gold:T.line}`,borderRadius:12,padding:'10px 14px',cursor:'pointer',color:!sel?T.gold:T.dim,fontSize:12,fontFamily:'Inter,sans-serif',fontWeight:700,flexShrink:0}}>All creators</button>
-          {CREATORS.map(c=><CreatorCard key={c.id} creator={c} selected={sel===c.name} onClick={()=>setSel(sel===c.name?null:c.name)}/>)}
-        </div></div>
+    </motion.div>
+  );
+}
+
+const MARKET_EMPTY_FORM={name:'',category:'',city:'',country:'Nigeria',tagline:'',services:'',about:'',coverage:'',phone:'',email:'',website:'',image_url:'',portfolio:''};
+function MarketListingModal({open,initial,onClose,onSaved,userId}){
+  const[form,setForm]=useState(MARKET_EMPTY_FORM);
+  const[busy,setBusy]=useState(false);
+  const[err,setErr]=useState('');
+  useEffect(()=>{if(open){setForm(initial?{...MARKET_EMPTY_FORM,...Object.fromEntries(Object.keys(MARKET_EMPTY_FORM).map(k=>[k,k==='portfolio'?(Array.isArray(initial.portfolio)?initial.portfolio.join('\n'):''):(initial[k]??'')]))}:MARKET_EMPTY_FORM);setErr('');setBusy(false);}},[open,initial]);
+  const set=k=>e=>setForm(p=>({...p,[k]:e.target.value}));
+  const trimmed=Object.fromEntries(Object.entries(form).map(([k,v])=>[k,String(v||'').trim()]));
+  const portfolioList=trimmed.portfolio.split(/\s*\n\s*/).filter(u=>/^https?:\/\//i.test(u)).slice(0,12);
+  const payload={...trimmed,portfolio:portfolioList};
+  const emailOk=!trimmed.email||/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed.email);
+  const valid=trimmed.name.length>=2&&trimmed.category&&(trimmed.phone||trimmed.email)&&emailOk;
+  const save=async e=>{
+    e?.preventDefault();
+    if(!valid||busy)return;
+    setBusy(true);setErr('');
+    const q=initial?.id
+      ?sb.from('vendors').update(payload).eq('id',initial.id).select().single()
+      :sb.from('vendors').insert({...payload,created_by:userId}).select().single();
+    const{data,error}=await q;
+    setBusy(false);
+    if(error){setErr(/vendors|relation|schema cache/i.test(error.message)?'The Marketplace tables are not set up yet. Run supabase/marketplace_vendors.sql in Supabase, then try again.':error.message);return;}
+    onSaved(data,Boolean(initial?.id));
+  };
+  const field=(label,k,props={})=>(
+    <CsLikeField label={label} required={props.required} hint={props.hint}>
+      <input style={marketInput} value={form[k]} onChange={set(k)} {...props.input}/>
+    </CsLikeField>
+  );
+  return(
+    <AnimatePresence>
+      {open&&(
+        <motion.div initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={()=>{if(!busy)onClose();}}
+          style={{position:'fixed',inset:0,zIndex:1100,background:'rgba(0,0,0,0.74)',backdropFilter:'blur(6px)',WebkitBackdropFilter:'blur(6px)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+          <motion.form role="dialog" aria-modal="true" aria-label={initial?'Edit your listing':'List your business'} onSubmit={save} onClick={e=>e.stopPropagation()}
+            initial={{opacity:0,scale:0.95,y:12}} animate={{opacity:1,scale:1,y:0}} exit={{opacity:0,scale:0.96,y:8}} transition={{duration:0.2,ease:EASE_OUT}}
+            style={{width:'100%',maxWidth:600,maxHeight:'92vh',overflowY:'auto',background:'#141416',border:'1px solid #26262B',borderRadius:16,boxShadow:'0 30px 80px rgba(0,0,0,0.8)',fontFamily:'Inter,sans-serif'}}>
+            <div style={{padding:'22px 24px 14px',display:'flex',justifyContent:'space-between',gap:12}}>
+              <div>
+                <div style={{fontSize:20,fontWeight:700,color:'#F5F4F0'}}>{initial?'Edit your listing':'List your business'}</div>
+                <div style={{fontSize:13,color:'#8A8985',marginTop:6,lineHeight:1.5}}>Producers on NKÒ can find and contact you. NKÒ adds the Verified badge after checking a business.</div>
+              </div>
+              <button type="button" aria-label="Close" disabled={busy} onClick={onClose} style={{background:'none',border:'none',color:'#A1A1AA',cursor:'pointer',alignSelf:'flex-start',padding:4}}><X size={18}/></button>
+            </div>
+            <div style={{padding:'0 24px 20px',display:'flex',flexDirection:'column',gap:14}}>
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:14}}>
+                {field('Business name','name',{required:true,input:{autoFocus:true,maxLength:120}})}
+                <CsLikeField label="Category" required>
+                  <select style={{...marketInput,appearance:'auto'}} value={form.category} onChange={set('category')}>
+                    <option value="">Choose a category</option>
+                    {MARKET_CATEGORIES.map(c=><option key={c} value={c}>{c}</option>)}
+                  </select>
+                </CsLikeField>
+                {field('City / area','city',{input:{placeholder:'e.g. Lekki, Lagos'}})}
+                {field('Country','country')}
+              </div>
+              {field('Headline','tagline',{hint:'One line producers see first, e.g. Cinema-ready equipment. People who know production.',input:{maxLength:140}})}
+              {field('Services','services',{hint:'Separate with · or commas, e.g. Cinema cameras · Lenses · Grip'})}
+              <CsLikeField label="About">
+                <textarea rows={3} style={{...marketInput,resize:'vertical',minHeight:76}} value={form.about} onChange={set('about')} maxLength={1200}/>
+              </CsLikeField>
+              {field('Location & coverage','coverage',{hint:'Where you work, e.g. Serving Lagos and neighbouring states; nationwide delivery on request.',input:{maxLength:400}})}
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:14}}>
+                {field('Phone / WhatsApp','phone',{hint:'Phone or email is required.',input:{type:'tel',placeholder:'+234…'}})}
+                {field('Email','email',{input:{type:'email'}})}
+                {field('Website','website',{input:{placeholder:'example.com'}})}
+                {field('Cover image URL','image_url',{hint:'Optional. A photo from your website or portfolio.'})}
+              </div>
+              <CsLikeField label="Portfolio photos" hint="Optional. Paste image links (https://…), one per line, up to 12.">
+                <textarea rows={3} style={{...marketInput,resize:'vertical',minHeight:76}} value={form.portfolio} onChange={set('portfolio')} placeholder="https://…"/>
+              </CsLikeField>
+              {!emailOk&&<div style={{fontSize:12.5,color:'#E06B52'}}>Check the email address.</div>}
+              {err&&<div role="alert" style={{fontSize:12.5,color:'#E06B52',lineHeight:1.5}}>{err}</div>}
+            </div>
+            <div style={{borderTop:'1px solid #232328',padding:'14px 24px',display:'flex',justifyContent:'flex-end',gap:10}}>
+              <button type="button" disabled={busy} onClick={onClose} style={{background:'#0F0F12',border:'1px solid #2A2A30',color:'#F5F4F0',borderRadius:10,padding:'9px 16px',fontSize:13,fontWeight:600,fontFamily:'inherit',cursor:'pointer'}}>Cancel</button>
+              <button type="submit" disabled={!valid||busy} style={{border:'none',borderRadius:10,padding:'9px 18px',fontSize:13,fontWeight:700,fontFamily:'inherit',background:valid?'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)':'#3A3A40',color:valid?'#0A0A0A':'#71717A',cursor:valid&&!busy?'pointer':'default'}}>{busy?'Saving…':initial?'Save changes':'Publish listing'}</button>
+            </div>
+          </motion.form>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+const marketInput={width:'100%',boxSizing:'border-box',background:'#0F0F11',border:'1px solid #2A2A2F',borderRadius:9,padding:'10px 12px',color:'#F5F4F0',fontSize:13.5,fontFamily:'Inter,sans-serif',outline:'none'};
+function CsLikeField({label,required,hint,children}){
+  return(
+    <label style={{display:'flex',flexDirection:'column',gap:6,minWidth:0}}>
+      <span style={{fontSize:12.5,color:'#C4C4C8',fontWeight:500}}>{label}{required&&<span style={{color:'#F5A623'}}> *</span>}</span>
+      {children}
+      {hint&&<span style={{fontSize:11.5,color:'#71717A',lineHeight:1.4}}>{hint}</span>}
+    </label>
+  );
+}
+
+/* ── Vendor profile page (Marketplace → View profile) ── */
+const marketEsc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const marketShortName=full=>{const parts=String(full||'').trim().split(/\s+/).filter(Boolean);if(!parts.length)return '';return parts.length>1?`${parts[0]} ${parts[parts.length-1][0].toUpperCase()}.`:parts[0];};
+const marketMonth=ts=>{if(!ts)return '';const d=new Date(ts);return Number.isFinite(d.getTime())?d.toLocaleDateString(undefined,{month:'long',year:'numeric'}):'';};
+const marketDay=iso=>{if(!iso)return '';const d=new Date(`${iso}T00:00:00`);return Number.isFinite(d.getTime())?d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):iso;};
+const marketPortfolio=v=>(Array.isArray(v.portfolio)?v.portfolio:[]).map(x=>String(x||'').trim()).filter(x=>/^https?:\/\//i.test(x)||x.startsWith('/'));
+
+function VendorProfilePage({vendor,onBack,userId,userName,userEmail,userRole,project,onEdit,onDeleted,status}){
+  const v=vendor;
+  const mob=useIsMobile();
+  const topRef=useRef(null);
+  const formRef=useRef(null);
+  const needRef=useRef(null);
+  const contactRef=useRef(null);
+  const isOwner=Boolean(userId&&v.created_by===userId);
+  const canUseDb=status!=='missing'&&!v.local;
+
+  // Reviews
+  const[reviews,setReviews]=useState([]);
+  const[revState,setRevState]=useState('loading');
+  const[writing,setWriting]=useState(false);
+  const[myRating,setMyRating]=useState(0);
+  const[myComment,setMyComment]=useState('');
+  const[myRole,setMyRole]=useState(userRole||'Producer');
+  const[savingReview,setSavingReview]=useState(false);
+  // Enquiry
+  const[enq,setEnq]=useState({name:userName||'',email:userEmail||'',start:'',end:'',message:''});
+  const[sending,setSending]=useState(false);
+  const[sent,setSent]=useState(null); // {emailed:boolean, saved:boolean}
+  const[enqErr,setEnqErr]=useState('');
+  // Owner: enquiries received
+  const[inbox,setInbox]=useState([]);
+  const[inboxState,setInboxState]=useState('idle');
+  const[contactOpen,setContactOpen]=useState(false);
+  const[confirmDelete,setConfirmDelete]=useState(false);
+
+  useEffect(()=>{topRef.current?.scrollIntoView({block:'start'});},[v.id]);
+  useEffect(()=>{
+    if(!contactOpen)return;
+    const onDown=e=>{if(contactRef.current&&!contactRef.current.contains(e.target))setContactOpen(false);};
+    const onKey=e=>{if(e.key==='Escape')setContactOpen(false);};
+    document.addEventListener('mousedown',onDown);window.addEventListener('keydown',onKey);
+    return()=>{document.removeEventListener('mousedown',onDown);window.removeEventListener('keydown',onKey);};
+  },[contactOpen]);
+  useEffect(()=>{
+    if(!canUseDb){setReviews([]);setRevState('ready');return;}
+    let live=true;setRevState('loading');
+    sb.from('vendor_reviews').select('*').eq('vendor_id',v.id).order('created_at',{ascending:false}).limit(100).then(({data,error})=>{
+      if(!live)return;
+      const list=error?[]:(data||[]);
+      setReviews(list);setRevState(error?'error':'ready');
+      const mine=list.find(r=>r.user_id===userId);
+      if(mine){setMyRating(mine.rating);setMyComment(mine.comment||'');if(mine.reviewer_role)setMyRole(mine.reviewer_role);}
+    });
+    return()=>{live=false;};
+  },[v.id,canUseDb,userId]);
+  useEffect(()=>{
+    if(!isOwner||!canUseDb)return;
+    let live=true;setInboxState('loading');
+    sb.from('vendor_enquiries').select('*').eq('vendor_id',v.id).order('created_at',{ascending:false}).limit(100).then(({data,error})=>{
+      if(!live)return;
+      setInbox(error?[]:(data||[]));setInboxState(error?'error':'ready');
+    });
+    return()=>{live=false;};
+  },[v.id,isOwner,canUseDb]);
+
+  const mine=reviews.find(r=>r.user_id===userId);
+  const wa=marketWhatsApp(v);
+  const site=marketWebsite(v.website);
+  const tel=v.phone?`tel:${String(v.phone).replace(/[^0-9+]/g,'')}`:'';
+  const hasContact=Boolean(tel||wa||v.email||site);
+  const services=String(v.services||'').split(/\s*[·,;\n]\s*/).filter(Boolean);
+  const portfolio=marketPortfolio(v);
+  const place=marketPlace(v);
+  const avg=Number(v.rating)||0;
+
+  const refreshVendor=async()=>{
+    const{data}=await sb.from('vendors').select('*').eq('id',v.id).single();
+    if(data)setMarketVendors(list=>list.map(x=>x.id===data.id?data:x));
+  };
+  const saveReview=async()=>{
+    if(!myRating||savingReview)return;
+    setSavingReview(true);
+    const row={vendor_id:v.id,user_id:userId,rating:myRating,comment:myComment.trim().slice(0,1000),reviewer_name:marketShortName(userName)||'Producer',reviewer_role:myRole.trim().slice(0,60)};
+    const{data,error}=await sb.from('vendor_reviews').upsert(row,{onConflict:'vendor_id,user_id'}).select().single();
+    setSavingReview(false);
+    if(error){toast.error('Could not save your review',error.message);return;}
+    setReviews(list=>[data,...list.filter(r=>r.user_id!==userId)]);
+    setWriting(false);
+    toast.success(mine?'Review updated':'Thanks for your review',`Your rating for ${v.name} is saved.`);
+    refreshVendor();
+  };
+  const removeReview=async()=>{
+    if(!mine)return;
+    const{error}=await sb.from('vendor_reviews').delete().eq('id',mine.id);
+    if(error){toast.error('Could not remove your review',error.message);return;}
+    setReviews(list=>list.filter(r=>r.id!==mine.id));setMyRating(0);setMyComment('');setWriting(false);
+    refreshVendor();
+  };
+  const deleteListing=async()=>{
+    const{error}=await sb.from('vendors').delete().eq('id',v.id);
+    if(error){toast.error('Could not delete the listing',error.message);return;}
+    setMarketVendors(list=>list.filter(x=>x.id!==v.id));
+    toast.success('Listing deleted',`${v.name} is no longer in the Marketplace.`);
+    onDeleted();
+  };
+  const deleteEnquiry=async id=>{
+    const prev=inbox;setInbox(list=>list.filter(e=>e.id!==id));
+    const{error}=await sb.from('vendor_enquiries').delete().eq('id',id);
+    if(error){setInbox(prev);toast.error('Could not delete the enquiry',error.message);}
+  };
+
+  const enqTrim={name:enq.name.trim(),email:enq.email.trim(),message:enq.message.trim()};
+  const enqEmailOk=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(enqTrim.email);
+  const datesOk=!enq.start||!enq.end||enq.end>=enq.start;
+  const enqValid=enqTrim.name&&enqEmailOk&&enqTrim.message&&datesOk;
+  const datesText=enq.start?(enq.end&&enq.end!==enq.start?`${marketDay(enq.start)} – ${marketDay(enq.end)}`:marketDay(enq.start)):'Not set yet';
+  const enquiryText=()=>`New enquiry from the NKÒ Marketplace\n\nFrom: ${enqTrim.name} <${enqTrim.email}>${project?.name?`\nProduction: ${project.name}`:''}\nShoot dates: ${datesText}\n\nWhat they need:\n${enqTrim.message}\n\nReply to this email to answer ${enqTrim.name} directly.`;
+  const waEnquiryHref=wa?`${wa}?text=${encodeURIComponent(`Hello ${v.name}, I found you on the NKÒ Marketplace.${project?.name?` Production: ${project.name}.`:''} Shoot dates: ${datesText}. ${enqTrim.message||''}`.trim())}`:'';
+  const sendEnquiry=async e=>{
+    e?.preventDefault();
+    if(!enqValid||sending)return;
+    setSending(true);setEnqErr('');
+    let saved=false,emailed=false;
+    if(canUseDb){
+      const{error}=await sb.from('vendor_enquiries').insert({vendor_id:v.id,user_id:userId,name:enqTrim.name,email:enqTrim.email,start_date:enq.start||null,end_date:enq.end||enq.start||null,message:enqTrim.message,project_name:project?.name||''});
+      saved=!error;
+    }
+    if(v.email){
+      try{
+        const text=enquiryText();
+        const html=`<p><strong>New enquiry from the NKÒ Marketplace</strong></p><p>From: ${marketEsc(enqTrim.name)} &lt;${marketEsc(enqTrim.email)}&gt;${project?.name?`<br>Production: ${marketEsc(project.name)}`:''}<br>Shoot dates: ${marketEsc(datesText)}</p><p><strong>What they need</strong><br>${marketEsc(enqTrim.message).replace(/\n/g,'<br>')}</p><p>Reply to this email to answer ${marketEsc(enqTrim.name)} directly.</p>`;
+        const r=await fetch('/api/send-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:v.email,replyTo:enqTrim.email,subject:`New enquiry from ${enqTrim.name}${project?.name?` — ${project.name}`:''}`,html,text})});
+        emailed=r.ok;
+      }catch{emailed=false;}
+    }
+    setSending(false);
+    if(!saved&&!emailed){
+      setEnqErr(wa||tel?'We couldn\'t deliver this through NKÒ. Reach the vendor directly with the buttons below.':'We couldn\'t send this enquiry. Please try again in a moment.');
+      return;
+    }
+    // Saved but nobody manages this listing and there is no email: say so and offer a direct route.
+    setSent({saved,emailed,reachable:emailed||Boolean(v.created_by)});
+  };
+  const focusEnquiry=()=>{
+    formRef.current?.scrollIntoView({behavior:'smooth',block:'center'});
+    setTimeout(()=>needRef.current?.focus({preventScroll:true}),350);
+  };
+
+  const card={background:'#141416',border:'1px solid #26262B',borderRadius:12,padding:mob?'18px 16px':'22px 20px'};
+  const h3={margin:0,fontSize:18,fontWeight:600,letterSpacing:'-0.01em',color:'#F5F4F0'};
+  const label={display:'block',fontSize:12.5,color:'#E4E4E7',marginBottom:8,marginTop:14};
+  const input={width:'100%',boxSizing:'border-box',height:44,background:'#0B0B0C',border:'1px solid #2A2A2F',borderRadius:8,padding:'0 12px',color:'#F5F4F0',fontSize:13,fontFamily:'Inter,sans-serif',outline:'none',colorScheme:'dark'};
+  const ghostBtn={display:'inline-flex',alignItems:'center',justifyContent:'center',gap:7,padding:'8px 12px',borderRadius:9,border:'1px solid #2A2A30',background:'#0F0F12',color:'#F5F4F0',fontSize:12.5,fontWeight:600,fontFamily:'Inter,sans-serif',textDecoration:'none',cursor:'pointer'};
+  const amberBtn={border:'none',borderRadius:12,background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',fontWeight:600,fontFamily:'Inter,sans-serif',cursor:'pointer',boxShadow:'0 8px 28px rgba(255,179,71,0.3), inset 0 1px 0 rgba(255,255,255,0.28)'};
+  const menuLink={display:'flex',alignItems:'center',gap:9,padding:'9px 12px',borderRadius:8,color:'#E4E4E7',fontSize:13,textDecoration:'none',fontFamily:'Inter,sans-serif'};
+
+  return(
+    <div ref={topRef} style={{fontFamily:'Inter,sans-serif',scrollMarginTop:80}}>
+      <button type="button" onClick={onBack} style={{background:'none',border:'none',padding:0,color:'#C4C4C8',fontSize:13.5,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:6,fontFamily:'inherit'}}>
+        <ArrowLeft size={14}/>Back to Marketplace
+      </button>
+
+      <div style={{marginTop:18,height:mob?170:230,borderRadius:6,overflow:'hidden',background:'#0B0B0C'}}>
+        <img src={marketImage(v)} alt="" onError={e=>{e.currentTarget.style.visibility='hidden';}} style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/>
       </div>
-      {/* Search + category */}
-      <Inp placeholder="Search templates…" value={search} onChange={e=>setSearch(e.target.value)} style={{marginBottom:12}}/>
-      <div style={{overflowX:'auto',marginBottom:20}}><div style={{display:'flex',gap:6,minWidth:'max-content',paddingBottom:4}}>{MKTCAT.map(c=><button key={c} onClick={()=>setCat(c)} style={{padding:'6px 14px',borderRadius:20,border:`1px solid ${cat===c?T.gold:T.line}`,background:cat===c?T.goldGlow:'transparent',color:cat===c?T.gold:T.dim,fontSize:12,fontFamily:'Inter,sans-serif',fontWeight:700,cursor:'pointer',whiteSpace:'nowrap'}}>{c}</button>)}</div></div>
-      {/* Template grid */}
-      {filtered.length===0?<div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:32,textAlign:'center'}}><div style={{color:T.dim,fontFamily:'Inter,sans-serif'}}>No templates match.</div></div>:
-      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(250px,1fr))',gap:14}}>
-        {filtered.map(tpl=>{const total=tpl.items.reduce((s,i)=>s+lTot(i),0);const isApp=applied===tpl.id;const c=CREATORS.find(c=>c.name===tpl.author);const init=tpl.author.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
-        return<div key={tpl.id} style={{background:T.panel,border:`1px solid ${isApp?T.sage:T.line}`,borderRadius:12,padding:18,display:'flex',flexDirection:'column',gap:12}}>
-          <div style={{display:'flex',alignItems:'center',gap:8}}>
-            <div style={{width:28,height:28,borderRadius:'50%',background:T.hi,border:`1px solid ${T.line}`,display:'flex',alignItems:'center',justifyContent:'center',fontSize:10,fontWeight:700,color:T.goldDim,fontFamily:'Inter,sans-serif',flexShrink:0}}>{init}</div>
-            <div><div style={{fontSize:11,color:T.cream,fontFamily:'Inter,sans-serif',fontWeight:600}}>{tpl.author}</div>{c?.verified&&<div style={{fontSize:9,color:T.sage,fontFamily:'Inter,sans-serif',fontWeight:700}}>✓ Verified</div>}</div>
+
+      {/* Header */}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:20,flexWrap:'wrap',marginTop:16}}>
+        <div style={{minWidth:0,flex:'1 1 320px'}}>
+          <div style={{fontSize:13,color:'#F5A623'}}>{v.category}{v.verified&&<> · ✓ Verified business</>}{isOwner&&<span style={{marginLeft:10,fontSize:11.5,color:'#6BB0F5',border:'1px solid rgba(74,144,217,0.4)',borderRadius:6,padding:'1px 7px'}}>Your listing</span>}</div>
+          <h2 style={{margin:'14px 0 0',fontSize:mob?26:34,fontWeight:600,letterSpacing:'-0.02em',color:'#F5F4F0',lineHeight:1.15,overflowWrap:'anywhere'}}>{v.name}</h2>
+          <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',fontSize:14,color:'#A1A1AA',marginTop:14}}>
+            <MapPin size={12} style={{color:'#71717A'}}/><span>{place||'Location not set'}</span>
+            <span>·</span>
+            <span>{v.review_count>0?`★ ${avg.toFixed(1)} (${v.review_count} review${v.review_count===1?'':'s'})`:'New listing'}</span>
           </div>
-          <div><div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,marginBottom:3}}>{tpl.label}</div><div style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>{tpl.sub}</div></div>
-          <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
-            <Pill>{tpl.type.split('/')[0].trim()}</Pill>
-            <span style={{fontSize:10,background:'rgba(82,176,122,.15)',color:T.sage,padding:'2px 8px',borderRadius:10,fontFamily:'Inter,sans-serif',fontWeight:700,border:`1px solid ${T.sage}`}}>📊 Budget</span>
-            {tpl.scenes?.length>0&&<span style={{fontSize:10,background:'rgba(74,144,217,.15)',color:T.sapphire,padding:'2px 8px',borderRadius:10,fontFamily:'Inter,sans-serif',fontWeight:700,border:`1px solid ${T.sapphire}`}}>📋 {tpl.scenes.length} scenes</span>}
+        </div>
+        <div style={{display:'flex',flexDirection:'column',gap:10,width:mob?'100%':230}}>
+          {isOwner?(
+            <button type="button" onClick={()=>onEdit(v)} style={{...amberBtn,height:44,fontSize:15,display:'inline-flex',alignItems:'center',justifyContent:'center',gap:8}}><Pencil size={15}/>Edit listing</button>
+          ):(
+            <button type="button" onClick={focusEnquiry} style={{...amberBtn,height:44,fontSize:15,textAlign:'left',padding:'0 24px'}}>Send enquiry</button>
+          )}
+          <div ref={contactRef} style={{position:'relative'}}>
+            <button type="button" aria-haspopup="menu" aria-expanded={contactOpen} disabled={!hasContact} onClick={()=>setContactOpen(o=>!o)}
+              title={hasContact?undefined:'This vendor has not added contact details yet'}
+              style={{width:'100%',height:42,borderRadius:10,border:'1px solid #2A2A30',background:'#0B0B0C',color:hasContact?'#F5F4F0':'#52525B',fontSize:14,fontWeight:500,fontFamily:'inherit',cursor:hasContact?'pointer':'not-allowed'}}>Contact vendor</button>
+            {contactOpen&&(
+              <div role="menu" style={{position:'absolute',top:'calc(100% + 6px)',left:0,right:0,zIndex:40,background:'#18181B',border:'1px solid #2A2A30',borderRadius:10,padding:5,boxShadow:'0 18px 40px rgba(0,0,0,0.6)'}}>
+                {tel&&<a role="menuitem" href={tel} style={menuLink} onClick={()=>setContactOpen(false)}>Call {v.phone}</a>}
+                {wa&&<a role="menuitem" href={wa} target="_blank" rel="noopener noreferrer" style={menuLink} onClick={()=>setContactOpen(false)}><MessageSquare size={14}/>WhatsApp</a>}
+                {v.email&&<a role="menuitem" href={`mailto:${encodeURIComponent(v.email)}`} style={menuLink} onClick={()=>setContactOpen(false)}><Mail size={14}/><span style={{overflow:'hidden',textOverflow:'ellipsis'}}>{v.email}</span></a>}
+                {site&&<a role="menuitem" href={site} target="_blank" rel="noopener noreferrer" style={menuLink} onClick={()=>setContactOpen(false)}><Link2 size={14}/>Website</a>}
+              </div>
+            )}
           </div>
-          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
-            <div><div style={{fontFamily:'IBM Plex Mono,monospace',fontSize:15,color:T.gold}}>₦{fmt(total)}</div><div style={{fontSize:10,color:T.faint,fontFamily:'Inter,sans-serif'}}>{tpl.items.length} lines · {tpl.downloads} uses</div></div>
-            <Btn size="sm" variant={isApp?'sage':'outline'} onClick={()=>{onApplyTemplate(tpl);setApplied(tpl.id);setTimeout(()=>setApplied(null),3000);}}>{isApp?tr('applied'):tr('useTemplate')}</Btn>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div style={{display:'grid',gridTemplateColumns:mob?'1fr':'minmax(0,1fr) 320px',gap:20,marginTop:36,alignItems:'start'}}>
+        <div style={{display:'flex',flexDirection:'column',gap:20,minWidth:0}}>
+          <section style={card}>
+            <h3 style={h3}>About this vendor</h3>
+            {v.tagline&&<div style={{fontSize:14.5,fontWeight:500,color:'#F5F4F0',marginTop:18}}>{v.tagline}</div>}
+            <div style={{fontSize:13.5,color:'#C4C4C8',lineHeight:1.6,marginTop:v.tagline?14:18,whiteSpace:'pre-wrap'}}>{v.about||(isOwner?'Add a description with Edit listing so producers know what you offer.':'This vendor hasn\'t added a description yet.')}</div>
+          </section>
+
+          <section style={card}>
+            <h3 style={h3}>Services offered</h3>
+            {services.length?(
+              <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:20}}>
+                {services.map(s=><span key={s} style={{fontSize:12.5,color:'#E4E4E7',background:'#1F1F23',borderRadius:6,padding:'8px 9px'}}>{s}</span>)}
+              </div>
+            ):<div style={{fontSize:13,color:'#8E8E93',marginTop:14}}>No services listed yet.</div>}
+          </section>
+
+          <section style={card}>
+            <h3 style={h3}>Portfolio</h3>
+            <div style={{fontSize:13.5,color:'#A1A1AA',marginTop:16}}>{portfolio.length?'A closer look at our equipment and work on set.':isOwner?'Add photo links with Edit listing to show your work.':'No portfolio photos yet.'}</div>
+            {portfolio.length>0&&(
+              <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(100%,180px),1fr))',gap:12,marginTop:16}}>
+                {portfolio.map((src,i)=>(
+                  <a key={`${src}-${i}`} href={src} target="_blank" rel="noopener noreferrer" aria-label={`Open portfolio photo ${i+1}`} style={{display:'block',aspectRatio:'5 / 3',borderRadius:6,overflow:'hidden',background:'#0B0B0C'}}>
+                    <img src={src} alt="" loading="lazy" onError={e=>{e.currentTarget.style.visibility='hidden';}} style={{width:'100%',height:'100%',objectFit:'cover',display:'block'}}/>
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section style={card}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12}}>
+              <h3 style={h3}>Ratings &amp; reviews</h3>
+              {v.review_count>0&&<span style={{fontSize:15,fontWeight:600,color:'#F5A623',whiteSpace:'nowrap'}}>★ {avg.toFixed(1)} / 5</span>}
+            </div>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginTop:16}}>
+              <span style={{fontSize:12.5,color:'#A1A1AA'}}>{v.review_count>0?`${v.review_count} review${v.review_count===1?'':'s'} from production teams`:'No reviews yet.'}</span>
+              {canUseDb&&!isOwner&&!writing&&(
+                <button type="button" onClick={()=>setWriting(true)} style={{background:'none',border:'none',padding:0,color:'#F5A623',fontSize:12.5,fontWeight:500,cursor:'pointer',fontFamily:'inherit'}}>{mine?'Edit your review':'Write a review'}</button>
+              )}
+            </div>
+            {writing&&(
+              <div style={{background:'#0F0F11',border:'1px solid #232328',borderRadius:10,padding:14,marginTop:14}}>
+                <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
+                  <span style={{fontSize:13,color:'#C4C4C8'}}>Your rating</span>
+                  <MarketStars value={myRating} onPick={setMyRating} label="Your rating"/>
+                </div>
+                <div style={{display:'grid',gridTemplateColumns:mob?'1fr':'1fr 1fr',gap:10,marginTop:10}}>
+                  <input aria-label="Your name on the review" style={{...input,height:38}} value={marketShortName(userName)||'Producer'} readOnly title="Shown as your first name and last initial"/>
+                  <input aria-label="Your role" placeholder="Your role, e.g. Producer" style={{...input,height:38}} value={myRole} onChange={e=>setMyRole(e.target.value)} maxLength={60}/>
+                </div>
+                <textarea rows={3} placeholder="What was it like working with them?" value={myComment} onChange={e=>setMyComment(e.target.value)} maxLength={1000}
+                  style={{...input,height:'auto',padding:'10px 12px',marginTop:10,resize:'vertical'}}/>
+                <div style={{display:'flex',justifyContent:'flex-end',gap:8,marginTop:10}}>
+                  {mine&&<button type="button" onClick={removeReview} style={{...ghostBtn,color:'#E06B52'}}>Remove</button>}
+                  <button type="button" onClick={()=>setWriting(false)} style={ghostBtn}>Cancel</button>
+                  <button type="button" disabled={!myRating||savingReview} onClick={saveReview} style={{...ghostBtn,border:'none',background:myRating?'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)':'#3A3A40',color:myRating?'#0A0A0A':'#71717A',cursor:myRating&&!savingReview?'pointer':'default'}}>{savingReview?'Saving…':mine?'Update review':'Post review'}</button>
+                </div>
+              </div>
+            )}
+            {canUseDb&&revState==='loading'&&<div style={{fontSize:12.5,color:'#8E8E93',marginTop:14}}>Loading reviews…</div>}
+            {reviews.length>0&&(
+              <div style={{display:'flex',flexDirection:'column',gap:14,marginTop:22}}>
+                {reviews.map(r=>(
+                  <div key={r.id} style={{background:'#1A1A1D',borderRadius:8,padding:'16px 12px 14px'}}>
+                    <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',fontSize:13,color:'#F5F4F0'}}>
+                      <span>{[r.user_id===userId?'You':(r.reviewer_name||'Producer'),r.reviewer_role].filter(Boolean).join(' · ')}</span>
+                      <span aria-label={`${r.rating} out of 5`} style={{letterSpacing:1}}>{'★'.repeat(r.rating)}<span style={{color:'#3F3F46'}}>{'★'.repeat(5-r.rating)}</span></span>
+                    </div>
+                    {r.comment&&<div style={{fontSize:13.5,color:'#D4D4D8',lineHeight:1.55,marginTop:10,whiteSpace:'pre-wrap'}}>{r.comment}</div>}
+                    <div style={{fontSize:11.5,color:'#8E8E93',marginTop:10}}>{marketMonth(r.created_at)}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!canUseDb&&<div style={{fontSize:12.5,color:'#8E8E93',marginTop:12}}>Reviews open once the Marketplace tables are set up in Supabase.</div>}
+          </section>
+        </div>
+
+        {/* Side column */}
+        <div style={{display:'flex',flexDirection:'column',gap:20,minWidth:0}}>
+          <section style={card}>
+            <h3 style={h3}>Location &amp; coverage</h3>
+            <div style={{fontSize:14,fontWeight:500,color:'#F5F4F0',marginTop:18}}>{place||'Location not set'}</div>
+            <div style={{fontSize:13,color:'#A1A1AA',lineHeight:1.6,marginTop:14,whiteSpace:'pre-wrap'}}>{v.coverage||(place?`Ask ${v.name} about work outside ${v.city||v.country}.`:'Ask the vendor where they can work.')}</div>
+          </section>
+
+          <section style={card}>
+            <h3 style={h3}>Business information</h3>
+            <div style={{fontSize:13.5,color:v.verified?'#A9C9A4':'#8E8E93',marginTop:18}}>{v.verified?'✓ Verified business':'Not yet verified by NKÒ'}</div>
+            <div style={{fontSize:13.5,color:'#F5F4F0',marginTop:14}}>{v.category}</div>
+            <div style={{fontSize:12,color:'#A1A1AA',marginTop:14}}>{v.created_by?'Independent vendor on NKÒ':'Listed by NKÒ'}{v.created_at?` · since ${marketMonth(v.created_at)}`:''}</div>
+            {isOwner&&canUseDb&&(
+              <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:16,paddingTop:14,borderTop:'1px solid #232328'}}>
+                <button type="button" onClick={()=>onEdit(v)} style={ghostBtn}><Pencil size={13}/>Edit listing</button>
+                {confirmDelete
+                  ?<><button type="button" onClick={deleteListing} style={{...ghostBtn,border:'none',background:'#E06B52',color:'#FFFFFF'}}>Delete for good</button><button type="button" onClick={()=>setConfirmDelete(false)} style={ghostBtn}>Cancel</button></>
+                  :<button type="button" onClick={()=>setConfirmDelete(true)} style={{...ghostBtn,color:'#E06B52',borderColor:'rgba(224,107,82,0.4)'}}><Trash2 size={13}/>Delete</button>}
+              </div>
+            )}
+          </section>
+
+          {isOwner?(
+            <section style={card}>
+              <h3 style={h3}>Enquiries</h3>
+              <div style={{fontSize:13,color:'#A1A1AA',lineHeight:1.55,marginTop:14}}>Requests producers send you from this page.{v.email?' Each one is also emailed to you.':' Add an email with Edit listing to get them by email too.'}</div>
+              {inboxState==='loading'&&<div style={{fontSize:12.5,color:'#8E8E93',marginTop:14}}>Loading…</div>}
+              {inboxState==='ready'&&inbox.length===0&&<div style={{fontSize:12.5,color:'#8E8E93',marginTop:14}}>No enquiries yet.</div>}
+              <div style={{display:'flex',flexDirection:'column',gap:10,marginTop:14}}>
+                {inbox.map(e=>(
+                  <div key={e.id} style={{background:'#0F0F11',border:'1px solid #232328',borderRadius:10,padding:12}}>
+                    <div style={{display:'flex',justifyContent:'space-between',gap:8}}>
+                      <span style={{fontSize:13,fontWeight:600,color:'#F5F4F0'}}>{e.name}</span>
+                      <button type="button" aria-label={`Delete enquiry from ${e.name}`} onClick={()=>deleteEnquiry(e.id)} style={{background:'none',border:'none',color:'#71717A',cursor:'pointer',padding:0}}><Trash2 size={13}/></button>
+                    </div>
+                    <a href={`mailto:${encodeURIComponent(e.email)}`} style={{fontSize:12,color:'#F5A623',textDecoration:'none'}}>{e.email}</a>
+                    {e.project_name&&<div style={{fontSize:12,color:'#A1A1AA',marginTop:4}}>Production: {e.project_name}</div>}
+                    {e.start_date&&<div style={{fontSize:12,color:'#A1A1AA',marginTop:2}}>Dates: {marketDay(e.start_date)}{e.end_date&&e.end_date!==e.start_date?` – ${marketDay(e.end_date)}`:''}</div>}
+                    <div style={{fontSize:12.5,color:'#D4D4D8',lineHeight:1.5,marginTop:6,whiteSpace:'pre-wrap'}}>{e.message}</div>
+                    <div style={{fontSize:11,color:'#71717A',marginTop:6}}>{marketMonth(e.created_at)}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ):(
+            <section ref={formRef} style={card}>
+              <h3 style={h3}>Plan your next shoot</h3>
+              {sent?(
+                <div role="status" style={{marginTop:16}}>
+                  <div style={{fontSize:14,fontWeight:600,color:'#A9C9A4'}}>{sent.reachable?'✓ Enquiry sent':'✓ Enquiry saved'}</div>
+                  <div style={{fontSize:13,color:'#C4C4C8',lineHeight:1.55,marginTop:8}}>
+                    {sent.emailed
+                      ?`${v.name} got your enquiry by email and can reply straight to ${enqTrim.email}.`
+                      :sent.reachable
+                        ?`${v.name} will see your enquiry in NKÒ and reply to ${enqTrim.email}.`
+                        :`${v.name} hasn't set up their NKÒ account yet, so reach them directly to be sure they see it.`}
+                  </div>
+                  {!sent.emailed&&(waEnquiryHref||tel)&&(
+                    <div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:12}}>
+                      {waEnquiryHref&&<a href={waEnquiryHref} target="_blank" rel="noopener noreferrer" style={ghostBtn}><MessageSquare size={13}/>Send on WhatsApp</a>}
+                      {tel&&<a href={tel} style={ghostBtn}>Call {v.phone}</a>}
+                    </div>
+                  )}
+                  <button type="button" onClick={()=>{setSent(null);setEnq(p=>({...p,start:'',end:'',message:''}));}} style={{background:'none',border:'none',padding:0,marginTop:14,color:'#F5A623',fontSize:12.5,cursor:'pointer',fontFamily:'inherit'}}>Send another enquiry</button>
+                </div>
+              ):(
+                <form onSubmit={sendEnquiry} noValidate>
+                  <div style={{fontSize:13,color:'#A1A1AA',lineHeight:1.55,marginTop:16}}>Share your dates and requirements to request availability and a quote.</div>
+                  <label style={label} htmlFor="enq-name">Your name</label>
+                  <input id="enq-name" style={input} placeholder="Enter your full name" value={enq.name} onChange={e=>setEnq(p=>({...p,name:e.target.value}))} maxLength={120} autoComplete="name"/>
+                  <label style={label} htmlFor="enq-email">Email address</label>
+                  <input id="enq-email" type="email" style={{...input,borderColor:enqTrim.email&&!enqEmailOk?'rgba(224,107,82,0.6)':'#2A2A2F'}} placeholder="you@production.com" value={enq.email} onChange={e=>setEnq(p=>({...p,email:e.target.value}))} maxLength={200} autoComplete="email"/>
+                  <span style={label}>Shoot dates</span>
+                  <div style={{...input,display:'flex',alignItems:'center',gap:6,padding:'0 8px'}}>
+                    <input type="date" aria-label="First shoot day" value={enq.start} onChange={e=>setEnq(p=>({...p,start:e.target.value,end:p.end&&p.end<e.target.value?e.target.value:p.end}))}
+                      style={{flex:1,minWidth:0,background:'transparent',border:'none',color:enq.start?'#F5F4F0':'#8E8E93',fontSize:12.5,fontFamily:'inherit',outline:'none',colorScheme:'dark'}}/>
+                    <span style={{color:'#71717A'}}>–</span>
+                    <input type="date" aria-label="Last shoot day" min={enq.start||undefined} value={enq.end} onChange={e=>setEnq(p=>({...p,end:e.target.value}))}
+                      style={{flex:1,minWidth:0,background:'transparent',border:'none',color:enq.end?'#F5F4F0':'#8E8E93',fontSize:12.5,fontFamily:'inherit',outline:'none',colorScheme:'dark'}}/>
+                  </div>
+                  <label style={label} htmlFor="enq-need">What do you need?</label>
+                  <textarea id="enq-need" ref={needRef} rows={4} style={{...input,height:88,padding:'10px 12px',resize:'vertical'}} placeholder="Equipment, crew size and location…" value={enq.message} onChange={e=>setEnq(p=>({...p,message:e.target.value}))} maxLength={4000}/>
+                  {enqErr&&(
+                    <div role="alert" style={{fontSize:12.5,color:'#E06B52',lineHeight:1.5,marginTop:10}}>
+                      {enqErr}
+                      {(waEnquiryHref||tel)&&<div style={{display:'flex',gap:8,flexWrap:'wrap',marginTop:8}}>
+                        {waEnquiryHref&&<a href={waEnquiryHref} target="_blank" rel="noopener noreferrer" style={ghostBtn}><MessageSquare size={13}/>WhatsApp</a>}
+                        {tel&&<a href={tel} style={ghostBtn}>Call</a>}
+                      </div>}
+                    </div>
+                  )}
+                  <button type="submit" disabled={!enqValid||sending} style={{...amberBtn,width:'100%',height:44,marginTop:16,fontSize:15,textAlign:'left',padding:'0 24px',opacity:enqValid?1:0.55,cursor:enqValid&&!sending?'pointer':'default'}}>{sending?'Sending…':'Request a quote'}</button>
+                  <div style={{fontSize:11.5,color:'#8E8E93',lineHeight:1.5,marginTop:12}}>Enquiries go directly to this vendor. NKÒ does not confirm availability.</div>
+                </form>
+              )}
+            </section>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MarketplaceView({project,userId,userName,userEmail,userRole}){
+  const mob=useIsMobile();
+  const{vendors,status,error}=useMarketVendors(true);
+  const[draft,setDraft]=useState('');
+  const[query,setQuery]=useState('');
+  const[category,setCategory]=useState('all');
+  const[verifiedOnly,setVerifiedOnly]=useState(false);
+  const[country,setCountry]=useState(null); // null = not chosen yet → Nigeria when present
+  const[openId,setOpenId]=useState(null);
+  const[formOpen,setFormOpen]=useState(false);
+  const[editing,setEditing]=useState(null);
+
+  const countries=[...new Set(vendors.map(v=>v.country).filter(Boolean))].sort();
+  const activeCountry=country??(countries.includes('Nigeria')?'Nigeria':'all');
+  const categories=[...MARKET_CATEGORIES,...[...new Set(vendors.map(v=>v.category).filter(Boolean))].filter(c=>!MARKET_CATEGORIES.includes(c)).sort()];
+  const q=query.trim().toLowerCase();
+  const filtered=vendors.filter(v=>
+    (category==='all'||v.category===category)&&
+    (!verifiedOnly||v.verified)&&
+    (activeCountry==='all'||v.country===activeCountry)&&
+    (!q||[v.name,v.category,v.services,v.city,v.country,v.about].some(x=>String(x||'').toLowerCase().includes(q)))
+  ).sort(marketRank);
+  const narrowed=Boolean(q)||category!=='all';
+
+  // Featured: vendors flagged by NKÒ, then the strongest listings. Recommended: the rest, nearest to this production first.
+  const featured=filtered.filter(v=>v.featured);
+  const featuredList=(featured.length?featured:filtered).slice(0,3);
+  const featuredIds=new Set(featuredList.map(v=>v.id));
+  const near=String(project?.location||'').toLowerCase();
+  const nearScore=v=>near&&[v.city,v.country].some(p=>p&&near.includes(String(p).toLowerCase().split(',')[0].trim()))?1:0;
+  const recommended=filtered.filter(v=>!featuredIds.has(v.id)).sort((a,b)=>nearScore(b)-nearScore(a)||marketRank(a,b));
+
+  const openVendor=vendors.find(v=>v.id===openId)||null;
+  const runSearch=()=>setQuery(draft);
+  const listingModal=(
+    <MarketListingModal open={formOpen} initial={editing} userId={userId}
+      onClose={()=>setFormOpen(false)}
+      onSaved={(row,wasEdit)=>{
+        setMarketVendors(list=>wasEdit?list.map(x=>x.id===row.id?row:x):[row,...list]);
+        setFormOpen(false);setEditing(null);setOpenId(row.id);
+        toast.success(wasEdit?'Listing updated':'Your business is listed',wasEdit?'Your changes are live.':`${row.name} now shows in the Marketplace.`);
+      }}/>
+  );
+  if(openVendor){
+    return(
+      <>
+        <VendorProfilePage key={openVendor.id} vendor={openVendor} status={status} userId={userId} userName={userName} userEmail={userEmail} userRole={userRole} project={project}
+          onBack={()=>setOpenId(null)} onDeleted={()=>setOpenId(null)} onEdit={v=>{setEditing(v);setFormOpen(true);}}/>
+        {listingModal}
+      </>
+    );
+  }
+
+  const chip=active=>({height:40,padding:'0 14px',borderRadius:8,border:`1px solid ${active?'rgba(245,166,35,0.7)':'#2A2A2F'}`,background:active?'rgba(245,166,35,0.12)':'#141416',color:active?'#F5C451':'#D4D4D8',fontSize:14,fontFamily:'Inter,sans-serif',cursor:'pointer',whiteSpace:'nowrap',flexShrink:0,transition:'all .15s ease'});
+  const grid={display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(min(100%,300px),1fr))',gap:18};
+  const section=(title,sub,list)=>(
+    <div style={{marginTop:34}}>
+      <div style={{fontSize:21,fontWeight:600,letterSpacing:'-0.01em',color:'#F5F4F0'}}>{title}</div>
+      <div style={{fontSize:13.5,color:'#A1A1AA',marginTop:6,marginBottom:22}}>{sub}</div>
+      <div style={grid}>{list.map(v=><MarketVendorCard key={v.id} vendor={v} onOpen={x=>setOpenId(x.id)}/>)}</div>
+    </div>
+  );
+
+  return(
+    <div style={{fontFamily:'Inter,sans-serif'}}>
+      <div style={{display:'flex',alignItems:'center',gap:8,fontSize:13,color:'#A1A1AA',marginBottom:12}}>
+        <span>Workspace</span><ChevronRight size={13}/><span style={{color:'#F5F4F0'}}>Marketplace</span>
+      </div>
+      <h2 style={{margin:0,fontSize:mob?28:34,fontWeight:600,letterSpacing:'-0.02em',color:'#F5F4F0'}}>Marketplace</h2>
+      <div style={{fontSize:15,color:'#A1A1AA',marginTop:12}}>Find the right partners for your next production.</div>
+
+      {/* Search */}
+      <form onSubmit={e=>{e.preventDefault();runSearch();}} style={{display:'flex',gap:12,marginTop:24}}>
+        <div style={{position:'relative',flex:1,minWidth:0}}>
+          <Search size={16} style={{position:'absolute',left:14,top:15,color:'#8E8E93',pointerEvents:'none'}}/>
+          <input type="search" aria-label="Search vendors" placeholder={mob?'Search vendors':'Search vendors by name, service or location'} value={draft}
+            onChange={e=>{setDraft(e.target.value);if(!e.target.value)setQuery('');}}
+            style={{width:'100%',height:46,boxSizing:'border-box',background:'#141416',border:'1px solid #26262B',borderRadius:10,padding:'0 14px 0 40px',color:'#F5F4F0',fontSize:14,fontFamily:'inherit',outline:'none'}}/>
+        </div>
+        <button type="submit" style={{height:46,padding:mob?'0 18px':'0 28px',minWidth:mob?0:118,border:'none',borderRadius:12,background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',fontSize:15,fontWeight:600,fontFamily:'inherit',cursor:'pointer',boxShadow:'0 8px 28px rgba(255,179,71,0.3), inset 0 1px 0 rgba(255,255,255,0.28)'}}>Search</button>
+      </form>
+
+      {/* Categories */}
+      <div style={{display:'flex',gap:8,marginTop:18,flexWrap:mob?'nowrap':'wrap',overflowX:mob?'auto':'visible',paddingBottom:mob?4:0}}>
+        <button type="button" aria-pressed={category==='all'} onClick={()=>setCategory('all')} style={chip(category==='all')}>All vendors</button>
+        {categories.map(c=><button key={c} type="button" aria-pressed={category===c} onClick={()=>setCategory(category===c?'all':c)} style={chip(category===c)}>{c}</button>)}
+      </div>
+
+      {/* Scope + country + verified */}
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginTop:16}}>
+        <span style={{fontSize:13.5,color:'#C4C4C8'}}>Production vendors only</span>
+        <div style={{display:'flex',gap:10,alignItems:'center'}}>
+          <div style={{position:'relative'}}>
+            <select aria-label="Country" value={activeCountry} onChange={e=>setCountry(e.target.value)}
+              style={{appearance:'none',WebkitAppearance:'none',height:40,background:'#141416',border:'1px solid #2A2A2F',borderRadius:8,padding:'0 32px 0 14px',color:'#D4D4D8',fontSize:14,fontFamily:'inherit',cursor:'pointer',outline:'none'}}>
+              <option value="all">All countries</option>
+              {countries.map(c=><option key={c} value={c}>{c}</option>)}
+            </select>
+            <ChevronDown size={14} style={{position:'absolute',right:12,top:13,color:'#A1A1AA',pointerEvents:'none'}}/>
           </div>
-        </div>;})}
-      </div>}
-      <div style={{marginTop:28,padding:'20px 24px',background:T.panel,border:`1px solid ${T.line}`,borderRadius:12,textAlign:'center'}}><div style={{fontFamily:'Inter,sans-serif',fontSize:17,color:T.cream,marginBottom:6}}>Publish your template</div><div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:14,lineHeight:1.6}}>Share a budget that works and earn an NKÒ Verified badge.</div><Btn variant="outline" onClick={()=>window.open('mailto:hello@nko.film?subject=Template submission','_blank')}>Submit a template →</Btn></div>
-      </>}
+          <button type="button" aria-pressed={verifiedOnly} onClick={()=>setVerifiedOnly(x=>!x)} style={chip(verifiedOnly)}>Verified vendors</button>
+        </div>
+      </div>
+
+      {status==='missing'&&(
+        <div role="status" style={{marginTop:18,padding:'12px 14px',borderRadius:10,border:'1px solid rgba(245,196,81,0.35)',background:'rgba(245,196,81,0.06)',color:'#F5C451',fontSize:13,lineHeight:1.5}}>
+          The vendor directory isn't set up yet, so you're seeing NKÒ's starter list. Run <b>supabase/marketplace_vendors.sql</b> in Supabase to turn on listings and reviews.
+        </div>
+      )}
+      {status==='error'&&(
+        <div role="alert" style={{marginTop:18,padding:'12px 14px',borderRadius:10,border:'1px solid rgba(224,107,82,0.4)',color:'#E06B52',fontSize:13,display:'flex',gap:12,alignItems:'center',flexWrap:'wrap'}}>
+          <span>Could not load vendors: {error}</span>
+          <button type="button" onClick={()=>loadMarketVendors(true)} style={{background:'none',border:'1px solid rgba(224,107,82,0.5)',color:'#E06B52',borderRadius:8,padding:'4px 10px',cursor:'pointer',fontFamily:'inherit'}}>Try again</button>
+        </div>
+      )}
+
+      {(status==='loading'||status==='idle')&&vendors.length===0?(
+        <div style={{...grid,marginTop:34}}>
+          {[0,1,2].map(i=><div key={i} style={{height:330,borderRadius:12,background:'#141416',border:'1px solid #26262B',opacity:0.6}}/>)}
+        </div>
+      ):filtered.length===0?(
+        <div style={{marginTop:34,background:'#141416',border:'1px solid #26262B',borderRadius:12,padding:'40px 20px',textAlign:'center'}}>
+          <div style={{fontSize:16,fontWeight:600,color:'#F5F4F0'}}>{vendors.length?'No vendors match':'No vendors listed yet'}</div>
+          <div style={{fontSize:13.5,color:'#A1A1AA',marginTop:8,lineHeight:1.5}}>
+            {vendors.length?'Try another category, country or search word.':'Be the first to list your business for producers on NKÒ.'}
+          </div>
+          <div style={{display:'flex',gap:10,justifyContent:'center',marginTop:18,flexWrap:'wrap'}}>
+            {vendors.length>0&&<button type="button" onClick={()=>{setDraft('');setQuery('');setCategory('all');setVerifiedOnly(false);setCountry('all');}} style={{...chip(false),height:38}}>Clear filters</button>}
+            {status!=='missing'&&<button type="button" onClick={()=>{setEditing(null);setFormOpen(true);}} style={{height:38,padding:'0 16px',border:'none',borderRadius:8,background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',fontWeight:600,fontSize:13.5,fontFamily:'inherit',cursor:'pointer'}}>List your business</button>}
+          </div>
+        </div>
+      ):narrowed?(
+        section(`${filtered.length} vendor${filtered.length===1?'':'s'}`,[category!=='all'&&category,q&&`matching “${query.trim()}”`].filter(Boolean).join(' · ')||'Matching your filters',filtered)
+      ):(
+        <>
+          {section('Featured vendors','Production-ready partners, in the spotlight.',featuredList)}
+          {recommended.length>0&&section('Recommended for you',project?.location?`Discover more teams for your next shoot, starting near ${project.location}.`:'Discover more teams for your next shoot.',recommended)}
+        </>
+      )}
+
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginTop:30,fontSize:12.5,color:'#8E8E93'}}>
+        <span>Listings are added by vendors. NKÒ checks businesses marked Verified.</span>
+        {status!=='missing'&&<button type="button" onClick={()=>{setEditing(null);setFormOpen(true);}} style={{background:'none',border:'none',padding:0,color:'#F5A623',fontSize:13,fontWeight:500,fontFamily:'inherit',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:6}}>List your business<ArrowRight size={13}/></button>}
+      </div>
+
+      {listingModal}
     </div>
   );
 }
@@ -23307,7 +23926,7 @@ function Workspace(){
           {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrders} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='payments'&&<PaymentsView project={project} items={pBudget} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddPayee={addPayee} onAddPayment={addPayment} onRemovePayment={removePayment} onAttachReceipt={attachReceipt} onUpdatePayee={updatePayee} onUpdatePayment={updatePayment} onDeletePayee={deletePayee} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='po'&&<PurchaseOrdersView project={project} items={pBudget} purchaseOrders={purchaseOrders} onCreatePO={addPO} onUpdatePO={updatePO} onDeletePO={deletePO} isOwner={!project?.user_id || project?.user_id===user.id}/>}
-          {view==='market'&&<MarketplaceView onApplyTemplate={async tpl=>{if(!currentId){alert('Select a production first (top dropdown), or create one, before applying a template.');return;}await applyTemplate(tpl);setView('budgets');}}/>}
+          {view==='market'&&<MarketplaceView project={project} userId={user.id} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''} userEmail={user?.email||''} userRole={user?.user_metadata?.role||''}/>}
           {view==='ai'&&<AIView project={project} budgetItems={pBudget} advances={pAdvances}/>}
           </motion.div>
         </div>
@@ -23324,6 +23943,7 @@ function Workspace(){
         payees={payees}
         purchaseOrders={purchaseOrders}
         defaultCurrency={defaultCurrency}
+        onOpenMarketplace={()=>{setAskOpen(false);setView('market');}}
       />
       <FeedbackButton user={user} view={view} mobile={mobile}/>
     </main>
