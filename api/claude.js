@@ -16,23 +16,27 @@ export default async function handler(req, res) {
 
   try {
     const { system, messages, max_tokens = 8000 } = req.body;
-    const model = process.env.ANTHROPIC_MODEL || 'claude-3-5-sonnet-20241022';
+    // claude-3-5-sonnet-20241022 has been retired by Anthropic, and asking for it now returns 404
+    // ("model not found"), which broke invoice reading on Purchase Orders, the AI Builder and the
+    // AI script breakdown. Try the configured model first, then current models, and only move on
+    // when Anthropic says the model itself does not exist.
+    const models = [...new Set([process.env.ANTHROPIC_MODEL, 'claude-sonnet-5-5', 'claude-sonnet-4-5'].filter(Boolean))];
 
-    const response = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-api-key': process.env.ANTHROPIC_API_KEY,
-        'anthropic-version': '2023-06-01',
-        'anthropic-beta': 'pdfs-2024-09-25',
-      },
-      body: JSON.stringify({
-        model,
-        max_tokens,
-        system,
-        messages,
-      }),
-    });
+    let response;
+    for (const model of models) {
+      response = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': process.env.ANTHROPIC_API_KEY,
+          'anthropic-version': '2023-06-01',
+        },
+        body: JSON.stringify({ model, max_tokens, system, messages }),
+      });
+      if (response.status !== 404) break;
+      const notFound = await response.clone().text();
+      if (!/model/i.test(notFound)) break; // a 404 that is not about the model: report it as is
+    }
 
     if (!response.ok) {
       const err = await response.text();
