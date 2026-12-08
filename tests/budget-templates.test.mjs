@@ -13,24 +13,22 @@ const app = fs.readFileSync(path.resolve('src/legacy/LegacyApp.jsx'), 'utf8');
 const DEPTS = JSON.parse(app.match(/const DEPTS=(\[[^\]]*\]);/)[1]);
 const UNITS = ['day', 'week', 'flat', 'person', 'item'];
 const TEMPLATES = { feature: FEATURE_FILM_ITEMS, short: SHORT_FILM_ITEMS, commercial: COMMERCIAL_ITEMS };
-// Departments a source budget genuinely has no section for. Script-specific SFX lines are added on upload.
-const NOT_IN_SOURCE = {
-  feature: [],
-  short: ['R - SFX & Stunts'],                                   // Elektra has no SFX/stunts section
-  commercial: ['L - Sound Equipment', 'R - SFX & Stunts'],       // Bardar books sound crew + kit as one line
-};
+// Every template has a line in each A–CC department (a ₦0 line where the source budget had no section).
+const deptIndex = d => DEPTS.indexOf(d);
+const inDepts = (lines, ...depts) => lines.filter(l => depts.includes(l.dept)).map(l => l.description);
+const LEAD = 'D - Lead Cast', CAST = 'E - Below the Line Cast';
 
 for (const [name, items] of Object.entries(TEMPLATES)) {
-  test(`${name} template runs A (Research & Development) to Z (Sales & Distribution)`, () => {
+  test(`${name} template runs A (Development) to CC (Insurance, Bond & Contingency)`, () => {
     const depts = new Set(items.map(i => i.dept));
-    for (const d of DEPTS) assert.ok(depts.has(d) || NOT_IN_SOURCE[name].includes(d), `${name} is missing ${d}`);
+    for (const d of DEPTS) assert.ok(depts.has(d), `${name} is missing ${d}`);
     for (const i of items) {
       assert.ok(DEPTS.includes(i.dept), `${name}: unknown department ${i.dept}`);
       assert.ok(UNITS.includes(i.unit), `${name}: unknown unit ${i.unit} on ${i.description}`);
       assert.ok(Number.isFinite(i.rate) && i.rate >= 0, `${name}: bad rate on ${i.description}`);
     }
-    assert.equal(items[0].dept, 'A - Research & Development');
-    assert.equal(items.at(-1).dept, 'Z - Sales & Distribution');
+    assert.equal(items[0].dept, 'A - Development');
+    assert.equal(items.at(-1).dept, 'CC - Insurance, Bond & Contingency');
   });
 }
 
@@ -75,33 +73,34 @@ test('classifyCast splits lead, support, talking extras and background', () => {
 test('buildScriptBudget tailors the template to the script', () => {
   const { scenes } = parseScriptFile(SCRIPT, 'script.txt');
   const lines = buildScriptBudget({ baseItems: FEATURE_FILM_ITEMS, scenes, type: 'Feature Film' });
-  const F = lines.filter(l => l.dept === 'F - Talents').map(l => l.description);
+  const D = inDepts(lines, LEAD);
+  const E = inDepts(lines, CAST);
 
-  // Cast listed by tier under the talent department, placeholders gone
-  assert.ok(F.includes('Lead — KELECHI (3 scenes)'));
-  assert.ok(F.includes('Lead — OBINNA (3 scenes)'));
-  assert.ok(F.includes('Support — CHIDI (1 scene)'));
-  assert.ok(F.some(d => d.startsWith('Talking extra — SOLDIER 1')));
-  assert.ok(F.some(d => d.startsWith('Background — Traders')));
-  assert.ok(!F.includes('Lead cast') && !F.includes('Background actors'));
+  // Leads above the line (D), everyone else below the line (E), placeholders gone
+  assert.ok(D.includes('Lead — KELECHI (3 scenes)'));
+  assert.ok(D.includes('Lead — OBINNA (3 scenes)'));
+  assert.ok(E.includes('Support — CHIDI (1 scene)'));
+  assert.ok(E.some(d => d.startsWith('Talking extra — SOLDIER 1')));
+  assert.ok(E.some(d => d.startsWith('Background — Traders')));
+  assert.ok(!D.includes('Lead cast') && !E.includes('Support cast') && !E.includes('Background actors'));
 
   // One line per location (sub-rooms merged) and per picture vehicle
-  const O = lines.filter(l => l.dept === 'O - Location').map(l => l.description);
-  assert.ok(O.includes("Location — KELECHI'S HOUSE (2 scenes)"));
-  assert.ok(!O.includes('Location fees'));
-  const N = lines.filter(l => l.dept === 'N - Set & Prop Expenses').map(l => l.description);
-  assert.ok(N.some(d => d.startsWith('Picture vehicle — Train')));
-  assert.ok(N.some(d => d.startsWith('Picture vehicle — Taxi')));
+  const W = inDepts(lines, 'W - Locations');
+  assert.ok(W.includes("Location — KELECHI'S HOUSE (2 scenes)"));
+  assert.ok(!W.includes('Location fees'));
+  const R = inDepts(lines, 'R - Picture Vehicles');
+  assert.ok(R.some(d => d.startsWith('Picture vehicle — Train')));
+  assert.ok(R.some(d => d.startsWith('Picture vehicle — Taxi')));
 
   // Script-specific needs only when the script has them
-  const R = lines.filter(l => l.dept === 'R - SFX & Stunts').map(l => l.description);
-  assert.ok(R.some(d => d.startsWith('Armourer & prop weapons (scenes 3)')));
+  const O = inDepts(lines, 'O - Set Special FX');
+  assert.ok(O.some(d => d.startsWith('Armourer & prop weapons (scenes 3)')));
   assert.ok(!lines.some(l => l.description.startsWith('Intimacy coordinator')));
 
-  // Still a complete A–Z budget, in order, with clean rows the database accepts
+  // Still a complete A–CC budget, in department order, with clean rows the database accepts
   const order = lines.map(l => l.dept);
-  assert.equal(new Set(order).size, 26);
-  for (let i = 1; i < order.length; i++) assert.ok(order[i] >= order[i - 1] || order[i - 1].startsWith('F') || order[i - 1].startsWith('E'), `out of order at ${lines[i].description}`);
+  assert.equal(new Set(order).size, DEPTS.length);
+  for (let i = 1; i < order.length; i++) assert.ok(deptIndex(order[i]) >= deptIndex(order[i - 1]), `out of order at ${lines[i].description}`);
   for (const l of lines) {
     assert.ok(!('slot' in l) && !('keep' in l));
     assert.equal(l.lockDept, true);
@@ -111,8 +110,9 @@ test('buildScriptBudget tailors the template to the script', () => {
 
 test('buildScriptBudget keeps placeholders when the script has nothing to fill them', () => {
   const lines = buildScriptBudget({ baseItems: SHORT_FILM_ITEMS, scenes: [], type: 'Short Film' });
-  const F = lines.filter(l => l.dept === 'F - Talents').map(l => l.description);
-  assert.deepEqual(F, ['Lead cast', 'Support cast', 'Background actors']);
+  assert.deepEqual(inDepts(lines, LEAD), ['Lead cast']);
+  const E = inDepts(lines, CAST);
+  assert.ok(E.includes('Support cast') && E.includes('Background actors'), E.join(', '));
   assert.ok(!lines.some(l => l.description === 'Picture vehicle rental'), 'no vehicles in the script → no vehicle line');
 });
 
@@ -126,14 +126,14 @@ test('commercial follows the Bardar Brandy budget and is tailored to the script'
 
   const { scenes } = parseScriptFile(SCRIPT, 'script.txt');
   const lines = buildScriptBudget({ baseItems: COMMERCIAL_ITEMS, scenes, type: 'Branded Content' });
-  const F = lines.filter(l => l.dept === 'F - Talents').map(l => l.description);
-  assert.ok(F.includes('Talent usage & buy-out rights'));
-  assert.ok(F.includes('Voice-over artist'));
-  assert.ok(F.includes('Lead — KELECHI (3 scenes)'));
-  assert.ok(!F.includes('Models (5)'));
-  const O = lines.filter(l => l.dept === 'O - Location').map(l => l.description);
-  assert.ok(!O.includes('Studio') && !O.includes('Kiosk'), 'script locations replace the studio/kiosk placeholders');
-  assert.ok(O.some(d => d.startsWith('Location — MARKET')));
+  const cast = inDepts(lines, LEAD, CAST);
+  assert.ok(cast.includes('Talent usage & buy-out rights'));
+  assert.ok(cast.includes('Voice-over artist'));
+  assert.ok(cast.includes('Lead — KELECHI (3 scenes)'));
+  assert.ok(!cast.includes('Models (5)'));
+  const W = inDepts(lines, 'W - Locations');
+  assert.ok(!W.includes('Studio') && !W.includes('Kiosk'), 'script locations replace the studio/kiosk placeholders');
+  assert.ok(W.some(d => d.startsWith('Location — MARKET')));
   // A short commercial shoot: day lines scale to 1 day, not the feature's weeks
   assert.equal(lines.find(l => l.description === 'DOP').qty, 1);
 });
@@ -153,10 +153,11 @@ test('templates carry the source budgets\' rates', () => {
   assert.equal(rate(FEATURE_FILM_ITEMS, 'Director').rate, 10000000);
   assert.deepEqual([rate(FEATURE_FILM_ITEMS, 'Production designer — prep/shoot/wrap').rate, rate(FEATURE_FILM_ITEMS, 'Production designer — prep/shoot/wrap').unit], [22309700, 'flat']);
   assert.equal(rate(FEATURE_FILM_ITEMS, 'Camera & grip rental package (bodies ×2, lenses, support)').rate, 2150000);
-  // Bardar Brandy — the template totals its A–R sections at one shoot day
+  // Bardar Brandy at one shoot day (₦54,860,000), plus the set dressing, location manager & permits
+  // and legal lines added so every A–CC department is covered
   assert.equal(rate(COMMERCIAL_ITEMS, 'DOP').rate, 1500000);
   assert.equal(rate(COMMERCIAL_ITEMS, 'Campaign photography').rate, 10000000);
-  assert.equal(COMMERCIAL_ITEMS.reduce((s, i) => s + i.rate * i.qty, 0), 54860000);
+  assert.equal(COMMERCIAL_ITEMS.reduce((s, i) => s + i.rate * i.qty, 0), 54860000 + 500000 + 300000 + 250000);
   // Short film day rates
   assert.equal(rate(SHORT_FILM_ITEMS, 'Director of photography (DP)').rate, 280000);
 });
