@@ -7,6 +7,8 @@ import ProductionIntelligenceSection from "./components/ProductionIntelligenceSe
 import ProductionOverviewSection from "./components/ProductionOverviewSection";
 import ProductionWorkflowSection from "./components/ProductionWorkflowSection"
 import ProductionRolesSection from "./components/ProductionRolesSection"
+import FilmIndustryResourcesSection from "./components/FilmIndustryResourcesSection"
+import IndustryResourcesPage from "./resources/IndustryResourcesPage"
 import AIControlSection from "./components/AIControlSection"
 import ProductionCTASection from "./components/ProductionCTASection"
 import Footer from "./components/Footer"
@@ -84,6 +86,7 @@ const LandingPage = () => {
         />
         <ProductionOverviewSection/>
         <ProductionRolesSection />
+        <FilmIndustryResourcesSection linkHrefs={{ festivals: "/resources/festivals", vendors: "/resources/vendors", taxes: "/resources/tax" }} />
         <AIControlSection />
         <ProductionCTASection
           backgroundImage="/assets/studio.png"
@@ -317,6 +320,10 @@ function AppRoutes() {
   if (rootCallback || recovery) return <DashboardBoundary><AuthGate /></DashboardBoundary>;
   return <Routes>
     <Route path="/" element={<LandingPage />} />
+    <Route path="/resources" element={<Navigate to="/resources/festivals" replace />} />
+    <Route path="/resources/festivals" element={<IndustryResourcesPage tab="festivals" />} />
+    <Route path="/resources/vendors" element={<IndustryResourcesPage tab="vendors" />} />
+    <Route path="/resources/tax" element={<IndustryResourcesPage tab="tax" />} />
     <Route path="/sign-in" element={<SignInRoute />} />
     <Route path="/sign-up" element={<SignUpRoute />} />
     <Route path="/onboarding" element={<OnboardingRoute />} />

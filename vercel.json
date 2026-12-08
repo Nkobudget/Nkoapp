@@ -23,6 +23,8 @@
     { "source": "/app", "destination": "/index.html" },
     { "source": "/app/(.*)", "destination": "/index.html" },
     { "source": "/onboarding", "destination": "/index.html" },
-    { "source": "/onboarding/(.*)", "destination": "/index.html" }
+    { "source": "/onboarding/(.*)", "destination": "/index.html" },
+    { "source": "/resources", "destination": "/index.html" },
+    { "source": "/resources/(.*)", "destination": "/index.html" }
   ]
 }
