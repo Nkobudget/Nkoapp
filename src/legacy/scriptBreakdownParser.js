@@ -17,11 +17,32 @@ const NON_CHARACTER_CUES = /^(?:CONTINUOUS|PRESENT|BACK TO PRESENT|FLASHBACK(?: 
    script's recurring characters whose names appear in the scene's own text. Scenes that already
    have speaking cast are never changed. */
 const GENERIC_CAST_NAME = /\b(?:SOLDIERS?|OFFICERS?|NEWSCASTER|REPORTER|ANNOUNCER|CHILDREN|VILLAGERS?|PASSENGERS?|DRIVERS?|MOURNERS?|WOMAN|MAN|BOY|GIRL|CROWD|VOICE|ALL|EVERYONE|SOME)\b/;
+/* A character's first appearance in the action, written the screenplay way: "AMAKA (20s), pale, lies
+   on the bed." These people may never speak, so they have no dialogue cue to be found by. */
+const CHARACTER_INTRO = /(?<![\p{L}])([A-Z][A-Z'’-]{2,}(?:\s+[A-Z][A-Z'’-]{2,}){0,2})\s*\(\s*(?:\d|late|early|mid|teen|twenties|thirties|forties|fifties|sixties|seventies|eighties)/giu;
+const NOT_A_NAME = /^(?:INT|EXT|DAY|NIGHT|DAWN|DUSK|CONTINUOUS|LATER|CUT|FADE|POV|SFX|VFX|V\.O|O\.S|CU|ECU|WS|MS)$/;
+function introducedCharacters(text = '') {
+  const out = new Set();
+  for (const m of String(text).matchAll(CHARACTER_INTRO)) {
+    const name = m[1].trim();
+    if (name !== name.toUpperCase()) continue;                     // must be written in capitals
+    if (NOT_A_NAME.test(name) || GENERIC_CAST_NAME.test(name)) continue;
+    out.add(name);
+  }
+  return [...out];
+}
+
 function fillSilentSceneCast(scenes, bodies, charCounts) {
   if (scenes.length !== bodies.length) return;
-  const recurring = Object.entries(charCounts)
-    .filter(([name, count]) => count >= 2 && name.length >= 3 && !/\d/.test(name) && !GENERIC_CAST_NAME.test(name))
-    .map(([name]) => name);
+  // Everyone the script names as a character: anyone with a dialogue cue (even a single line) and
+  // anyone introduced in capitals in the action. One line of dialogue is enough to be a real person;
+  // generic roles ("SOLDIER 1", "WOMAN") are left to the talking-extras logic.
+  const named = new Set(Object.keys(charCounts));
+  introducedCharacters(bodies.join('\n')).forEach(n => named.add(n));
+  const recurring = [...named]
+    .filter(name => name.length >= 3 && !/\d/.test(name) && !GENERIC_CAST_NAME.test(name) && !NON_CHARACTER_CUES.test(name))
+    // Longest first, so "NURSE BISI" is matched before "BISI" would be on its own.
+    .sort((a, b) => b.length - a.length);
   if (!recurring.length) return;
   const esc = v => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const title = v => v.toLowerCase().replace(/(^|[\s'’.-])(\p{L})/gu, (m, p, c) => p + c.toUpperCase());

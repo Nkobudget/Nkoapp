@@ -11,8 +11,8 @@ import IrisLoader from '../components/IrisLoader';
 import { useLang } from '../i18n/LangContext';
 import { readOnboarding } from '../onboarding/storage';
 import { generateBudgetDocsHtml, budgetDocs } from './exportBudgetDocs.js';
-import { parseScriptFile, extractTextFromPdfBuffer, isSceneHeadingLine } from './scriptBreakdownParser.js';
-import { FEATURE_FILM_ITEMS, SHORT_FILM_ITEMS, COMMERCIAL_ITEMS, buildScriptBudget, classifyCast, pricingForType } from './budgetTemplates.js';
+import { parseScriptFile, parseSetName, extractTextFromPdfBuffer, isSceneHeadingLine } from './scriptBreakdownParser.js';
+import { FEATURE_FILM_ITEMS, SHORT_FILM_ITEMS, COMMERCIAL_ITEMS, TELEVISION_ITEMS, VERTICAL_ITEMS, MUSIC_VIDEO_ITEMS, DOCUMENTARY_ITEMS, CREATOR_ITEMS, PODCAST_ITEMS, ANIMATION_ITEMS, buildScriptBudget, classifyCast, pricingForType, withStartingRates, startingRateFor } from './budgetTemplates.js';
 import './dashboard.css';
 import { toast } from '../components/ToastProvider';
 import { Fragment, useState, useEffect, useRef, useCallback } from 'react';
@@ -104,39 +104,124 @@ const CURRENCIES=[
   {code:'ZAR',symbol:'R'},{code:'UGX',symbol:'USh'},{code:'TZS',symbol:'TSh'},
   {code:'XOF',symbol:'Fr'},{code:'ETB',symbol:'Br'},{code:'USD',symbol:'$'},{code:'GBP',symbol:'£'},
 ];
-const DEPTS=["A - Research & Development", "B - Script & Story", "C - Pre-Production Expenses", "D - Production Team", "E - Creative Team", "F - Talents", "G - Camera & Grip Team", "H - Camera & Grip Equipment", "I - Light & Power Team", "J - Light & Power Equipment", "K - Sound Team", "L - Sound Equipment", "M - Art Team", "N - Set & Prop Expenses", "O - Location", "P - Wardrobe", "Q - Makeup & Hair", "R - SFX & Stunts", "S - Production Logistics", "T - Hospitality & Welfare", "U - Overhead & General Expenses", "V - Production Support", "W - Post-Production Team", "X - Post-Production Expenses", "Y - PR & Marketing", "Z - Sales & Distribution"];
+const DEPTS=["A - Development", "B - Producers", "C - Directors", "D - Lead Cast", "E - Below the Line Cast", "F - Production Staff", "G - ADs & Continuity", "H - Camera Crew", "I - Camera Equipment", "J - Lighting Crew", "K - Lighting Equipment", "L - Grips Department", "M - Sound Department", "N - Set Design", "O - Set Special FX", "P - Set Dressing", "Q - Properties", "R - Picture Vehicles", "S - Wardrobe Department", "T - Makeup & Hair Department", "U - Set Operations, Accommodation, Catering & Per Diem", "V - Transportation, Fuel & Toll Fees", "W - Locations", "X - Location Crew & Fees", "Y - Publicity", "Z - Post Production", "AA - Production Office Expenses", "BB - Legal, Audit & Banking Fees", "CC - Insurance, Bond & Contingency"];
 const REVENUE_SOURCES=["Client fee","Funding","Grants","Investor contribution","Distribution","Sponsorship","Other"];
 const phaseForDept=dept=>PHASES.find(ph=>ph.depts.includes(dept))?.name||'—';
+/* The budget's three parts, as on a Nollywood top sheet (OBI AGU): A–D above the line, E–BB below
+   the line, CC insurance, bond & contingency. Exports and the phase summaries read these. */
 const PHASES=[
-  {name:'Pre-Production',depts:['A - Research & Development','B - Script & Story','C - Pre-Production Expenses']},
-  {name:'Production',depts:['D - Production Team','E - Creative Team','F - Talents','G - Camera & Grip Team','H - Camera & Grip Equipment','I - Light & Power Team','J - Light & Power Equipment','K - Sound Team','L - Sound Equipment','M - Art Team','N - Set & Prop Expenses','O - Location','P - Wardrobe','Q - Makeup & Hair','R - SFX & Stunts','S - Production Logistics','T - Hospitality & Welfare','U - Overhead & General Expenses','V - Production Support']},
-  {name:'Post-Production',depts:['W - Post-Production Team','X - Post-Production Expenses']},
-  {name:'PR, Marketing & Distribution',depts:['Y - PR & Marketing','Z - Sales & Distribution']},
+  {name:'Above the Line',depts:DEPTS.slice(0,4)},
+  {name:'Below the Line',depts:DEPTS.slice(4,28)},
+  {name:'Insurance, Bond & Contingency',depts:['CC - Insurance, Bond & Contingency']},
 ];
+
+/* Budgets saved before the A–CC structure use the old A–Z department names. Each old line is placed
+   in its new department when it loads (by its department, then its description where an old
+   department split in two), so nothing needs re-entering. New lines are saved with the new names. */
+const LEGACY_DEPT_MAP={
+  'A - Research & Development':'A - Development','B - Script & Story':'A - Development',
+  'C - Pre-Production Expenses':'F - Production Staff','D - Production Team':'F - Production Staff',
+  'E - Producer Team':'B - Producers','E - Creative Team':'C - Directors','F - Talents':'E - Below the Line Cast',
+  'G - Camera & Grip Team':'H - Camera Crew','H - Camera & Grip Equipment':'I - Camera Equipment',
+  'I - Light & Power Team':'J - Lighting Crew','J - Light & Power Equipment':'K - Lighting Equipment',
+  'K - Sound Team':'M - Sound Department','L - Sound Equipment':'M - Sound Department','M - Art Team':'N - Set Design',
+  'N - Set & Prop Expenses':'P - Set Dressing','O - Location':'W - Locations','P - Wardrobe':'S - Wardrobe Department',
+  'Q - Makeup & Hair':'T - Makeup & Hair Department','R - SFX & Stunts':'O - Set Special FX',
+  'S - Production Logistics':'V - Transportation, Fuel & Toll Fees','T - Hospitality & Welfare':'U - Set Operations, Accommodation, Catering & Per Diem',
+  'U - Overhead & General Expenses':'AA - Production Office Expenses','V - Production Support':'CC - Insurance, Bond & Contingency',
+  'W - Post-Production Team':'Z - Post Production','X - Post-Production Expenses':'Z - Post Production',
+  'Y - PR & Marketing':'Y - Publicity','Z - Sales & Distribution':'Z - Post Production',
+};
+const currentDept=(dept='',description='')=>{
+  if(!dept||DEPTS.includes(dept)||!LEGACY_DEPT_MAP[dept])return dept;
+  const d=String(description).toLowerCase();
+  const is=re=>re.test(d);
+  switch(dept){
+    case 'C - Pre-Production Expenses':
+      if(is(/casting|audition|rehears|table read|fitting/))return'E - Below the Line Cast';
+      if(is(/recce|scout|location/))return'X - Location Crew & Fees';
+      break;
+    case 'D - Production Team':
+      if(is(/producer|showrunner/))return'B - Producers';
+      if(is(/\b(1st|2nd|3rd)\b.*\bad\b|assistant director|\bad\b|continuity|script supervisor/))return'G - ADs & Continuity';
+      if(is(/location (manager|scout)|locations? crew/))return'X - Location Crew & Fees';
+      break;
+    case 'E - Creative Team':
+      if(is(/producer|showrunner/))return'B - Producers';
+      if(is(/assistant director|continuity|script supervisor/))return'G - ADs & Continuity';
+      if(is(/\bdop\b|director of photography|cinematograph/))return'H - Camera Crew';
+      break;
+    case 'F - Talents':
+      if(is(/^lead\b|lead cast|lead actor|series regular leads|lead talent|lead voice|main contributor|featured talent|headline/))return'D - Lead Cast';
+      break;
+    case 'G - Camera & Grip Team':
+      if(is(/\bgrip/))return'L - Grips Department';
+      break;
+    case 'H - Camera & Grip Equipment':
+      if(is(/grip kit|grip consumables|grip support|apple box|sandbag/))return'L - Grips Department';
+      break;
+    case 'J - Light & Power Equipment':
+      if(is(/grip support|frames & rags|c-stand/))return'L - Grips Department';
+      break;
+    case 'N - Set & Prop Expenses':
+      if(is(/picture vehicle/))return'R - Picture Vehicles';
+      if(is(/\bprops?\b/))return'Q - Properties';
+      if(is(/construction|set build|standing set/))return'N - Set Design';
+      break;
+    case 'M - Art Team':
+      if(is(/props/))return'Q - Properties';
+      break;
+    case 'O - Location':
+      if(is(/manager|scout|marshal|security/))return'X - Location Crew & Fees';
+      break;
+    case 'S - Production Logistics':
+      if(is(/flight|hotel|accommodation/))return'U - Set Operations, Accommodation, Catering & Per Diem';
+      break;
+    case 'U - Overhead & General Expenses':
+      if(is(/insurance/))return'CC - Insurance, Bond & Contingency';
+      if(is(/legal|audit|bank|lawyer/))return'BB - Legal, Audit & Banking Fees';
+      break;
+    case 'V - Production Support':
+      if(is(/legal|audit|bank|lawyer|vat|withholding/))return'BB - Legal, Audit & Banking Fees';
+      break;
+    case 'Z - Sales & Distribution':
+      if(is(/festival|sales agent|distribution fee|premiere|marketing/))return'Y - Publicity';
+      break;
+    default:
+  }
+  return LEGACY_DEPT_MAP[dept];
+};
+const withCurrentDept=row=>{if(!row||!row.dept)return row;const d=currentDept(row.dept,row.description||row.item||row.purpose||'');return d===row.dept?row:{...row,dept:d};};
 
 const UNITS=['day','week','flat','person','item'];
 const PROJ_TYPES=['Feature Film','Television Series / TV Show','Vertical Series / Microdrama','Short Film','Music Video','Documentary','Branded Content','Creator Content','Podcast','Animation / Cartoon','Other'];
 const PAY_METHODS=['Cash','Bank Transfer','OPay / PalmPay','M-Pesa','MTN Mobile Money','Airtel Money','Cheque','Other'];
 const EXPENSE_CATS_UNIVERSAL=['Transport','Feeding','Fuel','Communication','Accommodation','Labour'];
 const EXPENSE_CATS_BY_DEPT={
-  'A - Research & Development':['Research materials','Reference footage','Location scouting'],
-  'B - Script & Story':['Script printing','Writer fees','Script consultation'],
-  'C - Pre-Production Expenses':['Permits & licenses','Casting expenses','Rehearsal space'],
-  'F - Talents':['Cast per diem','Costume fitting','Talent transport'],
-  'H - Camera & Grip Equipment':['Equipment rental','Media & storage','Batteries & consumables','Insurance'],
-  'J - Light & Power Equipment':['Generator fuel','Equipment rental','Power & electrical supplies'],
-  'L - Sound Equipment':['Equipment rental','Batteries & consumables','Post-sync / ADR'],
-  'N - Set & Prop Expenses':['Set construction materials','Props purchase','Props rental','Set dressing'],
-  'O - Location':['Location fee','Location permit','Security deposit','Site preparation'],
-  'P - Wardrobe':['Fabric & materials','Tailoring','Costume rental','Alterations','Dry cleaning'],
-  'Q - Makeup & Hair':['Makeup supplies','Hair supplies & wigs','SFX makeup materials'],
-  'R - SFX & Stunts':['Stunt equipment','SFX materials','Safety equipment'],
-  'S - Production Logistics':['Vehicle hire','Equipment transport'],
-  'T - Hospitality & Welfare':['Medical & first aid','Water & refreshments'],
-  'U - Overhead & General Expenses':['Office supplies','Bank charges'],
-  'X - Post-Production Expenses':['Editing software / license','Color grading','VFX','Sound mix','Data storage'],
-  'Y - PR & Marketing':['Poster & key art design','Social media ads','Press kit printing','Publicity materials'],
-  'Z - Sales & Distribution':['Festival submission fees','Distribution & legal fees','DCP / delivery costs'],
+  'A - Development':['Research materials','Reference footage','Script printing','Writer fees','Script consultation'],
+  'D - Lead Cast':['Cast per diem','Costume fitting','Talent transport'],
+  'E - Below the Line Cast':['Cast per diem','Casting expenses','Rehearsal space','Talent transport'],
+  'F - Production Staff':['Permits & licenses','Office supplies'],
+  'I - Camera Equipment':['Equipment rental','Media & storage','Batteries & consumables','Insurance'],
+  'K - Lighting Equipment':['Generator fuel','Equipment rental','Power & electrical supplies'],
+  'L - Grips Department':['Equipment rental','Grip consumables'],
+  'M - Sound Department':['Equipment rental','Batteries & consumables','Post-sync / ADR'],
+  'N - Set Design':['Set construction materials','Paint & hardware'],
+  'P - Set Dressing':['Set dressing','Furniture rental'],
+  'Q - Properties':['Props purchase','Props rental'],
+  'R - Picture Vehicles':['Vehicle hire','Fuel'],
+  'S - Wardrobe Department':['Fabric & materials','Tailoring','Costume rental','Alterations','Dry cleaning'],
+  'T - Makeup & Hair Department':['Makeup supplies','Hair supplies & wigs','SFX makeup materials'],
+  'O - Set Special FX':['Stunt equipment','SFX materials','Safety equipment'],
+  'U - Set Operations, Accommodation, Catering & Per Diem':['Catering','Medical & first aid','Water & refreshments','Accommodation','Per diem'],
+  'V - Transportation, Fuel & Toll Fees':['Vehicle hire','Fuel','Tolls','Equipment transport'],
+  'W - Locations':['Location fee','Location permit','Security deposit','Site preparation'],
+  'X - Location Crew & Fees':['Location manager fee','Community payouts','Security'],
+  'Y - Publicity':['Poster & key art design','Social media ads','Press kit printing','Festival submission fees'],
+  'Z - Post Production':['Editing software / license','Color grading','VFX','Sound mix','Data storage','DCP / delivery costs'],
+  'AA - Production Office Expenses':['Office supplies','Office rent','Internet & data'],
+  'BB - Legal, Audit & Banking Fees':['Legal fees','Audit fees','Bank charges'],
+  'CC - Insurance, Bond & Contingency':['Insurance premium','Completion bond'],
 };
 const expenseCatsForDept=dept=>{
   const specific=EXPENSE_CATS_BY_DEPT[dept]||[];
@@ -154,258 +239,18 @@ const fromNGN=(rate,code)=>{const f=ngnRateFactor(code);return f===1?(Number(rat
 /* ── Templates ── */
 const TEMPLATES=[
   // Feature film: A–Z structure from the OBI AGU feature budget (see budgetTemplates.js).
-  {id:'feature',label:'Feature Film — Full A-Z Budget',type:'Feature Film',items:FEATURE_FILM_ITEMS},
-  {id:'television',label:'Television Series / TV Drama',type:'Television Series / TV Show',items:[
-    {dept:'A - Research & Development',description:'Series Bible & Concept Development',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Pilot Treatment & Series Arc',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Format Rights & IP Acquisition',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Research Materials & Archival Clearances',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Series Pitch Deck & Visual Bible',qty:1,unit:'flat',rate:0},
-    {dept:'A - Research & Development',description:'Network / Platform Legal Clearances',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Showrunner / Head Writer Fee',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Writers Room — Story Outline & Beat Sheets',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Episodic Screenplays (per episode)',qty:13,unit:'item',rate:0},
-    {dept:'B - Script & Story',description:'Script Editor / Story Editor',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Script Coordinator & Writers Room Assistant',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Copyright & Broadcast Registrations',qty:1,unit:'flat',rate:0},
-    {dept:'B - Script & Story',description:'Script Printing & Distribution',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Episodic Script Breakdown',qty:13,unit:'item',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Series Master Schedule & Cross-boarding',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Standing Set vs Practical Location Scouting',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Casting Director & Ensemble Casting',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Table Reads (Series Cast)',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Director & Department Head Pre-pro Meetings',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Technical Camera Tests & Multi-cam Setup',qty:1,unit:'flat',rate:0},
-    {dept:'C - Pre-Production Expenses',description:'Wardrobe Fittings & Makeup Tests',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Showrunner / Executive Producer',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Line Producer / Supervising Producer',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Production Manager',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Series 1st Assistant Director (Block 1)',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Series 1st Assistant Director (Block 2)',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'2nd Assistant Director',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'2nd 2nd Assistant Director / Crowd AD',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Continuity / Script Supervisor',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Production Coordinator',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Production Accountant',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Production Assistant (Office)',qty:1,unit:'flat',rate:0},
-    {dept:'D - Production Team',description:'Production Assistant (Floor / Set)',qty:2,unit:'person',rate:0},
-    {dept:'E - Creative Team',description:'Lead / Block Director (Episodes 1-6)',qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:'Episodic / Block Director (Episodes 7-13)',qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:'Director Assistant / Shadow Director',qty:1,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:'Storyboard Artist (Action sequences)',qty:1,unit:'flat',rate:0},
-    {dept:'F - Talents',description:'Series Regular Leads (Tier 1)',qty:4,unit:'person',rate:0},
-    {dept:'F - Talents',description:'Series Regular Supporting (Tier 2)',qty:6,unit:'person',rate:0},
-    {dept:'F - Talents',description:'Recurring Cast Members',qty:8,unit:'person',rate:0},
-    {dept:'F - Talents',description:'Episodic Guest Stars',qty:13,unit:'item',rate:0},
-    {dept:'F - Talents',description:'Day Players / Minor Roles',qty:20,unit:'person',rate:0},
-    {dept:'F - Talents',description:'Background / Extras (Crowd calls)',qty:50,unit:'person',rate:0},
-    {dept:'F - Talents',description:'Cast Wardrobe & Fitting Allowances',qty:1,unit:'flat',rate:0},
-    {dept:'F - Talents',description:'Cast Per Diem & Transport Allowance',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Director of Photography (DoP)',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Camera Operator A (A Cam)',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Camera Operator B (B Cam / Multi-cam)',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'1st Assistant Camera A (Focus Puller)',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'1st Assistant Camera B (Focus Puller)',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'2nd Assistant Camera / Clapper Loader',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'DIT (Digital Imaging Technician)',qty:1,unit:'flat',rate:0},
-    {dept:'G - Camera & Grip Team',description:'Steadicam / Gimbal Specialist',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Primary Multi-Camera Package (2x Cinema Bodies + Cine Lenses)',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Wireless Video Transmitters (Teradek 4-way)',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Director / Client Field Monitors & DIT Station',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Dolly, Track & Bazooka Package',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Jib / Crane Arm & Remote Head',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Camera Media Storage Cards & Rugged Backup RAID Drives',qty:1,unit:'flat',rate:0},
-    {dept:'H - Camera & Grip Equipment',description:'Camera & Equipment Transit Insurance',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Gaffer (Chief Lighting Technician)',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Best Boy Electric',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Key Grip',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Best Boy Grip',qty:1,unit:'flat',rate:0},
-    {dept:'I - Light & Power Team',description:'Sparks / Electrics',qty:3,unit:'person',rate:0},
-    {dept:'I - Light & Power Team',description:'Generator Operator & Technician',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Studio Lighting Package (SkyPanels, HMIs, LED Tubes)',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Standing Set Practical Lighting & Dimmers',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Heavy-Duty Soundstage Generator & Fuel',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Power Distribution Boxes, Cables & Distro',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Grip Rigging Package (C-stands, combos, diffusions, flags)',qty:1,unit:'flat',rate:0},
-    {dept:'J - Light & Power Equipment',description:'Atmospheric Effects (Haze / Fog machines)',qty:1,unit:'flat',rate:0},
-    {dept:'K - Sound Team',description:'Production Sound Mixer',qty:1,unit:'flat',rate:0},
-    {dept:'K - Sound Team',description:'1st Boom Operator',qty:1,unit:'flat',rate:0},
-    {dept:'K - Sound Team',description:'2nd Boom Operator / Sound Utility',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Multi-Track Field Recorder / Mixer (16+ tracks)',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Wireless Lavalier Microphone Kits (Ensemble setup)',qty:8,unit:'item',rate:0},
-    {dept:'L - Sound Equipment',description:'Shotgun Mics, Booms & Wind Protection',qty:2,unit:'item',rate:0},
-    {dept:'L - Sound Equipment',description:'Wireless IFB Monitoring for Director / Script / Producer',qty:1,unit:'flat',rate:0},
-    {dept:'L - Sound Equipment',description:'Timecode Boxes (Tentacle Sync for all cameras & audio)',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Production Designer',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Art Director',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Set Decorator',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Lead Carpenter & Construction Crew',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Scenic Painters',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Props Master',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'Assistant Props Master',qty:1,unit:'flat',rate:0},
-    {dept:'M - Art Team',description:'On-Set Dresser / Standby Art',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Standing Permanent Sets Construction (Living Room / Office / Bar)',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Standing Set Dressing Purchases & Rentals',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Episodic Swing Sets & Turnaround Renovations',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Hero Props & Special Recurring Items',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Art Consumables, Hardware & Lumber',qty:1,unit:'flat',rate:0},
-    {dept:'N - Set & Prop Expenses',description:'Greenery, Plants & Set Dressing Flowers',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Soundstage / Studio Facility Rental (Block Shoot)',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'External Practical Location Fees & Permits',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Location Manager & Scouts',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Site Security, Marshals & Community Settling',qty:1,unit:'flat',rate:0},
-    {dept:'O - Location',description:'Location Holding Area & Crew Parking',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Costume Designer',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Wardrobe Supervisor & Continuity Assistant',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Lead Characters Wardrobe Purchases (Multiple Doubles)',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Supporting Cast & Extras Costumes / Uniforms',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Costume Rentals, Tailoring & Alterations',qty:1,unit:'flat',rate:0},
-    {dept:'P - Wardrobe',description:'Dry Cleaning, Laundry & On-Set Wardrobe Maintenance',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Key Makeup Artist',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Assistant Makeup Artist',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Key Hair Stylist & Wig Master',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Continuity Makeup Supplies & Touch-up Kits',qty:1,unit:'flat',rate:0},
-    {dept:'Q - Makeup & Hair',description:'Wigs, Hairpieces & Barbering',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Stunt Coordinator',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Stunt Performers / Stunt Doubles',qty:2,unit:'person',rate:0},
-    {dept:'R - SFX & Stunts',description:'Physical SFX (Squibs, bullet hits, smoke, rain)',qty:1,unit:'flat',rate:0},
-    {dept:'R - SFX & Stunts',description:'Stunt Safety Pads, Rigging & First Aid Support',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Cast & Crew Commuter Buses / Shuttles',qty:2,unit:'item',rate:0},
-    {dept:'S - Production Logistics',description:'Equipment Trucks & Cargo Vans',qty:2,unit:'item',rate:0},
-    {dept:'S - Production Logistics',description:'Production Vehicles Fuel & Tolls',qty:1,unit:'flat',rate:0},
-    {dept:'S - Production Logistics',description:'Intercity Travel & Hotel Accommodations',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Full Production Catering (Breakfast & Lunch for cast & crew)',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'All-Day Craft Services, Snacks, Drinking Water & Beverages',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'On-Set Certified Paramedic / First Aid Medic & Medical Kit',qty:1,unit:'flat',rate:0},
-    {dept:'T - Hospitality & Welfare',description:'Mobile Restroom Trailer & Sanitation',qty:1,unit:'flat',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Production Office Rent & Utilities',qty:1,unit:'flat',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Office Supplies, Printing & High-Speed Internet',qty:1,unit:'flat',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Production Insurance (Cast, Crew, Equipment, Third-Party)',qty:1,unit:'flat',rate:0},
-    {dept:'U - Overhead & General Expenses',description:'Bank Charges, Currency Conversion & Transfer Fees',qty:1,unit:'flat',rate:0},
-    {dept:'V - Production Support',description:'Production Contingency (10%)',qty:1,unit:'flat',rate:0},
-    {dept:'V - Production Support',description:'Production Legal Counsel, Contracts & Clearances',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Post-Production Supervisor',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Lead Episodic Editor (Block 1)',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Episodic Editor (Block 2)',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Assistant Editor (Dailies sync, logging, project prep)',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Colorist (Episodic Grade & Look Development)',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Supervising Sound Editor / Re-Recording Mixer',qty:1,unit:'flat',rate:0},
-    {dept:'W - Post-Production Team',description:'Series Composer (Theme music & original episodic score)',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Offline & Online Editing Suites Rental',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Sound Design, Foley & ADR Recording Studio',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'Series Main Title Sequence & VFX Graphics',qty:1,unit:'flat',rate:0},
-    {dept:'X - Post-Production Expenses',description:'High-Resolution Cloud Storage & Long-Term LTO Archival',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Unit Still Photographer (Episodic gallery & press stills)',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Behind-The-Scenes (BTS) / EPK Video Team',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Key Art Design, Episode Posters & Title Cards',qty:1,unit:'flat',rate:0},
-    {dept:'Y - PR & Marketing',description:'Teaser & Trailer Editing and Sound Mix',qty:1,unit:'flat',rate:0},
-    {dept:'Z - Sales & Distribution',description:'Broadcast / Streamer Delivery Master Packages (ProRes 4444 / IMF)',qty:1,unit:'flat',rate:0},
-    {dept:'Z - Sales & Distribution',description:'Closed Captioning, Subtitles & SDH Timing (All episodes)',qty:13,unit:'item',rate:0},
-    {dept:'Z - Sales & Distribution',description:'Independent Quality Control (QC) Broadcast Verification Pass',qty:13,unit:'item',rate:0},
-    {dept:'Z - Sales & Distribution',description:'Music Cue Sheets & Broadcast Clearance Deliverables',qty:1,unit:'flat',rate:0},
-  ]},
-  {id:'vertical',label:'Vertical Series (7-day)',type:'Vertical Series / Microdrama',items:[
-    {dept:'F - Talents',description:'Lead actor',qty:1,unit:'flat',rate:120000},
-    {dept:'F - Talents',description:'Supporting cast (2)',qty:2,unit:'person',rate:40000},
-    {dept:'E - Creative Team',description:'Director / DOP combo',qty:1,unit:'flat',rate:180000},
-    {dept:'G - Camera & Grip Team',description:'Camera operator',qty:1,unit:'flat',rate:60000},
-    {dept:'K - Sound Team',description:'Sound (boom & lav)',qty:1,unit:'flat',rate:50000},
-    {dept:'E - Creative Team',description:'Script supervisor / continuity',qty:1,unit:'flat',rate:30000},
-    {dept:'Q - Makeup & Hair',description:'Hair & make-up artist',qty:1,unit:'flat',rate:40000},
-    {dept:'S - Production Logistics',description:'Location fees',qty:4,unit:'day',rate:20000},
-    {dept:'T - Hospitality & Welfare',description:'Feeding (15 crew)',qty:7,unit:'day',rate:60000},
-    {dept:'P - Wardrobe',description:'Costume & wardrobe items',qty:1,unit:'flat',rate:40000},
-    {dept:'T - Hospitality & Welfare',description:'Unit supplies — water, consumables',qty:7,unit:'day',rate:5000},
-    {dept:'S - Production Logistics',description:'Cast & crew transport',qty:7,unit:'day',rate:15000},
-    {dept:'H - Camera & Grip Equipment',description:'Camera + gimbal package',qty:7,unit:'day',rate:20000},
-    {dept:'J - Light & Power Equipment',description:'Lighting (LED panels)',qty:7,unit:'day',rate:10000},
-    {dept:'W - Post-Production Team',description:'Edit (all episodes)',qty:1,unit:'flat',rate:100000},
-    {dept:'W - Post-Production Team',description:'Subtitles & captions',qty:1,unit:'flat',rate:20000},
-    {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:70000},
-  ]},
+  {id:'feature',label:'Feature Film — Full A-Z Budget',type:'Feature Film',items:withStartingRates(FEATURE_FILM_ITEMS,'Feature Film')},
+  {id:'television',label:'Television Series / TV Drama',type:'Television Series / TV Show',items:TELEVISION_ITEMS},
+  {id:'vertical',label:'Vertical Series / Microdrama — A-Z Budget',type:'Vertical Series / Microdrama',items:VERTICAL_ITEMS},
   // Short film: A–Z structure from the Elektra short-film budget (see budgetTemplates.js).
-  {id:'shortfilm',label:'Short Film — A-Z Budget',type:'Short Film',items:SHORT_FILM_ITEMS},
-  {id:'musicvideo',label:'Music Video (1-day)',type:'Music Video',items:[
-    {dept:'F - Talents',description:'Artist fee',qty:1,unit:'flat',rate:200000},
-    {dept:'F - Talents',description:'Dancers / background (6)',qty:6,unit:'person',rate:20000},
-    {dept:'E - Creative Team',description:'Director',qty:1,unit:'flat',rate:300000},
-    {dept:'E - Creative Team',description:'DOP',qty:1,unit:'flat',rate:150000},
-    {dept:'Q - Makeup & Hair',description:'Hair & make-up artist',qty:1,unit:'flat',rate:60000},
-    {dept:'P - Wardrobe',description:'Wardrobe stylist',qty:1,unit:'flat',rate:50000},
-    {dept:'S - Production Logistics',description:'Location fee',qty:1,unit:'flat',rate:50000},
-    {dept:'T - Hospitality & Welfare',description:'Feeding',qty:1,unit:'day',rate:80000},
-    {dept:'P - Wardrobe',description:'Costume purchases',qty:1,unit:'flat',rate:60000},
-    {dept:'T - Hospitality & Welfare',description:'Unit supplies — water, consumables',qty:1,unit:'day',rate:10000},
-    {dept:'H - Camera & Grip Equipment',description:'Camera + crane / drone',qty:1,unit:'day',rate:80000},
-    {dept:'J - Light & Power Equipment',description:'Lighting package',qty:1,unit:'day',rate:40000},
-    {dept:'W - Post-Production Team',description:'Edit & grade',qty:1,unit:'flat',rate:150000},
-    {dept:'Y - PR & Marketing',description:'Thumbnail & promo',qty:1,unit:'flat',rate:30000},
-    {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:120000},
-  ]},
-  {id:'documentary',label:'Documentary (5-day)',type:'Documentary',items:[
-    {dept:'F - Talents',description:'Principal subjects (2)',qty:2,unit:'flat',rate:0},
-    {dept:'E - Creative Team',description:'Director',qty:1,unit:'flat',rate:200000},
-    {dept:'E - Creative Team',description:'DOP / camera',qty:1,unit:'flat',rate:150000},
-    {dept:'K - Sound Team',description:'Sound recordist',qty:1,unit:'flat',rate:80000},
-    {dept:'D - Production Team',description:'Researcher / producer',qty:1,unit:'flat',rate:100000},
-    {dept:'S - Production Logistics',description:'Location permits',qty:3,unit:'item',rate:20000},
-    {dept:'S - Production Logistics',description:'Field transport',qty:5,unit:'day',rate:25000},
-    {dept:'T - Hospitality & Welfare',description:'Feeding (6 crew)',qty:5,unit:'day',rate:36000},
-    {dept:'T - Hospitality & Welfare',description:'Field accommodation',qty:4,unit:'day',rate:40000},
-    {dept:'Q - Makeup & Hair',description:'Hair & make-up (interview days)',qty:2,unit:'day',rate:10000},
-    {dept:'T - Hospitality & Welfare',description:'Unit supplies — water, consumables',qty:5,unit:'day',rate:5000},
-    {dept:'H - Camera & Grip Equipment',description:'Camera (run-and-gun)',qty:5,unit:'day',rate:30000},
-    {dept:'L - Sound Equipment',description:'Lapel & boom mics',qty:5,unit:'day',rate:10000},
-    {dept:'W - Post-Production Team',description:'Edit & grade',qty:1,unit:'flat',rate:200000},
-    {dept:'W - Post-Production Team',description:'Music licence / score',qty:1,unit:'flat',rate:60000},
-    {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:90000},
-  ]},
+  {id:'shortfilm',label:'Short Film — A-Z Budget',type:'Short Film',items:withStartingRates(SHORT_FILM_ITEMS,'Short Film')},
+  {id:'musicvideo',label:'Music Video — A-Z Budget (2-day shoot)',type:'Music Video',items:MUSIC_VIDEO_ITEMS},
+  {id:'documentary',label:'Documentary — A-Z Budget',type:'Documentary',items:DOCUMENTARY_ITEMS},
   // TV / online commercial: A–Z structure from the Bardar Brandy campaign budget (see budgetTemplates.js).
-  {id:'branded',label:'TV / Online Commercial — A-Z Budget',type:'Branded Content',items:COMMERCIAL_ITEMS},
-  {id:'animation',label:'Animation / Cartoon',type:'Animation / Cartoon',items:[
-    {dept:'F - Talents',description:'Lead voice actor',qty:1,unit:'flat',rate:150000},
-    {dept:'F - Talents',description:'Supporting voice cast (3)',qty:3,unit:'person',rate:50000},
-    {dept:'W - Post-Production Team',description:'Animation director',qty:1,unit:'flat',rate:300000},
-    {dept:'W - Post-Production Team',description:'Lead character animator',qty:1,unit:'flat',rate:200000},
-    {dept:'W - Post-Production Team',description:'Background / environment artist',qty:1,unit:'flat',rate:100000},
-    {dept:'W - Post-Production Team',description:'Storyboard artist',qty:1,unit:'flat',rate:80000},
-    {dept:'W - Post-Production Team',description:'Colourist / compositor',qty:1,unit:'flat',rate:120000},
-    {dept:'W - Post-Production Team',description:'Sound designer & composer',qty:1,unit:'flat',rate:100000},
-    {dept:'X - Post-Production Expenses',description:'Animation workstations (2)',qty:2,unit:'item',rate:50000},
-    {dept:'X - Post-Production Expenses',description:'Software licences',qty:1,unit:'flat',rate:80000},
-    {dept:'X - Post-Production Expenses',description:'Drawing tablets',qty:2,unit:'item',rate:30000},
-    {dept:'X - Post-Production Expenses',description:'Recording studio (voice)',qty:1,unit:'day',rate:60000},
-    {dept:'T - Hospitality & Welfare',description:'Feeding — studio and voice days',qty:5,unit:'day',rate:15000},
-    {dept:'W - Post-Production Team',description:'Episode render & assembly',qty:1,unit:'flat',rate:80000},
-    {dept:'W - Post-Production Team',description:'Sound mix & subtitles',qty:1,unit:'flat',rate:40000},
-    {dept:'Y - PR & Marketing',description:'Promo art & trailer',qty:1,unit:'flat',rate:50000},
-    {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:130000},
-  ]},
-  {id:'creator',label:'Creator / Creative Studio — Brand Deal',type:'Creator Content',items:[
-    {dept:'E - Creative Team',description:'Creator / host fee',qty:1,unit:'flat',rate:150000},
-    {dept:'D - Production Team',description:'Videographer / second shooter',qty:1,unit:'day',rate:40000},
-    {dept:'D - Production Team',description:'Editor',qty:1,unit:'flat',rate:50000},
-    {dept:'H - Camera & Grip Equipment',description:'Camera & gear rental (if not owned)',qty:1,unit:'day',rate:25000},
-    {dept:'P - Wardrobe',description:'Styling for the shoot',qty:1,unit:'flat',rate:15000},
-    {dept:'S - Production Logistics',description:'Transport',qty:1,unit:'flat',rate:10000},
-    {dept:'X - Post-Production Expenses',description:'Editing software subscription (this project\'s share)',qty:1,unit:'flat',rate:8000},
-    {dept:'X - Post-Production Expenses',description:'Stock music / footage licensing',qty:1,unit:'flat',rate:10000},
-    {dept:'Y - PR & Marketing',description:'Paid promotion / boosting the content',qty:1,unit:'flat',rate:30000},
-    {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:34000},
-  ]},
-  {id:'podcast',label:'Podcast — Per Episode',type:'Podcast',items:[
-    {dept:'F - Talents',description:'Host fee',qty:1,unit:'flat',rate:50000},
-    {dept:'F - Talents',description:'Co-host / guest fee',qty:1,unit:'flat',rate:30000},
-    {dept:'D - Production Team',description:'Audio engineer',qty:1,unit:'flat',rate:30000},
-    {dept:'S - Production Logistics',description:'Recording studio / room rental',qty:1,unit:'flat',rate:25000},
-    {dept:'L - Sound Equipment',description:'Mics, interface & soundproofing (owned gear share)',qty:1,unit:'flat',rate:10000},
-    {dept:'W - Post-Production Team',description:'Episode editing & mixing',qty:1,unit:'flat',rate:40000},
-    {dept:'X - Post-Production Expenses',description:'Intro / outro music licensing',qty:1,unit:'flat',rate:5000},
-    {dept:'X - Post-Production Expenses',description:'Transcription',qty:1,unit:'flat',rate:8000},
-    {dept:'X - Post-Production Expenses',description:'Hosting platform fee (monthly share)',qty:1,unit:'flat',rate:5000},
-    {dept:'Y - PR & Marketing',description:'Social clips / cutdowns for promotion',qty:2,unit:'item',rate:10000},
-    {dept:'V - Production Support',description:'Contingency (10%)',qty:1,unit:'flat',rate:21300},
-  ]},
+  {id:'branded',label:'TV / Online Commercial — A-Z Budget',type:'Branded Content',items:withStartingRates(COMMERCIAL_ITEMS,'Branded Content')},
+  {id:'animation',label:'Animation — A-Z Budget (2D episode)',type:'Animation / Cartoon',items:ANIMATION_ITEMS},
+  {id:'creator',label:'Creator Content — A-Z Budget (4 episodes)',type:'Creator Content',items:CREATOR_ITEMS},
+  {id:'podcast',label:'Podcast — A-Z Budget (10-episode season)',type:'Podcast',items:PODCAST_ITEMS},
 ];
 
 /* ── Creators ── */
@@ -462,96 +307,68 @@ const recoverInvoice=raw=>{
 };
 const SCRIPT_SYS_LIVE_ACTION=`You are a script budget AI for African film productions. Return ONLY valid JSON. No markdown. No code fences. No apostrophes in strings.
 
-You must classify every budget line into exactly one of these 26 department codes. Use the string EXACTLY as written below, including the letter prefix. Never invent a new department name.
+You must classify every budget line into exactly one of these department codes, laid out like a Nollywood top sheet: A to D are above the line, E to BB below the line, CC is insurance, bond and contingency. Use the string EXACTLY as written below, including the letter prefix. Never invent a new department name.
 
-A - Research & Development
-B - Script & Story
-C - Pre-Production Expenses
-D - Production Team
-E - Creative Team
-F - Talents
-G - Camera & Grip Team
-H - Camera & Grip Equipment
-I - Light & Power Team
-J - Light & Power Equipment
-K - Sound Team
-L - Sound Equipment
-M - Art Team
-N - Set & Prop Expenses
-O - Location
-P - Wardrobe
-Q - Makeup & Hair
-R - SFX & Stunts
-S - Production Logistics
-T - Hospitality & Welfare
-U - Overhead & General Expenses
-V - Production Support
-W - Post-Production Team
-X - Post-Production Expenses
-Y - PR & Marketing
-Z - Sales & Distribution
+${DEPTS.join('\n')}
 
 Classification rules, follow these closely:
-- Producer, Line Producer, Production Manager, Unit Manager, Accountant, Production Assistant, Production Coordinator -> D - Production Team
-- Director, DOP, 1st/2nd/3rd AD, Script Supervisor, Continuity Supervisor, dialect or cultural consultants working with the director -> E - Creative Team
-- Any actor, cast member, lead or supporting performer, background extras, on-camera performers of any kind including ritual performers, musical guest performers, wrestling or fight performers appearing on camera -> F - Talents
-- Camera operators, focus pullers, camera assistants, drone or steadicam operators, key grip, gaffers grip crew -> G - Camera & Grip Team
-- Cameras, lenses, tripods, cranes, drones, camera consumables -> H - Camera & Grip Equipment
-- Gaffer, best boy electric, lighting technicians, electricians -> I - Light & Power Team
-- Lights, generators, power equipment -> J - Light & Power Equipment
-- Sound recordist, boom operator, sound mixer, sound assistant -> K - Sound Team
-- Microphones, recorders, sound equipment -> L - Sound Equipment
-- Production designer, art director, props master, set dressers, artisans -> M - Art Team
-- Set construction, prop purchases or rentals, set materials -> N - Set & Prop Expenses
-- Location fees, location manager, location scouting, location permits -> O - Location
-- Costume designer, wardrobe manager or stylist, costume purchase, rental or dry cleaning -> P - Wardrobe
-- Makeup artist, hair stylist, body paint or traditional makeup specialists, makeup and hair supplies -> Q - Makeup & Hair
-- Stunt coordinator, stunt performers acting purely as stunt doubles or riggers, fight choreographer, special effects supervisor, pyrotechnics, practical FX, SFX makeup, prop fabrication tied to stunts or effects such as masks or weapons -> R - SFX & Stunts
-- Vehicles, fuel, transport, travel, security -> S - Production Logistics
-- Feeding, accommodation, welfare, medical, water, craft services -> T - Hospitality & Welfare
-- Insurance, general permits, bank charges -> U - Overhead & General Expenses
-- Legal, audit, tax, safety consulting -> V - Production Support
-- Editor, colorist, sound designer, VFX artist, composer -> W - Post-Production Team
-- Editing suite, hard drives, music or footage licensing -> X - Post-Production Expenses
-- Posters, publicity, social media, press -> Y - PR & Marketing
-- Distribution, festival runs, DCP generation -> Z - Sales & Distribution
+- Writers, script development, research, script consultants, copyright -> A - Development
+- Executive producer, producer, line producer, associate producer, showrunner -> B - Producers
+- Director, director's assistant, storyboard artist, choreographer -> C - Directors
+- Lead actors (the characters the story is about) -> D - Lead Cast
+- Supporting actors, day players, talking extras, background extras, casting, rehearsals, table reads -> E - Below the Line Cast
+- Production manager, unit manager, production coordinator, production accountant, production assistants -> F - Production Staff
+- 1st/2nd/3rd AD, script supervisor, continuity -> G - ADs & Continuity
+- DOP, camera operators, focus pullers, camera assistants, DIT, drone or steadicam operators -> H - Camera Crew
+- Cameras, lenses, monitors, camera consumables -> I - Camera Equipment
+- Gaffer, best boy electric, sparks, generator operator -> J - Lighting Crew
+- Lights, generators, power distribution, fuel for generators -> K - Lighting Equipment
+- Key grip, grips, dollies, cranes, grip kit -> L - Grips Department
+- Sound mixer, boom operator, microphones, recorders -> M - Sound Department
+- Production designer, art director, set construction -> N - Set Design
+- Stunts, stunt coordinator, SFX, pyrotechnics, armourer -> O - Set Special FX
+- Set dressing purchases and rentals, set dressers -> P - Set Dressing
+- Props master, props purchases and rentals -> Q - Properties
+- Picture vehicles seen on screen -> R - Picture Vehicles
+- Costume designer, wardrobe, costumes -> S - Wardrobe Department
+- Make-up and hair artists and supplies -> T - Makeup & Hair Department
+- Catering, craft services, water, accommodation, flights, per diems, medics, set security, toilets -> U - Set Operations, Accommodation, Catering & Per Diem
+- Production vehicles, buses, vans, drivers, fuel, tolls -> V - Transportation, Fuel & Toll Fees
+- Location fees, permits, community payouts -> W - Locations
+- Location manager, location scouts, location crew -> X - Location Crew & Fees
+- Posters, publicity, trailers, social media, press, premieres, festivals -> Y - Publicity
+- Editor, colourist, sound design and mix, VFX, music, deliverables, DCP -> Z - Post Production
+- Office rent, internet, stationery, courier -> AA - Production Office Expenses
+- Legal, audit, bank charges -> BB - Legal, Audit & Banking Fees
+- Insurance, completion bond -> CC - Insurance, Bond & Contingency
 
-If an item does not obviously fit, choose the single closest department from the list above. Never return a department that is not in this list, and never leave dept blank.`;
+Do not add contingency or a production fee as lines: NKÒ adds them on the top sheet. If an item does not obviously fit, choose the single closest department from the list above. Never return a department that is not in this list, and never leave dept blank.`;
 const SCRIPT_SYS_ANIMATION=`You are a script budget AI for African ANIMATED productions specifically. Return ONLY valid JSON. No markdown. No code fences. No apostrophes in strings.
 
-This is an animated production. There is no physical set, no camera crew, no on-set lighting crew, no physical location, no on-camera wardrobe or makeup for characters, and no physical stunts — do NOT invent live-action production costs just because the script reads like a normal screenplay with scene descriptions and action lines. Read it as a story to be animated, not a shoot to be filmed.
+This is an animated production. There is no physical set, no camera crew, no on-set lighting crew, no physical location and no physical stunts. Do NOT invent live-action production lines.
 
-You must classify every budget line into exactly one of these 26 department codes. Use the string EXACTLY as written below, including the letter prefix. Never invent a new department name, and never use a physical-production department this list rules out below.
+You must classify every budget line into exactly one of these department codes (A to D above the line, E to BB below the line, CC insurance and bond). Use the string EXACTLY as written below, including the letter prefix. Never invent a new department name.
 
-A - Research & Development
-B - Script & Story
-C - Pre-Production Expenses
-D - Production Team
-E - Creative Team
-F - Talents
-T - Hospitality & Welfare
-U - Overhead & General Expenses
-V - Production Support
-W - Post-Production Team
-X - Post-Production Expenses
-Y - PR & Marketing
-Z - Sales & Distribution
+${DEPTS.join('\n')}
 
 Classification rules for animation, follow these closely:
-- Writer, story consultant, script development -> B - Script & Story
-- Character design, concept art, style frames, world-building art done before production begins -> C - Pre-Production Expenses
-- Producer, Line Producer, Production Manager, Production Coordinator -> D - Production Team
-- Director, animation supervisor working with the director on creative direction -> E - Creative Team
-- Voice actors, voice cast, ADR performers -> F - Talents
-- Animation director, supervising animator, character animator, layout artist, background/environment artist, storyboard artist, rigger, colorist/compositor, VFX artist, render wrangler, editor, sound designer, composer, foley artist -> W - Post-Production Team
-- Animation workstations, drawing tablets, rigging/animation/compositing software licenses, render farm or cloud rendering costs, recording studio time for voice sessions, hard drives, asset storage -> X - Post-Production Expenses
-- Feeding, welfare, or accommodation for studio days or voice recording sessions -> T - Hospitality & Welfare
-- Studio rent, general overhead, insurance, bank charges -> U - Overhead & General Expenses
-- Legal, audit, contingency -> V - Production Support
-- Promo art, trailer, key art, social media, press -> Y - PR & Marketing
-- Festival submission, distribution, delivery -> Z - Sales & Distribution
+- Writer, story consultant, script development, concept and world research -> A - Development
+- Producer, line producer -> B - Producers
+- Animation director, storyboard artist -> C - Directors
+- Lead voice actors -> D - Lead Cast
+- Supporting voice actors, walla and crowd voices, voice casting -> E - Below the Line Cast
+- Production manager, production coordinator -> F - Production Staff
+- Character, background and art direction -> N - Set Design
+- Animation FX (fire, water, particles) -> O - Set Special FX
+- Voice recording engineer and studio -> M - Sound Department
+- Animators, clean-up, compositing, editor, composer, sound design and mix, render farm, workstations and software -> Z - Post Production
+- Studio meals and refreshments -> U - Set Operations, Accommodation, Catering & Per Diem
+- Studio rent, internet, cloud storage -> AA - Production Office Expenses
+- Legal, voice talent contracts, bank charges -> BB - Legal, Audit & Banking Fees
+- Insurance -> CC - Insurance, Bond & Contingency
+- Promo art, trailer, key art, social media, festivals -> Y - Publicity
 
-Never use G, H, I, J, K, L, M, N, O, P, Q, R, or S for an animated production — those departments describe physical-set production (camera, lighting, sound recording on set, art department construction, locations, wardrobe, makeup, stunts, logistics) that does not exist here. If an item does not obviously fit the departments above, choose the single closest one from this animation-specific list — never fall back to a physical-production department.`;
+Do not add contingency or a production fee as lines: NKÒ adds them on the top sheet. Never return a department that is not in this list, and never leave dept blank.`;
 const SCRIPT_SYS=projectType=>projectType==='Animation / Cartoon'?SCRIPT_SYS_ANIMATION:SCRIPT_SYS_LIVE_ACTION;
 const SCRIPT_PROMPT=(cur)=>`Analyze this script and return a production budget as JSON: {"title":"string","budget":[{"dept":"string","description":"string","qty":number,"unit":"string","rate":number,"currency":"${cur}"}],"summary":"string"}`;
 const BREAKDOWN_SYS=`You are a script breakdown AI for African film productions. Return ONLY valid JSON. No markdown. No apostrophes. Keep values short and clean.
@@ -588,6 +405,113 @@ const callClaude=async(msgs,sys,maxTokens=8000)=>{
 const escapeHtml=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 const sym=code=>(CURRENCIES.find(c=>c.code===code)||CURRENCIES[0]).symbol;
 const lTot=i=>(Number(i.qty)||0)*(Number(i.rate)||0);
+/* ── Top sheet (as on a Nollywood budget, OBI AGU) ──
+   A–D above the line, E–BB below the line, CC insurance & bond. Contingency (default 5%) is worked out
+   on Above + Below the Line, and the production fee (default 15%) on the total after insurance and
+   contingency (or on Above + Below only, if the producer chooses). Grand total excludes VAT.
+   A budget that already has a Contingency line (older budgets, onboarding) uses that line instead
+   of the percentage, so it is never counted twice. */
+const BUDGET_RATE_DEFAULTS={contPct:5,feePct:15,basis:'after_insurance'};
+const budgetRatesFor=project=>{
+  const base={...BUDGET_RATE_DEFAULTS};
+  if(project?.production_fee_pct!=null&&project.production_fee_pct!=='')base.feePct=Number(project.production_fee_pct)||0;
+  if(project?.production_fee_basis)base.basis=project.production_fee_basis;
+  try{const saved=JSON.parse(localStorage.getItem(`nko_budget_rates_${project?.id}`)||'null');if(saved)Object.assign(base,saved);}catch{}
+  return base;
+};
+const saveBudgetRates=(project,rates)=>{try{localStorage.setItem(`nko_budget_rates_${project?.id}`,JSON.stringify(rates));}catch{}};
+const ATL_DEPT_SET=new Set(['A - Development','B - Producers','C - Directors','D - Lead Cast']);
+const CC_DEPT='CC - Insurance, Bond & Contingency';
+const isContingencyLine=i=>/contingency/i.test(String(i?.description||''));
+const computeTopSheet=(items=[],rates=BUDGET_RATE_DEFAULTS)=>{
+  let atl=0,btl=0,cc=0,contLines=0;
+  items.forEach(i=>{
+    const t=lTot(i);
+    if(isContingencyLine(i)){contLines+=t;return;}
+    if(ATL_DEPT_SET.has(i.dept))atl+=t;
+    else if(i.dept===CC_DEPT)cc+=t;
+    else btl+=t;
+  });
+  const ab=atl+btl;
+  const contPct=Number(rates.contPct)||0,feePct=Number(rates.feePct)||0;
+  const contingencyFromLines=contLines>0;
+  const contingency=contingencyFromLines?contLines:Math.round(ab*contPct/100);
+  const feeBase=rates.basis==='atl_btl_only'?ab:ab+cc+contingency;
+  const fee=Math.round(feeBase*feePct/100);
+  return{atl,btl,ab,cc,contingency,contingencyFromLines,contPct:contingencyFromLines&&ab>0?Math.round(contLines/ab*1000)/10:contPct,fee,feePct,feeBase,basis:rates.basis,grand:ab+cc+contingency+fee};
+};
+/* Where a budget stands against the producer's target. "On target" is within 2% either side,
+   so a budget a few naira off isn't flagged as over or under. */
+const targetStatus=(total,target)=>{
+  const t=Number(target)||0;
+  if(!(t>0))return{state:'none',diff:0,target:0};
+  const diff=(Number(total)||0)-t;
+  if(Math.abs(diff)<=t*0.02)return{state:'on',diff,target:t};
+  return{state:diff>0?'over':'under',diff,target:t};
+};
+const TARGET_LOOK={
+  over:{label:'Over target',color:'#E05252',bg:'rgba(224,82,82,0.10)',border:'rgba(224,82,82,0.45)'},
+  on:{label:'On target',color:'#F5C451',bg:'rgba(245,196,81,0.10)',border:'rgba(245,196,81,0.45)'},
+  under:{label:'Under target',color:'#4CAF7A',bg:'rgba(76,175,122,0.10)',border:'rgba(76,175,122,0.45)'},
+};
+/* One strip, used on the production overview and the Budget page: budget against target.
+   onSaveTarget (Budget page) lets the producer set or change the target right here;
+   onSetTarget (overview) just takes them to the Budget page. */
+const TargetStatusStrip=({total,target,cur='NGN',onSetTarget,onSaveTarget})=>{
+  const st=targetStatus(total,target);
+  const[editing,setEditing]=useState(false);
+  const[val,setVal]=useState('');
+  const startEdit=()=>{setVal(st.target?String(st.target):'');setEditing(true);};
+  const save=()=>{
+    const n=Number(String(val).replace(/[^0-9.]/g,''));
+    setEditing(false);
+    if(onSaveTarget)onSaveTarget(n>0?n:null);
+  };
+  const btn={background:'none',border:'1px solid #2A2A2E',borderRadius:8,color:'#F5C451',fontSize:12,fontWeight:600,padding:'6px 10px',cursor:'pointer',fontFamily:'Inter,sans-serif'};
+  const editor=(
+    <form onSubmit={e=>{e.preventDefault();save();}} style={{display:'flex',gap:6,alignItems:'center'}}>
+      <span style={{fontSize:12,color:'#A1A1AA'}}>Target {sym(cur)}</span>
+      <input autoFocus inputMode="numeric" value={val} onChange={e=>setVal(e.target.value)} placeholder="e.g. 60000000"
+        style={{width:150,background:'#0C0C0E',border:'1px solid #2A2A2E',borderRadius:8,color:'#F5F5F0',fontFamily:'IBM Plex Mono,monospace',fontSize:13,padding:'6px 8px'}}/>
+      <button type="submit" style={btn}>Save</button>
+      <button type="button" onClick={()=>setEditing(false)} style={{...btn,color:'#8E8E93'}}>Cancel</button>
+    </form>
+  );
+  if(st.state==='none'){
+    return(
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',background:'#0C0C0E',border:'1px dashed #2A2A2E',borderRadius:10,padding:'10px 14px',marginBottom:14,fontSize:12.5,color:'#8E8E93',fontFamily:'Inter,sans-serif'}}>
+        {editing?editor:<>
+          <span>No budget target set, so NKÒ can't tell you if you're over or under.</span>
+          {(onSaveTarget||onSetTarget)&&<button type="button" onClick={onSaveTarget?startEdit:onSetTarget} style={btn}>Set a target</button>}
+        </>}
+      </div>
+    );
+  }
+  const look=TARGET_LOOK[st.state];
+  const pct=Math.round(Math.abs(st.diff)/st.target*100);
+  const usedPct=Math.min(100,Math.round((Number(total)||0)/st.target*100));
+  return(
+    <div role="status" style={{background:look.bg,border:`1px solid ${look.border}`,borderRadius:10,padding:'12px 14px',marginBottom:14,fontFamily:'Inter,sans-serif'}}>
+      <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap'}}>
+        <div style={{display:'flex',alignItems:'baseline',gap:10,flexWrap:'wrap'}}>
+          <span style={{fontSize:14,fontWeight:700,color:look.color}}>{look.label}</span>
+          <span style={{fontFamily:'IBM Plex Mono,monospace',fontSize:14,fontWeight:700,color:look.color}}>
+            {st.state==='on'?`within ${sym(cur)}${fmt(Math.abs(st.diff))}`:`${st.state==='over'?'+':'−'}${sym(cur)}${fmt(Math.abs(st.diff))} (${pct}%)`}
+          </span>
+        </div>
+        {editing?editor:(
+          <span style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',fontSize:12,color:'#A1A1AA'}}>
+            <span>Budget <b style={{fontFamily:'IBM Plex Mono,monospace',color:'#F5F5F0'}}>{sym(cur)}{fmt(total)}</b> · Target <b style={{fontFamily:'IBM Plex Mono,monospace',color:'#F5F5F0'}}>{sym(cur)}{fmt(st.target)}</b></span>
+            {onSaveTarget&&<button type="button" onClick={startEdit} style={{...btn,padding:'4px 8px',fontSize:11}}>Edit target</button>}
+          </span>
+        )}
+      </div>
+      <div style={{height:4,borderRadius:9999,background:'rgba(255,255,255,0.08)',overflow:'hidden',marginTop:9}}>
+        <div style={{width:`${usedPct}%`,height:'100%',background:look.color,borderRadius:9999}}/>
+      </div>
+    </div>
+  );
+};
 /* Client-side PDF text extraction via PDF.js — avoids the Vercel 4.5MB request-body limit
    that base64-encoding a whole PDF would otherwise hit, since screenplay TEXT is tiny
    compared to the binary PDF itself. Loads the library from cdnjs on first use only. */
@@ -753,6 +677,19 @@ const ordinal=n=>{const sfx=['th','st','nd','rd'],v=n%100;return n+(sfx[(v-20)%1
 const stripDateBar=iso=>{if(!iso)return'NO DATE SET';const d=new Date(`${iso}T12:00:00`);return`${d.toLocaleDateString('en-GB',{weekday:'long'}).toUpperCase()} ${ordinal(d.getDate()).toUpperCase()} ${d.toLocaleDateString('en-GB',{month:'long'}).toUpperCase()} ${d.getFullYear()}`;};
 const nextMonday=()=>{const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+((8-d.getDay())%7||7));return d.toISOString().slice(0,10);};
 const sceneLoc=sc=>sc.location||String(sc.heading||'').replace(/^\s*\d*[A-Z]{0,2}[\s.)-]*(?:INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|I\s*\/\s*E|INT|EXT)\.?\s*/i,'').replace(/\s*[-–—]\s*(?:DAY|NIGHT|EVENING|MORNING|AFTERNOON|DUSK|DAWN|CONTINUOUS|LATER|SAME).*$/i,'').trim();
+/* Is a scene ready to schedule? A scene is ready when it has people in it, a location, a time of day
+   and a length. The parser's own "incomplete" is only a first guess: once the scene has cast (found
+   later in the action, or added by hand) it counts as ready. Only a producer who marks a scene
+   Incomplete in the editor (statusSetBy:'producer') overrides what the scene's details say. */
+const sceneIsReady=sc=>{
+  if(!sc)return false;
+  if(sc.statusSetBy==='producer'){
+    if(sc.status==='incomplete'||sc.ready===false)return false;
+    if(sc.status==='ready'||sc.ready===true)return true;
+  }
+  const people=(sc.cast||[]).filter(Boolean).length+(Array.isArray(sc.talkingExtras)?sc.talkingExtras.filter(Boolean).length:0);
+  return Boolean(people>0&&sceneLoc(sc)&&sc.dayNight&&Number(sc.pages8)>0);
+};
 const MEALS=['Breakfast','Lunch','Dinner'];
 const todLabel=sc=>{const c=todClass(sc);return c==='eve'?'Evening':c==='night'?'Night':'Day';};
 const bgText=sc=>{const p=[];if(Number(sc.backgroundActors)>0)p.push(`${sc.backgroundActors} extras`);(sc.talkingExtras||[]).forEach(t=>p.push(t));return p.join(', ');};
@@ -927,7 +864,13 @@ const budgetExcel=async(items,project)=>{
     top.push(['',`${ph.name} Subtotal`,fmtT(t),`$${fmt(phaseUSD)}`]);
     top.push([]);
   });
-  top.push(['','GRAND TOTAL',fmtT(grand),`$${fmt(grandUSD)}`]);
+  // Top sheet close, as on a Nollywood budget: A&B total, CC, contingency, production fee, grand total excl. VAT.
+  const ts=computeTopSheet(items,budgetRatesFor(project));
+  const cur0=project.base_currency||'NGN';
+  [['TOTAL ABOVE & BELOW THE LINE',ts.ab],['CC. INSURANCE, BOND & CONTINGENCY',ts.cc],
+   [ts.contingencyFromLines?'Contingency (budget line)':`Contingency (at ${ts.contPct}%)`,ts.contingency],
+   [`Production Fee (at ${ts.feePct}%)`,ts.fee]].forEach(([k,v])=>top.push(['',k,`${fmt(v)} ${cur0}`,`$${fmt(toUSD(v,cur0))}`]));
+  top.push(['','GRAND TOTAL — EXCLUDING VAT',`${fmt(ts.grand)} ${cur0}`,`$${fmt(toUSD(ts.grand,cur0))}`]);
   const topWs=XLSX.utils.aoa_to_sheet(top);
   topWs['!cols']=[{wch:24},{wch:32},{wch:22},{wch:18}];
   XLSX.utils.book_append_sheet(wb,topWs,'Top Sheet');
@@ -1122,39 +1065,48 @@ const useIsMobile=(bp=640)=>{const[m,setM]=useState(()=>window.innerWidth<bp);us
    (e.g. filing cast members under Production Team). Checked before trusting the AI's own dept value. */
 const forceDeptOverride=(desc='')=>{
   const t=desc.toLowerCase();
-  if(/\bcast\b/.test(t))return'F - Talents';
-  if(/\bextras?\b/.test(t))return'F - Talents';
-  if(/\bactor\b|\bactress\b|\bperformer\b/.test(t))return'F - Talents';
-  if(/^lead\s*-|^supporting\s*-|^background\s*-/.test(t))return'F - Talents';
-  if(/\bwrestl/.test(t))return'F - Talents';
-  if(/\britual performer/.test(t))return'F - Talents';
-  if(/\bcostume\b|\bwardrobe\b|\btailor\b|\bdry clean/.test(t))return'P - Wardrobe';
-  if(/\bmakeup\b|\bmake-up\b|\bhair styl|\bbody paint/.test(t))return'Q - Makeup & Hair';
-  if(/\bstunt\b|\bpyro|\bfight choreo|\bsfx makeup|\bprop fabrication/.test(t))return'R - SFX & Stunts';
+  if(/^lead\s*[-—]|\blead (cast|actor|actress)\b/.test(t))return'D - Lead Cast';
+  if(/\bcast\b|\bextras?\b|\bactor\b|\bactress\b|\bperformer\b/.test(t))return'E - Below the Line Cast';
+  if(/^supporting\s*[-—]|^support\s*[-—]|^background\s*[-—]|^talking extra/.test(t))return'E - Below the Line Cast';
+  if(/\bwrestl|\britual performer/.test(t))return'E - Below the Line Cast';
+  if(/\bcostume\b|\bwardrobe\b|\btailor\b|\bdry clean/.test(t))return'S - Wardrobe Department';
+  if(/\bmakeup\b|\bmake-up\b|\bhair styl|\bbody paint/.test(t))return'T - Makeup & Hair Department';
+  if(/\bstunt\b|\bpyro|\bfight choreo|\bsfx makeup|\bprop fabrication/.test(t))return'O - Set Special FX';
+  if(/^picture vehicle/.test(t))return'R - Picture Vehicles';
   return null;
 };
 const smartDeptFallback=(desc='',rawDept='')=>{
   const t=`${desc} ${rawDept}`.toLowerCase();
   const has=(...words)=>words.some(w=>t.includes(w));
-  if(has('actor','cast','talent','extra','performer','lead','supporting','ritual','wrestl'))return'F - Talents';
-  if(has('costume','wardrobe','tailor','stylist','dry clean'))return'P - Wardrobe';
-  if(has('makeup','make-up','hair','wig','body paint'))return'Q - Makeup & Hair';
-  if(has('stunt','sfx','special effect','pyro','fight choreo','armour','weapon prop','python prop','mask'))return'R - SFX & Stunts';
-  if(has('director','dop','director of photography','1st ad','2nd ad','3rd ad','script supervisor','continuity','dialect','language coach'))return'E - Creative Team';
-  if(has('camera operator','focus puller','grip','1st ac','2nd ac','drone operator','steadicam'))return'G - Camera & Grip Team';
-  if(has('camera','lens','tripod','crane','gimbal'))return'H - Camera & Grip Equipment';
-  if(has('gaffer','electric','lighting tech'))return'I - Light & Power Team';
-  if(has('light','generator','genny'))return'J - Light & Power Equipment';
-  if(has('sound recordist','boom','mixer','sound engineer'))return'K - Sound Team';
-  if(has('mic','recorder'))return'L - Sound Equipment';
-  if(has('production designer','art director','props master','set dresser'))return'M - Art Team';
-  if(has('set construction','prop purchase','prop rental','set dressing'))return'N - Set & Prop Expenses';
-  if(has('location'))return'O - Location';
-  if(has('feeding','food','accommodation','welfare','medic','water'))return'T - Hospitality & Welfare';
-  if(has('editor','colorist','vfx','sound design','composer'))return'W - Post-Production Team';
-  if(has('poster','publicity','marketing','press','social media'))return'Y - PR & Marketing';
-  if(has('producer','production manager','unit manager','accountant'))return'D - Production Team';
-  return'D - Production Team';
+  if(has('lead actor','lead cast','lead role'))return'D - Lead Cast';
+  if(has('actor','cast','talent','extra','performer','supporting','ritual','wrestl','casting','rehearsal'))return'E - Below the Line Cast';
+  if(has('costume','wardrobe','tailor','stylist','dry clean'))return'S - Wardrobe Department';
+  if(has('makeup','make-up','hair','wig','body paint'))return'T - Makeup & Hair Department';
+  if(has('stunt','sfx','special effect','pyro','fight choreo','armour','weapon prop','python prop','mask'))return'O - Set Special FX';
+  // Producers and directors are above the line; ADs and continuity are their own department below it.
+  if(has('executive producer','line producer','associate producer','co-producer','showrunner')||/\bproducers?\b/.test(t))return'B - Producers';
+  if(has('1st ad','2nd ad','3rd ad','assistant director','script supervisor','continuity'))return'G - ADs & Continuity';
+  if(has('director of photography','dop','cinematographer','camera operator','focus puller','1st ac','2nd ac','drone operator','steadicam','dit'))return'H - Camera Crew';
+  if(has('director','dialect','language coach','storyboard'))return'C - Directors';
+  if(has('grip','dolly','apple box'))return'L - Grips Department';
+  if(has('camera','lens','tripod','crane','gimbal'))return'I - Camera Equipment';
+  if(has('gaffer','electric','lighting tech','best boy','sparks'))return'J - Lighting Crew';
+  if(has('light','generator','genny'))return'K - Lighting Equipment';
+  if(has('sound recordist','boom','mixer','sound engineer','mic','recorder'))return'M - Sound Department';
+  if(has('production designer','art director','set construction','set build','carpenter'))return'N - Set Design';
+  if(has('set dressing','set dresser','furniture'))return'P - Set Dressing';
+  if(has('props'))return'Q - Properties';
+  if(has('picture vehicle'))return'R - Picture Vehicles';
+  if(has('location manager','location scout','community'))return'X - Location Crew & Fees';
+  if(has('location','permit'))return'W - Locations';
+  if(has('catering','feeding','food','accommodation','welfare','medic','water','per diem','hotel','flight'))return'U - Set Operations, Accommodation, Catering & Per Diem';
+  if(has('transport','fuel','toll','bus','van','driver','vehicle'))return'V - Transportation, Fuel & Toll Fees';
+  if(has('editor','colorist','colourist','vfx','sound design','composer','post','subtitle','dcp','deliverable'))return'Z - Post Production';
+  if(has('poster','publicity','marketing','press','social media','festival','premiere','trailer'))return'Y - Publicity';
+  if(has('legal','lawyer','audit','bank'))return'BB - Legal, Audit & Banking Fees';
+  if(has('insurance','bond','contingency'))return'CC - Insurance, Bond & Contingency';
+  if(has('office','internet','stationery','courier'))return'AA - Production Office Expenses';
+  return'F - Production Staff';
 };
 
 /* ── Atoms ── */
@@ -3870,11 +3822,13 @@ function ProductionDashboardView({project,items=[],advances=[],reconEntries=[],p
     { id: 'revenue', title: 'Revenue record', subtitle: 'Log income for this production', Icon: TrendingUp, action: () => onNavigate?.('revenue') },
   ];
   const baseCur = project.base_currency || 'NGN';
-  const totals={};items.forEach(i=>{totals[i.currency]=(totals[i.currency]||0)+lTot(i);});
+  // Same top sheet as the Budget page: lines + contingency + production fee, excluding VAT.
+  const top=computeTopSheet(items,budgetRatesFor(project));
+  const totals=items.length?{[baseCur]:top.grand}:{};
   const openAdv=advances.filter(a=>a.status!=='reconciled').length;
   const unpaid=payees.filter(p=>{const paid=(p.payments||[]).reduce((s,x)=>s+x.amount,0);return paid<p.agreed_fee;}).length;
   const { spentByCur, totalUSD: spentUSD } = computeTotalSpend(advances, reconEntries, payees, purchaseOrders);
-  const budgetUSD = items.reduce((s,i)=>s+toUSD(lTot(i),i.currency),0);
+  const budgetUSD = toUSD(top.grand, baseCur);
   const spendPct = budgetUSD > 0 ? (spentUSD / budgetUSD) * 100 : 0;
   const overBudget = spentUSD > budgetUSD && budgetUSD > 0;
   const hasBudgetItems = items.length > 0;
@@ -4265,6 +4219,8 @@ function ProductionDashboardView({project,items=[],advances=[],reconEntries=[],p
           <span style={{fontSize:10,color:T.dim,textTransform:'uppercase',letterSpacing:'0.05em',background:'rgba(255,255,255,0.06)',padding:'2px 8px',borderRadius:6}}>Live</span>
         </div>
       )}
+
+      {hasBudgetItems && <TargetStatusStrip total={totalBudgetInBase} target={project.target_budget} cur={baseCur} onSetTarget={onOpenBudget}/>}
 
       {/* 4-Column Budget Summary Cards */}
       <motion.div
@@ -4709,7 +4665,7 @@ function ProductionDashboardView({project,items=[],advances=[],reconEntries=[],p
 /* ── Budgets ── */
 function DeptSection({dept,items,onAdd,onUpdate,onRemove,project,scenes,characters,onSaveCharacter}){
   const[open,setOpen]=useState(true);const mob=useIsMobile();
-  const isTalent=dept==='F - Talents';
+  const isTalent=dept==='D - Lead Cast'||dept==='E - Below the Line Cast';
   const tiers=isTalent&&project?getCastTiers(project,scenes||[],characters||[]):null;
   const[tierEdit,setTierEdit]=useState(null);
   const matchedCast=desc=>{
@@ -4800,7 +4756,7 @@ const PI_FIELDS=[
 const PHASE_COLORS=['#7F77DD','#D4AF37','#5B9BD5','#D98BA8']; // Pre-Production, Production, Post-Production, PR/Marketing & Distribution — deliberately distinct from sage/coral, which already mean reconciled/over-budget elsewhere in the app
 function BudgetSummaryHeader({project,items,onSetContingency,onSetTarget}){
   const{t}=useLang();
-  const preDepts=PHASES[0].depts,prodDepts=PHASES[1].depts,postDepts=PHASES[2].depts,prDepts=PHASES[3].depts;
+  const preDepts=PHASES[0].depts,prodDepts=PHASES[1].depts,postDepts=PHASES[2].depts,prDepts=(PHASES[3]||{depts:[]}).depts;
   let phaseTotals=[0,0,0,0],autoContingency=0;
   items.forEach(i=>{
     const t=lTot(i);
@@ -4841,10 +4797,16 @@ function BudgetSummaryHeader({project,items,onSetContingency,onSetTarget}){
           <div style={{fontSize:9,color:T.dim,textTransform:'uppercase',fontFamily:'Inter,sans-serif',fontWeight:700,marginBottom:4}}>Estimate</div>
           <div style={{fontFamily:'IBM Plex Mono,monospace',fontSize:15,color:T.cream,fontWeight:700,padding:'4px 0'}}>{fmt(estimate)}</div>
         </div>
-        {target!=null&&<div style={{background:headroom<0?'rgba(224,107,82,.1)':'rgba(82,176,122,.1)',border:`1px solid ${headroom<0?T.coral:T.sage}`,borderRadius:10,padding:'10px 12px'}}>
-          <div style={{fontSize:9,color:headroom<0?T.coral:T.sage,textTransform:'uppercase',fontFamily:'Inter,sans-serif',fontWeight:700,marginBottom:4}}>{headroom<0?'Over target':'Headroom'}</div>
-          <div style={{fontFamily:'IBM Plex Mono,monospace',fontSize:15,color:headroom<0?T.coral:T.sage,fontWeight:700,padding:'4px 0'}}>{fmt(Math.abs(headroom))}</div>
-        </div>}
+        {target!=null&&(()=>{
+          const st=targetStatus(estimate,target);
+          const look=TARGET_LOOK[st.state]||TARGET_LOOK.under;
+          return(
+            <div style={{background:look.bg,border:`1px solid ${look.border}`,borderRadius:10,padding:'10px 12px'}}>
+              <div style={{fontSize:9,color:look.color,textTransform:'uppercase',fontFamily:'Inter,sans-serif',fontWeight:700,marginBottom:4}}>{look.label}</div>
+              <div style={{fontFamily:'IBM Plex Mono,monospace',fontSize:15,color:look.color,fontWeight:700,padding:'4px 0'}}>{st.state==='on'?'✓':st.state==='over'?'+':'−'}{st.state==='on'?'':fmt(Math.abs(headroom))}</div>
+            </div>
+          );
+        })()}
       </div>
       <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:14}}>
         <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:10}}>
@@ -5131,7 +5093,12 @@ const budgetPDF=(items,project,advances,reconEntries)=>{
     if(!phBlocks)return'';
     return`<div style="margin-bottom:8px;${phIdx>0?'page-break-before:always;':''}"><div style="font-size:14px;font-weight:700;font-family:Georgia;color:#F0E8D0;border-bottom:2px solid #FEED61;padding-bottom:4px;margin-bottom:10px">${escapeHtml(ph.name)}</div>${phBlocks}</div>`;
   }).join('');
-  const grandLine=Object.entries(grand).map(([cc,a])=>`${sym(cc)}${fmt(a)}`).join(' · ');
+  // Grand total on the PDF is the top sheet's: lines + contingency + production fee, excluding VAT.
+  const ts=computeTopSheet(items,budgetRatesFor(project));
+  const pcur=project.base_currency||'NGN';
+  const grandLine=items.length?`${sym(pcur)}${fmt(ts.grand)}`:'';
+  const topSheetRows=[['Total Above the Line Costs',ts.atl],['Total Below the Line Costs',ts.btl],['Total Above & Below the Line',ts.ab],['CC. Insurance, Bond & Contingency',ts.cc],[ts.contingencyFromLines?'Contingency (budget line)':`Contingency (at ${ts.contPct}%)`,ts.contingency],[`Production Fee (at ${ts.feePct}%)`,ts.fee],['Grand Total — Excluding VAT',ts.grand]]
+    .map(([k,v],idx,arr)=>`<tr${idx===arr.length-1?' style="font-weight:700;color:#FEED61"':''}><td style="padding:6px 10px;font-size:11.5px;border-bottom:1px solid #3A3A3A">${escapeHtml(k)}</td><td style="padding:6px 10px;font-size:11.5px;text-align:right;font-family:monospace;border-bottom:1px solid #3A3A3A">${sym(pcur)}${fmt(v)}</td></tr>`).join('');
   const html=`<!DOCTYPE html><html><head><title>Budget — ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial;background:#141414}</style></head><body>
     <div class="np" style="background:#141414;padding:12px;text-align:center;border-bottom:1px solid #3A3A3A"><button onclick="window.print()" style="background:#FEED61;border:none;padding:8px 24px;font-weight:700;cursor:pointer;border-radius:6px">Save as PDF</button><div style="color:#9A9080;font-size:11px;margin-top:6px">Save the PDF, then share via WhatsApp or email</div></div>
     <div style="max-width:700px;margin:0 auto;padding:26px;background:#141414">
@@ -5142,9 +5109,10 @@ const budgetPDF=(items,project,advances,reconEntries)=>{
       </div>
       ${infoBlock}
       <div style="background:#1C1C1E;border:1px solid #3A3A3A;border-radius:8px;padding:14px;text-align:center;margin-bottom:20px">
-        <div style="font-size:9px;color:#9A9080;text-transform:uppercase;letter-spacing:1.5px">Grand Total</div>
+        <div style="font-size:9px;color:#9A9080;text-transform:uppercase;letter-spacing:1.5px">Grand Total — Excluding VAT</div>
         <div style="font-size:26px;font-weight:700;font-family:monospace;color:#FEED61;margin-top:3px">${grandLine||'—'}</div>
       </div>
+      <table style="width:100%;border-collapse:collapse;border:1px solid #3A3A3A;margin-bottom:20px;color:#F0E8D0">${topSheetRows}</table>
       <div style="display:flex;gap:8px;margin-bottom:20px">${phaseSummary}</div>
       ${deptBlocks}
       <div style="text-align:center;font-size:10px;color:#5A5A5A;margin-top:18px">Generated by NKÒ — Budgets Tailored To Film · nko-nko.vercel.app</div>
@@ -6290,6 +6258,9 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
   const{t:tr}=useLang();
   const[showTpl,setShowTpl]=useState(false);
   const[showExport,setShowExport]=useState(false);
+  const[fillingRates,setFillingRates]=useState(false);
+  const[budgetRates,setBudgetRates]=useState(()=>budgetRatesFor(project));
+  useEffect(()=>{setBudgetRates(budgetRatesFor(project));},[project?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const[exportInitFmt,setExportInitFmt]=useState('pdf');
   const[showTools]=useState(false);
   const[showAddBar,setShowAddBar]=useState(false);
@@ -6340,40 +6311,57 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
   const pAdv=advances.filter(a=>a.project_id===project.id);
   const { spentByCur, totalUSD: spentUSD } = computeTotalSpend(pAdv, reconEntries || [], payees, purchaseOrders);
 
-  const totals={};
-  let autoContingency=0;
-  pItems.forEach(i=>{
-    const lt=lTot(i);
-    totals[i.currency]=(totals[i.currency]||0)+lt;
-    if(/contingency/i.test(i.description||'') || /^V\s*-/i.test(i.dept||'')) autoContingency+=lt;
-  });
-  const budgetUSD = pItems.reduce((s,i)=>s+toUSD(lTot(i),i.currency),0);
-  const overBudget = spentUSD > budgetUSD && budgetUSD > 0;
+  // The top sheet: Above + Below the Line, CC, contingency and production fee → grand total excl. VAT.
+  const top=computeTopSheet(pItems,budgetRates);
+  const autoContingency=top.contingency;
+  const prodFeeAmount=top.fee;
+  const totals={[baseCur]:top.grand};
   const hasBudgetItems = pItems.length > 0;
-  const totalBudgetInBase = totals[baseCur] || Object.values(totals)[0] || 0;
+  const totalBudgetInBase = top.grand;
+  const budgetUSD = toUSD(top.grand, baseCur);
+  const overBudget = spentUSD > budgetUSD && budgetUSD > 0;
   const totalSpendInBase = spentByCur[baseCur] ?? Object.values(spentByCur)[0] ?? 0;
   const headroomInBase = totalBudgetInBase - totalSpendInBase;
   const utilPct = totalBudgetInBase > 0 ? Math.round((totalSpendInBase / totalBudgetInBase) * 100) : 0;
   const workingBudgetInBase = Math.max(0, totalBudgetInBase - autoContingency);
-  const contingencyPct = totalBudgetInBase > 0 ? Math.round((autoContingency / totalBudgetInBase) * 100) : 0;
+  const contingencyPct = top.contPct;
 
-  const ATL_CODES = new Set(['A','B','C','E','F']);
-  const CONT_CODES = new Set(['V']);
+  const unpricedFillable = pItems
+    .filter(i => !((Number(i.rate) || 0) > 0))
+    .map(i => ({ item: i, rate: fromNGN(startingRateFor(i.description, project.type), i.currency || baseCur) }))
+    .filter(x => x.rate > 0);
+  const fillUnpricedLines = async () => {
+    if (fillingRates) return;
+    setFillingRates(true);
+    try {
+      for (const { item, rate } of unpricedFillable) await onUpdate(item.id, { rate });
+      toast.success('Starting rates filled', `${unpricedFillable.length} line${unpricedFillable.length === 1 ? '' : 's'} now have a figure. Edit any of them to your own quotes.`);
+    } finally { setFillingRates(false); }
+  };
+
+  /* Above the line: A Development, B Producers, C Directors, D Lead Cast. Below the line: E–BB.
+     CC: insurance, bond & contingency. Departments a producer typed in themselves fall back to
+     their letter. */
+  const ATL_CODES = new Set(['A','B','C','D']);
+  const CONT_CODES = new Set(['CC']);
   const deptCode = d => {
     const m = String(d || '').match(/^([A-Z]+)\s*-/i);
     return m ? m[1].toUpperCase() : String(d || '?').slice(0, 1).toUpperCase();
   };
   const deptShortName = d => String(d || '').replace(/^[A-Z]+\s*-\s*/i, '').trim() || d;
   const deptSectionFor = d => {
+    if (ATL_DEPT_SET.has(d)) return 'atl';
+    if (d === CC_DEPT) return 'cont';
+    if (DEPTS.includes(d)) return 'btl';
     const c = deptCode(d);
     if (ATL_CODES.has(c)) return 'atl';
     if (CONT_CODES.has(c)) return 'cont';
     return 'btl';
   };
 
-  const atlTotal = pItems.filter(i => deptSectionFor(i.dept) === 'atl').reduce((s,i)=>s+lTot(i), 0);
-  const btlTotal = pItems.filter(i => deptSectionFor(i.dept) === 'btl').reduce((s,i)=>s+lTot(i), 0);
-  const contSectionTotal = pItems.filter(i => deptSectionFor(i.dept) === 'cont').reduce((s,i)=>s+lTot(i), 0);
+  const atlTotal = top.atl;
+  const btlTotal = top.btl;
+  const contSectionTotal = top.cc;
   const atlPct = totalBudgetInBase > 0 ? Math.round((atlTotal / totalBudgetInBase) * 100) : 0;
   const btlPct = totalBudgetInBase > 0 ? Math.round((btlTotal / totalBudgetInBase) * 100) : 0;
   const vatPctVal = appliedVatPct != null ? appliedVatPct : (baseCur === 'NGN' ? 7.5 : 0);
@@ -6391,7 +6379,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
     return `${sign}${s}${fmt(abs)}`;
   };
 
-  const budgetDisplay = !hasBudgetItems ? '—' : Object.entries(totals).map(([c,a])=>`${sym(c)}${fmt(a)}`).join(' · ');
+  const budgetDisplay = !hasBudgetItems ? '—' : `${sym(baseCur)}${fmt(top.grand)}`;
   const spendDisplay = Object.entries(spentByCur).length === 0 ? `${sym(baseCur)}0` : Object.entries(spentByCur).map(([c,a])=>`${sym(c)}${fmt(a)}`).join(' · ');
   const headroomDisplay = !hasBudgetItems ? '—' : `${headroomInBase<0?'-':''}${sym(baseCur)}${fmt(Math.abs(headroomInBase))}`;
 
@@ -6483,9 +6471,9 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
   };
 
   const sections = [
-    { id: 'atl', label: 'Above the Line', codeRange: 'A–F', totalLabel: 'Total Above the Line Costs', depts: visibleDepts.filter(d => deptSectionFor(d) === 'atl'), sectionTotal: atlTotal },
-    { id: 'btl', label: 'Below the Line', codeRange: 'G–Z', totalLabel: 'Total Below the Line Costs', depts: visibleDepts.filter(d => deptSectionFor(d) === 'btl'), sectionTotal: btlTotal },
-    { id: 'cont', label: 'Insurance, Bond & Contingency', codeRange: 'V', totalLabel: 'Total Contingency & Support', depts: visibleDepts.filter(d => deptSectionFor(d) === 'cont'), sectionTotal: contSectionTotal },
+    { id: 'atl', label: 'Above the Line', codeRange: 'A–D', totalLabel: 'Total Above the Line Costs', depts: visibleDepts.filter(d => deptSectionFor(d) === 'atl'), sectionTotal: atlTotal },
+    { id: 'btl', label: 'Below the Line', codeRange: 'E–BB', totalLabel: 'Total Below the Line Costs', depts: visibleDepts.filter(d => deptSectionFor(d) === 'btl'), sectionTotal: btlTotal },
+    { id: 'cont', label: 'Insurance, Bond & Contingency', codeRange: 'CC', totalLabel: 'Total Insurance, Bond & Contingency', depts: visibleDepts.filter(d => deptSectionFor(d) === 'cont'), sectionTotal: contSectionTotal },
   ].filter(sec => sec.depts.length > 0);
 
   // Summary tab: every department A–Z, grouped Above / Below the Line / Contingency like Categories (not filtered by search).
@@ -6566,9 +6554,9 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
             whileTap={{scale:0.98}}
             transition={{duration:DURATION.fast,ease:EASE_OUT}}
             onClick={()=>{
-              setSettingsContingency(String(contingencyPct || ''));
-              setSettingsProdFee(project.production_fee_pct != null ? String(project.production_fee_pct) : '');
-              setSettingsFeeBasis(project.production_fee_basis || 'after_insurance');
+              setSettingsContingency(String(budgetRates.contPct ?? ''));
+              setSettingsProdFee(String(budgetRates.feePct ?? ''));
+              setSettingsFeeBasis(budgetRates.basis || 'after_insurance');
               setSettingsVat(String(vatPctVal || ''));
               setShowSettingsModal(true);
             }}
@@ -6851,6 +6839,18 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
         </div>
       )}
 
+      {hasBudgetItems && <TargetStatusStrip total={totalBudgetInBase} target={project.target_budget} cur={baseCur} onSaveTarget={onSetTarget}/>}
+
+      {/* Budgets built before every line had a figure still hold ₦0 lines: offer to price them in one go. */}
+      {unpricedFillable.length > 0 && (
+        <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',background:'rgba(245,166,35,0.08)',border:'1px solid rgba(245,166,35,0.35)',borderRadius:10,padding:'10px 14px',marginBottom:14,fontSize:12.5,color:'#E8C27A'}}>
+          <span><b>{unpricedFillable.length} line{unpricedFillable.length===1?'':'s'} at {sym(baseCur)}0.</b> Fill {unpricedFillable.length===1?'it':'them'} with NKÒ starting rates, then adjust to your own quotes. Lines you've priced are not touched.</span>
+          <button type="button" disabled={fillingRates} onClick={fillUnpricedLines} style={{background:'#F5C451',color:'#000',border:'none',borderRadius:8,fontSize:12,fontWeight:700,padding:'7px 12px',cursor:fillingRates?'wait':'pointer',opacity:fillingRates?0.6:1}}>
+            {fillingRates?'Filling…':'Fill starting rates'}
+          </button>
+        </div>
+      )}
+
       {/* 6 Summary Cards */}
       <motion.div
         variants={staggerContainer(0.025, 0.01)}
@@ -6930,7 +6930,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
         contingency={autoContingency}
         baseCur={baseCur}
         onPdf={()=>budgetPDF(pItems,project,advances,reconEntries)}
-        onDocs={()=>budgetDocs(pItems,project,advances,reconEntries)}
+        onDocs={()=>budgetDocs(pItems,project,advances,reconEntries,PHASES)}
         onExcel={()=>budgetExcel(pItems,project)}
       />
 
@@ -7314,10 +7314,14 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
             if (savingSettings) return;
             setSavingSettings(true);
             try {
-              const nextCont = settingsContingency === '' ? 0 : Math.max(0, Number(settingsContingency) || 0);
-              if (onSetContingency && nextCont !== contingencyPct) {
-                await onSetContingency(nextCont, pItems);
-              }
+              // Contingency and production fee are percentages on the top sheet, kept per production.
+              const nextRates = {
+                contPct: settingsContingency === '' ? 0 : Math.min(100, Math.max(0, Number(settingsContingency) || 0)),
+                feePct: settingsProdFee === '' ? 0 : Math.min(100, Math.max(0, Number(settingsProdFee) || 0)),
+                basis: settingsFeeBasis === 'atl_btl_only' ? 'atl_btl_only' : 'after_insurance',
+              };
+              setBudgetRates(nextRates);
+              saveBudgetRates(project, nextRates);
               if (settingsVat !== '') {
                 const nextVat = Math.max(0, Number(settingsVat) || 0);
                 setAppliedVatPct(nextVat);
@@ -7890,40 +7894,60 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                   </div>
                 ))}
 
-                {/* Contingency and Adjustments + Grand Total Card */}
+                {/* Top sheet: totals, insurance & bond, contingency, production fee, grand total */}
                 <div style={{background:'#0C0C0E',border:'1px solid #1B1B1F',borderRadius:10,padding:'16px 18px'}}>
-                  <div style={{fontSize:12,fontWeight:600,color:'#F5F5F0',marginBottom:14}}>Contingency and Adjustments</div>
+                  <div style={{fontSize:12,fontWeight:600,color:'#F5F5F0',marginBottom:14}}>Top Sheet Summary</div>
                   <div style={{display:'flex',flexDirection:'column',gap:11,fontSize:11.5}}>
                     <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
                       <div>
-                        <div style={{color:'#A1A1AA',fontWeight:500}}>Total Above + Below the Line</div>
-                        <div style={{fontSize:10,color:'#5A5A60',marginTop:1}}>Direct production categories</div>
+                        <div style={{color:'#A1A1AA',fontWeight:500}}>Total Above the Line Costs</div>
+                        <div style={{fontSize:10,color:'#5A5A60',marginTop:1}}>A–D: development, producers, directors, lead cast</div>
                       </div>
-                      <span style={{...numStyle,color:'#D4D4D8',fontWeight:500}}>{sym(baseCur)}{fmt(atlTotal+btlTotal)}</span>
+                      <span style={{...numStyle,color:'#D4D4D8',fontWeight:500}}>{sym(baseCur)}{fmt(atlTotal)}</span>
                     </div>
                     <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
                       <div>
-                        <div style={{color:'#A1A1AA',fontWeight:500}}>Insurance, Bond &amp; Contingency</div>
-                        <div style={{fontSize:10,color:'#5A5A60',marginTop:1}}>Production support &amp; protection</div>
+                        <div style={{color:'#A1A1AA',fontWeight:500}}>Total Below the Line Costs</div>
+                        <div style={{fontSize:10,color:'#5A5A60',marginTop:1}}>E–BB: cast, crew, equipment, set, logistics, post, office, legal</div>
+                      </div>
+                      <span style={{...numStyle,color:'#D4D4D8',fontWeight:500}}>{sym(baseCur)}{fmt(btlTotal)}</span>
+                    </div>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
+                      <div>
+                        <div style={{color:'#E5E5E0',fontWeight:600}}>Total Above &amp; Below the Line</div>
+                        
+                      </div>
+                      <span style={{...numStyle,color:'#F5F5F0',fontWeight:600}}>{sym(baseCur)}{fmt(atlTotal+btlTotal)}</span>
+                    </div>
+
+                    <div style={{height:1,background:'#1B1B1F',margin:'2px 0'}}/>
+
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
+                      <div>
+                        <div style={{color:'#A1A1AA',fontWeight:500}}>CC. Insurance, Bond &amp; Contingency</div>
+                        <div style={{fontSize:10,color:'#5A5A60',marginTop:1}}>Insurance and completion bond lines</div>
                       </div>
                       <span style={{...numStyle,color:'#D4D4D8',fontWeight:500}}>{sym(baseCur)}{fmt(contSectionTotal)}</span>
                     </div>
                     <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
                       <div>
-                        <div style={{color:'#A1A1AA',fontWeight:500}}>Contingency ({contingencyPct}%)</div>
-                        <div style={{fontSize:10,color:'#5A5A60',marginTop:1}}>Reserve allocated across budget lines</div>
+                        <div style={{color:'#A1A1AA',fontWeight:500}}>{top.contingencyFromLines?'Contingency (budget line)':`Contingency (at ${contingencyPct}%)`}</div>
+                        <div style={{fontSize:10,color:'#5A5A60',marginTop:1}}>Of Above &amp; Below the Line</div>
                       </div>
                       <span style={{...numStyle,color:'#D4D4D8',fontWeight:500}}>{sym(baseCur)}{fmt(autoContingency)}</span>
+                    </div>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12}}>
+                      <div>
+                        <div style={{color:'#A1A1AA',fontWeight:500}}>{`Production Fee (at ${top.feePct}%)`}</div>
+                        <div style={{fontSize:10,color:'#5A5A60',marginTop:1}}>{top.basis==='atl_btl_only'?'Of Above & Below the Line':'Of the total after insurance & contingency'}</div>
+                      </div>
+                      <span style={{...numStyle,color:'#D4D4D8',fontWeight:500}}>{sym(baseCur)}{fmt(prodFeeAmount)}</span>
                     </div>
 
                     <div style={{height:1,background:'#1B1B1F',margin:'2px 0'}}/>
 
                     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:12.5,fontWeight:700}}>
-                      <span style={{color:'#F5F5F0'}}>Grand Total</span>
-                      <span style={{...numStyle,color:'#F5F5F0'}}>{sym(baseCur)}{fmt(totalBudgetInBase)}</span>
-                    </div>
-                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:12.5,fontWeight:700}}>
-                      <span style={{color:'#F5F5F0'}}>Grand Total Excluding VAT</span>
+                      <span style={{color:'#F5F5F0'}}>Grand Total — Excluding VAT</span>
                       <span style={{...numStyle,color:'#F5C451'}}>{sym(baseCur)}{fmt(totalBudgetInBase)}</span>
                     </div>
 
@@ -7983,12 +8007,22 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                     </div>
                   </div>
                 ))}
-                <div style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #16161A'}}>
-                  <span style={{color:'#D4D4D8'}}>Contingency ({contingencyPct}%)</span>
-                  <span style={{...numStyle,fontWeight:600,color:'#F5F5F0'}}>{sym(baseCur)}{fmt(autoContingency)}</span>
-                </div>
+                <div style={{fontSize:11,color:'#8A8985',textTransform:'uppercase',letterSpacing:'0.06em',fontWeight:600,padding:'6px 0'}}>Summary</div>
+                {[
+                  ['Total Above the Line Costs', atlTotal],
+                  ['Total Below the Line Costs', btlTotal],
+                  ['Total Above & Below the Line', atlTotal + btlTotal],
+                  ['CC. Insurance, Bond & Contingency', contSectionTotal],
+                  [top.contingencyFromLines ? 'Contingency (budget line)' : `Contingency (at ${contingencyPct}%)`, autoContingency],
+                  [`Production Fee (at ${top.feePct}%)`, prodFeeAmount],
+                ].map(([label, val]) => (
+                  <div key={label} style={{display:'flex',justifyContent:'space-between',padding:'9px 0',borderBottom:'1px solid #16161A'}}>
+                    <span style={{color:'#D4D4D8',fontWeight:label.startsWith('Total Above &')?600:400}}>{label}</span>
+                    <span style={{...numStyle,fontWeight:600,color:'#F5F5F0'}}>{sym(baseCur)}{fmt(val)}</span>
+                  </div>
+                ))}
                 <div style={{display:'flex',justifyContent:'space-between',padding:'12px 0 2px',fontSize:14,fontWeight:700}}>
-                  <span style={{color:'#F5F5F0'}}>Grand Total Excluding VAT ({baseCur})</span>
+                  <span style={{color:'#F5F5F0'}}>Grand Total — Excluding VAT ({baseCur})</span>
                   <span style={{...numStyle,color:'#F5C451'}}>{sym(baseCur)}{fmt(totalBudgetInBase)}</span>
                 </div>
               </div>
@@ -8004,8 +8038,8 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
         animate="visible"
         style={{display:'grid',gridTemplateColumns:mob?'1fr':'minmax(0, 1.55fr) minmax(280px, 1fr)',gap:14,alignItems:'start'}}
       >
-        {/* Left: Department Breakdown */}
-        <div style={{background:'#0C0C0E',border:'1px solid #1B1B1F',borderRadius:12,padding:'20px 22px'}}>
+        {/* Left: Department Breakdown (minWidth 0 so the table scrolls inside the card on a phone) */}
+        <div style={{background:'#0C0C0E',border:'1px solid #1B1B1F',borderRadius:12,padding:'20px 22px',minWidth:0}}>
           <div style={{marginBottom:14}}>
             <div style={{fontSize:14.5,fontWeight:600,color:'#F5F5F0'}}>Department Breakdown</div>
             <div style={{fontSize:11,color:'#63636A',marginTop:2}}>Allocated budget against recorded spend for each department</div>
@@ -8217,18 +8251,20 @@ function AdvanceCard({advance,entries,onUpdate,onAddEntry,onRemoveEntry,onUpdate
 }
 /* ── Cost Report — budget vs actual by phase, using dept tag on advances ── */
 /* ── People slots: crew & cast lines in the Budget become slots on the Payments tab ── */
+const PEOPLE_DEPTS=new Set(['B - Producers','C - Directors','D - Lead Cast','E - Below the Line Cast','F - Production Staff','G - ADs & Continuity','H - Camera Crew','J - Lighting Crew','L - Grips Department','M - Sound Department','X - Location Crew & Fees','Z - Post Production']);
 const isPeopleLine=i=>{
   if(!String(i.description||'').trim())return false;
   if(i.unit==='person')return true;
   const d=String(i.dept||'');
-  return d==='F - Talents'||/ Team$/.test(d);
+  // Cast (D, E) and the people departments: producers, directors, staff, ADs and the crews.
+  return PEOPLE_DEPTS.has(d)||/ Team$| Crew$/.test(d);
 };
 const personSlots=items=>{
   const out=[];
   (items||[]).filter(isPeopleLine).forEach(i=>{
     const headcount=i.unit==='person'?Math.max(1,Math.round(Number(i.qty)||1)):1;
     const budget=i.unit==='person'?(Number(i.rate)||0):lTot(i);
-    for(let k=0;k<headcount;k++)out.push({item:i,k,of:headcount,budget,kind:i.dept==='F - Talents'?'cast':'crew'});
+    for(let k=0;k<headcount;k++)out.push({item:i,k,of:headcount,budget,kind:(i.dept==='D - Lead Cast'||i.dept==='E - Below the Line Cast')?'cast':'crew'});
   });
   return out;
 };
@@ -14371,7 +14407,7 @@ function ScenePreviewDrawer({scene,sceneIndex,totalScenes,isNewScene=false,onClo
     setCharsInput((scene.cast||[]).join(', '));
     setPages8(Math.max(1,Number(scene.pages8)||1));
     setSceneInfo(scene.synopsis||'');
-    setReadyStatus(scene.status==='incomplete'||scene.ready===false?'incomplete':'ready');
+    setReadyStatus(sceneIsReady(scene)?'ready':'incomplete');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   },[sceneKey]);
 
@@ -14404,7 +14440,7 @@ function ScenePreviewDrawer({scene,sceneIndex,totalScenes,isNewScene=false,onClo
     setCharsInput((scene.cast||[]).join(', '));
     setPages8(Math.max(1,Number(scene.pages8)||1));
     setSceneInfo(scene.synopsis||'');
-    setReadyStatus(scene.status==='incomplete'||scene.ready===false?'incomplete':'ready');
+    setReadyStatus(sceneIsReady(scene)?'ready':'incomplete');
     setIsEditing(true);
   };
 
@@ -14429,6 +14465,8 @@ function ScenePreviewDrawer({scene,sceneIndex,totalScenes,isNewScene=false,onClo
         synopsis:sceneInfo.trim(),
         status:readyStatus,
         ready:readyStatus==='ready',
+        // Saved from the editor: the producer's Ready / Incomplete choice now stands.
+        statusSetBy:'producer',
       };
       if(onSaveScene)await onSaveScene(payload);
       setIsEditing(false);
@@ -14469,7 +14507,7 @@ function ScenePreviewDrawer({scene,sceneIndex,totalScenes,isNewScene=false,onClo
   const displayIndex=sceneIndex>=0?sceneIndex+1:totalScenes;
 
   const isReady=scene
-    ? (scene.status==='ready'||scene.ready===true||(scene.status!=='incomplete'&&scene.ready!==false&&Boolean(chars.length>0&&loc&&tod&&Number(scene.pages8)>0)))
+    ? sceneIsReady(scene)
     : false;
 
   // Cast list with actor mappings
@@ -19342,11 +19380,7 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
   const seenNums={};let dupeCount=0;
   ps.forEach(s=>{const k=String(s.sceneNumber);seenNums[k]=(seenNums[k]||0)+1;if(seenNums[k]>1)dupeCount++;});
 
-  const isSceneReady=sc=>{
-    if(sc.status==='ready'||sc.ready===true)return true;
-    if(sc.status==='incomplete'||sc.ready===false)return false;
-    return Boolean(sc.cast?.length>0&&sceneLoc(sc)&&sc.dayNight&&Number(sc.pages8)>0);
-  };
+  const isSceneReady=sceneIsReady;
   const readyCount=ps.filter(isSceneReady).length;
   const incompleteCount=ps.length-readyCount;
 
@@ -22790,8 +22824,10 @@ function Workspace(){
   }, [user]);
 
   const project=projects.find(p=>p.id===currentId)||null;
-  const pBudget=budgetItems.filter(i=>i.project_id===currentId);
-  const pAdvances=advances.filter(a=>a.project_id===currentId);
+  // Lines saved under the old A–Z names show in their A–CC department (see currentDept).
+  const purchaseOrdersCur=purchaseOrders.map(withCurrentDept);
+  const pBudget=budgetItems.filter(i=>i.project_id===currentId).map(withCurrentDept);
+  const pAdvances=advances.filter(a=>a.project_id===currentId).map(withCurrentDept);
 
   const [activeCollaborators, setActiveCollaborators] = useState([]);
   const [liveActivity, setLiveActivity] = useState(null);
@@ -23901,7 +23937,7 @@ function Workspace(){
             animate={{opacity:1,y:0}}
             transition={{duration:DURATION.fast,ease:EASE_OUT}}
           >
-          {/* {view==='dashboard'&&<GettingStarted projects={projects} budgetItems={budgetItems} scenes={scenes} scheduleDays={scheduleDays} advances={advances} purchaseOrders={purchaseOrders} payees={payees} userId={user.id} onGo={v=>{if(!currentId&&projects[0])setCurrentId(projects[0].id);setView(v);}}/>} */}
+          {/* {view==='dashboard'&&<GettingStarted projects={projects} budgetItems={budgetItems} scenes={scenes} scheduleDays={scheduleDays} advances={advances} purchaseOrders={purchaseOrdersCur} payees={payees} userId={user.id} onGo={v=>{if(!currentId&&projects[0])setCurrentId(projects[0].id);setView(v);}}/>} */}
           {(view==='overview'||(view==='dashboard'&&project))?(
             project?(
               <ProductionDashboardView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} revenueItems={revenueItems.filter(r=>r.project_id===currentId)} collaborators={collaborators.filter(c=>c.project_id===currentId)} onBack={()=>{setCurrentId(null);setView('productions');}} onStudioDashboard={()=>{setCurrentId(null);setView('dashboard');}} onOpenBudget={()=>setView('budgets')} onOpenRecon={()=>setView('recon')} onNavigate={v=>setView(v)} onInviteCollaborator={inviteCollaborator} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onOpenUploadScript={()=>{setBreakdownOpenUpload(true);setView('breakdown');}}/>
@@ -23913,19 +23949,19 @@ function Workspace(){
               </div>
             )
           ):(
-            view==='dashboard'&&<DashboardView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrders} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
+            view==='dashboard'&&<DashboardView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
           )}
           {view==='productions'&&(
-            <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrders} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
+            <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
           )}
           {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
           {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onRemoveDays={removeScheduleDays} onClearDays={clearScheduleDays} onUpdateScene={updateScene} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
           {view==='revenue'&&<RevenueView project={project} items={revenueItems} onAdd={addRevenueItem} onUpdate={updateRevenueItem} onRemove={removeRevenueItem} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
-          {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrders} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id}/>}
+          {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrdersCur} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='payments'&&<PaymentsView project={project} items={pBudget} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddPayee={addPayee} onAddPayment={addPayment} onRemovePayment={removePayment} onAttachReceipt={attachReceipt} onUpdatePayee={updatePayee} onUpdatePayment={updatePayment} onDeletePayee={deletePayee} isOwner={!project?.user_id || project?.user_id===user.id}/>}
-          {view==='po'&&<PurchaseOrdersView project={project} items={pBudget} purchaseOrders={purchaseOrders} onCreatePO={addPO} onUpdatePO={updatePO} onDeletePO={deletePO} isOwner={!project?.user_id || project?.user_id===user.id}/>}
+          {view==='po'&&<PurchaseOrdersView project={project} items={pBudget} purchaseOrders={purchaseOrdersCur} onCreatePO={addPO} onUpdatePO={updatePO} onDeletePO={deletePO} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='market'&&<MarketplaceView project={project} userId={user.id} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''} userEmail={user?.email||''} userRole={user?.user_metadata?.role||''}/>}
           {view==='ai'&&<AIView project={project} budgetItems={pBudget} advances={pAdvances}/>}
           </motion.div>
@@ -23941,7 +23977,7 @@ function Workspace(){
         advances={advances}
         reconEntries={reconEntries}
         payees={payees}
-        purchaseOrders={purchaseOrders}
+        purchaseOrders={purchaseOrdersCur}
         defaultCurrency={defaultCurrency}
         onOpenMarketplace={()=>{setAskOpen(false);setView('market');}}
       />
@@ -23953,4 +23989,3 @@ function Workspace(){
 export default function MainApp(){
   return <div className="nko-dashboard"><Workspace/></div>;
 }
-
