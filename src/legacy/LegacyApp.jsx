@@ -2406,6 +2406,10 @@ function NewProjectModal({open,onClose,onCreate,onOpenProject,defaultCurrency='N
   );
 }
 
+/* Heads of department (role 'hod') sit outside the collaborator seat limit. */
+const isSeatCollab=c=>c?.role!=='hod';
+const hodLabel=d=>String(d||'').replace(/^[A-Z]+\s*[-.]\s*/,'');
+
 /* ── Collaborators Modal ── */
 function CollaboratorsModal({ project, collaborators, onInvite, onRemove, onLeave, onClose, isOwner, currentUserId }) {
   const [email, setEmail] = useState('');
@@ -8382,20 +8386,51 @@ function DeptReconGroup({dept,advances,reconEntries,paidPOs,currency,payments=[]
     </div>
   );
 }
-function ReconView({project,items,advances,reconEntries,purchaseOrders,payees=[],onAddAdvance,onUpdateAdvance,onAddEntry,onRemoveEntry,onUpdateEntry,onTopUp,onDeleteAdvance,isOwner}){
+function HodPanel({hods=[],onInvite,onRemove}){
+  const[open,setOpen]=useState(false);const[email,setEmail]=useState('');const[dept,setDept]=useState('');const[busy,setBusy]=useState(false);
+  const add=async()=>{if(!email.trim()||!dept||!onInvite)return;setBusy(true);try{await onInvite(email.trim(),dept);setEmail('');setDept('');}finally{setBusy(false);}};
+  return(
+    <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:16,marginBottom:16}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+        <div>
+          <div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,fontWeight:600}}>Heads of department <span style={{color:T.dim,fontWeight:400,fontSize:12}}>· {hods.length} added</span></div>
+          <div style={{fontFamily:'Inter,sans-serif',fontSize:12,color:T.dim,marginTop:3}}>HODs log in and record their own department's advances, expenses and receipts. They only see their department, and they don't use your collaborator seats.</div>
+        </div>
+        <Btn size="sm" variant={open?'ghost':'outline'} onClick={()=>setOpen(o=>!o)}>{open?'Close':'+ Add head of department'}</Btn>
+      </div>
+      {hods.length>0&&<div style={{display:'flex',flexDirection:'column',gap:6,marginTop:12}}>
+        {hods.map(h=><div key={h.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,background:T.bg,border:`1px solid ${T.line}`,borderRadius:8,padding:'8px 12px',fontFamily:'Inter,sans-serif',fontSize:13}}>
+          <div style={{minWidth:0}}><div style={{color:T.cream,overflow:'hidden',textOverflow:'ellipsis'}}>{h.email||'Head of department'}</div><div style={{color:T.gold,fontSize:11,marginTop:2}}>{h.department||'No department set'}</div></div>
+          {onRemove&&<button type="button" onClick={()=>{if(window.confirm(`Remove ${h.email||'this head of department'}? They will lose access to this production.`))onRemove(h.id);}} style={{background:'none',border:'none',color:T.dim,cursor:'pointer',fontSize:12}}>Remove</button>}
+        </div>)}
+      </div>}
+      {open&&<div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))',gap:8,marginTop:12,alignItems:'center'}}>
+        <Sel value={dept} onChange={e=>setDept(e.target.value)} style={{width:'100%'}}><option value="">Choose department</option>{DEPTS.map(d=><option key={d} value={d}>{d}</option>)}</Sel>
+        <Inp type="email" placeholder="HOD's email (must have an NKÒ account)" value={email} onChange={e=>setEmail(e.target.value)} onKeyDown={e=>{if(e.key==='Enter')add();}}/>
+        <Btn size="sm" onClick={add} disabled={busy||!email.trim()||!dept}>{busy?'Adding…':'Add HOD'}</Btn>
+      </div>}
+    </div>
+  );
+}
+
+function ReconView({project,items,advances,reconEntries,purchaseOrders,payees=[],onAddAdvance,onUpdateAdvance,onAddEntry,onRemoveEntry,onUpdateEntry,onTopUp,onDeleteAdvance,isOwner,hods=[],myHodDepts=[],onInviteHod,onRemoveHod}){
   const{t:tr}=useLang();
-  const[showForm,setShowForm]=useState(false);const[rec,setRec]=useState({recipient:'',dept:'',amount:'',currency:'NGN',purpose:'',date_issued:today()});
-  const[showAll,setShowAll]=useState(false);
+  const isHodView=!isOwner&&myHodDepts.length>0;
+  const[showForm,setShowForm]=useState(false);const[rec,setRec]=useState({recipient:'',dept:isHodView?myHodDepts[0]:'',amount:'',currency:'NGN',purpose:'',date_issued:today()});
+  const[showAll,setShowAll]=useState(isHodView);
   if(!project)return<div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:40,textAlign:'center'}}><div style={{color:T.dim,fontFamily:'Inter,sans-serif'}}>Select a production first.</div></div>;
-  const pAdv=advances.filter(a=>a.project_id===project.id);
-  const pPOsPaid=(purchaseOrders||[]).filter(po=>po.project_id===project.id&&po.status==='Paid');
+  const inMyDepts=d=>!isHodView||myHodDepts.includes(d);
+  const pAdv=advances.filter(a=>a.project_id===project.id&&inMyDepts(a.dept));
+  const pPOsPaid=(purchaseOrders||[]).filter(po=>po.project_id===project.id&&po.status==='Paid'&&inMyDepts(po.dept));
   const isTopUp=e=>!!e.description?.startsWith('[CASH-IN]');const total=pAdv.reduce((s,a)=>s+Number(a.amount)+reconEntries.filter(e=>e.advance_id===a.id&&isTopUp(e)).reduce((x,e)=>x+Number(e.amount),0),0);const spent=pAdv.map(a=>reconEntries.filter(e=>e.advance_id===a.id&&!isTopUp(e)).reduce((x,e)=>x+Number(e.amount),0)).reduce((a,b)=>a+b,0);
-  const payList=payeeSpend(payees,items,project.id);
+  const payList=payeeSpend(payees,items,project.id).filter(x=>inMyDepts(x.dept));
   const activeDepts=[...new Set([...pAdv.map(a=>a.dept),...pPOsPaid.map(po=>po.dept),...payList.map(x=>x.dept)].filter(Boolean))];
   return(
     <div>
       <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>{tr('reconHeader')} — {project.name}</div><div style={{fontSize:14,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Everything spent — cash advances, paid purchase orders and payments to crew and cast, one feed per department.</div><div style={{marginTop:14}}><FS/></div></div>
-      <CostReportPanel project={project} items={items} advances={pAdv} reconEntries={reconEntries} paidPOs={pPOsPaid} payeePays={payList}/>
+      {isHodView&&<div style={{background:'rgba(212,175,55,.08)',border:`1px solid ${T.gold}`,borderRadius:10,padding:'12px 16px',marginBottom:16,fontFamily:'Inter,sans-serif',fontSize:13,color:T.cream}}>You're signed in as <strong>Head of Department</strong> for {myHodDepts.map(hodLabel).join(', ')}. Issue advances, log expenses and upload receipts for your department here — the producer sees every entry live.</div>}
+      {isOwner&&<HodPanel hods={hods} onInvite={onInviteHod} onRemove={onRemoveHod}/>}
+      {!isHodView&&<CostReportPanel project={project} items={items} advances={pAdv} reconEntries={reconEntries} paidPOs={pPOsPaid} payeePays={payList}/>}
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:20}}>
         <StatCard label="Advances" value={pAdv.length} sub="issued"/><StatCard label="Total issued" value={`${sym(project.base_currency)}${fmt(total)}`} sub={project.base_currency}/><StatCard label="Total spent" value={`${sym(project.base_currency)}${fmt(spent)}`} sub="logged"/><StatCard label="Reconciled" value={pAdv.filter(a=>a.status==='reconciled').length} sub="of total" accent={T.sage}/>
       </div>
@@ -8403,13 +8438,13 @@ function ReconView({project,items,advances,reconEntries,purchaseOrders,payees=[]
         <div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,marginBottom:12}}>{tr('newAdvance')}</div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:8}}>
           <Inp placeholder="Recipient name" value={rec.recipient} onChange={e=>setRec(p=>({...p,recipient:e.target.value}))}/>
-          <Sel value={rec.dept} onChange={e=>setRec(p=>({...p,dept:e.target.value}))} style={{width:'100%'}}><option value="">Department (optional)</option>{DEPTS.map(d=><option key={d} value={d}>{d}</option>)}</Sel>
+          <Sel value={rec.dept} onChange={e=>setRec(p=>({...p,dept:e.target.value}))} style={{width:'100%'}}>{!isHodView&&<option value="">Department (optional)</option>}{(isHodView?myHodDepts:DEPTS).map(d=><option key={d} value={d}>{d}</option>)}</Sel>
           <Inp type="number" placeholder="Amount" value={rec.amount} onChange={e=>setRec(p=>({...p,amount:e.target.value}))}/>
           <Sel value={rec.currency} onChange={e=>setRec(p=>({...p,currency:e.target.value}))} style={{width:'100%'}}>{CURRENCIES.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}</Sel>
           <Inp placeholder="Purpose" value={rec.purpose} onChange={e=>setRec(p=>({...p,purpose:e.target.value}))} style={{gridColumn:'span 2'}}/>
           <Inp type="date" value={rec.date_issued} onChange={e=>setRec(p=>({...p,date_issued:e.target.value}))} style={{gridColumn:'span 2'}}/>
         </div>
-        <div style={{display:'flex',gap:8}}><Btn size="sm" onClick={()=>{if(rec.recipient&&rec.amount){onAddAdvance({...rec,amount:Number(rec.amount),status:'open',project_id:project.id});setRec({recipient:'',dept:'',amount:'',currency:'NGN',purpose:'',date_issued:today()});setShowForm(false);}}}>{tr('issueAdvance').replace('+ ','')}</Btn><Btn size="sm" variant="ghost" onClick={()=>setShowForm(false)}>{tr('cancel')}</Btn></div>
+        <div style={{display:'flex',gap:8}}><Btn size="sm" onClick={()=>{if(rec.recipient&&rec.amount){onAddAdvance({...rec,amount:Number(rec.amount),status:'open',project_id:project.id});setRec({recipient:'',dept:isHodView?myHodDepts[0]:'',amount:'',currency:'NGN',purpose:'',date_issued:today()});setShowForm(false);}}}>{tr('issueAdvance').replace('+ ','')}</Btn><Btn size="sm" variant="ghost" onClick={()=>setShowForm(false)}>{tr('cancel')}</Btn></div>
       </div>}
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:16,flexWrap:'wrap',gap:8}}>
         <div style={{fontFamily:'Inter,sans-serif',fontSize:16,color:T.cream}}>By department</div>
@@ -22656,6 +22691,7 @@ function Workspace(){
     try{await signOut();}catch{setSignOutError('Could not sign out. Check your connection and try again.');}
   };
   const[view,setView]=useState(()=>initialCache.current?.view || 'dashboard');
+  const hodLandedRef=useRef(null);
   const[projects,setProjects]=useState(()=>initialCache.current?.projects || []);
   const[budgetItems,setBudgetItems]=useState(()=>initialCache.current?.budget_items || []);
   const[advances,setAdvances]=useState(()=>initialCache.current?.advances || []);
@@ -23077,8 +23113,18 @@ function Workspace(){
     }
     return null;
   };
+  // A head of department opening their production goes straight to Recon.
+  useEffect(()=>{
+    if(!currentId||!user?.id||hodLandedRef.current===currentId)return;
+    const proj=projects.find(p=>p.id===currentId);
+    if(!proj||proj.user_id===user.id)return;
+    const isHod=collaborators.some(c=>c.project_id===currentId&&c.user_id===user.id&&c.role==='hod');
+    const isSeat=collaborators.some(c=>c.project_id===currentId&&c.user_id===user.id&&c.role!=='hod');
+    if(isHod&&!isSeat){hodLandedRef.current=currentId;setView('recon');}
+  },[currentId,collaborators,projects,user?.id]);
   const MAX_COLLABORATORS = 4;
-  const inviteCollaborator=async(projectId,email)=>{
+  const inviteCollaborator=async(projectId,email,opts={})=>{
+    const asHod=opts.role==='hod';
     const proj=projects.find(p=>p.id===projectId);
     if(proj && proj.user_id!==user.id){
       alert("Only the production admin can share or invite collaborators.");
@@ -23086,8 +23132,8 @@ function Workspace(){
     }
     const cleanEmail = email.trim().toLowerCase();
     const existing = collaborators.filter(c=>c.project_id===projectId);
-    if(existing.length >= MAX_COLLABORATORS){
-      alert(`This production already has the maximum of ${MAX_COLLABORATORS} invited collaborators.`);
+    if(!asHod && existing.filter(isSeatCollab).length >= MAX_COLLABORATORS){
+      alert(`This production already has the maximum of ${MAX_COLLABORATORS} invited collaborators. Heads of department don't count — add them from the Recon page.`);
       return;
     }
     const{data:resolvedId,error:rErr}=await sb.rpc('resolve_user_by_email',{lookup_email:cleanEmail});
@@ -23095,12 +23141,16 @@ function Workspace(){
     if(!resolvedId){alert(`${cleanEmail} doesn't have an NKÒ account yet — ask them to sign up first, then try again.`);return;}
     if(resolvedId===user.id){alert("That's your own account — invite someone else to collaborate.");return;}
     if(existing.some(c=>c.user_id===resolvedId)){
-      alert(`${cleanEmail} is already an invited collaborator on this production.`);
+      alert(`${cleanEmail} is already on this production.`);
       return;
     }
     const newId = Math.random().toString(36).slice(2,10);
-    const{data,error}=await sb.from('project_collaborators').insert({id:newId,project_id:projectId,user_id:resolvedId,invited_by:user.id}).select().single();
-    if(error){alert(`Could not add collaborator: ${error.message}`);return;}
+    const row={id:newId,project_id:projectId,user_id:resolvedId,invited_by:user.id,...(asHod?{role:'hod',department:opts.department||null}:{})};
+    const{data,error}=await sb.from('project_collaborators').insert(row).select().single();
+    if(error){
+      if(asHod&&/role|department|column/i.test(error.message||'')){alert("Heads of department need a one-time database update. Run the SQL in docs/HOD_RECON_SETUP.sql in Supabase (SQL Editor), then try again.");return;}
+      alert(`Could not add ${asHod?'head of department':'collaborator'}: ${error.message}`);return;
+    }
     if(data){
       try{
         const cached = JSON.parse(localStorage.getItem('nko_collab_emails') || '{}');
@@ -23112,8 +23162,10 @@ function Workspace(){
       setCollaborators(p=>[...p.filter(c=>c.id!==data.id), dataWithEmail]);
       fetch('/api/send-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
         to:cleanEmail,
-        subject:`You've been added to ${proj?.name||'a production'} on NKÒ`,
-        html:`<p>${user.email} added you as a collaborator on <strong>${proj?.name||'a production'}</strong> on NKÒ.</p><p>Log in to NKÒ to see it: <a href="${window.location.origin}/app">${window.location.origin}/app</a></p>`,
+        subject:asHod?`You're Head of ${String(opts.department||'your department').replace(/^[A-Z]+\s*[-.]\s*/,'')} on ${proj?.name||'a production'} — NKÒ`:`You've been added to ${proj?.name||'a production'} on NKÒ`,
+        html:asHod
+          ?`<p>${user.email} added you as Head of Department for <strong>${opts.department||'your department'}</strong> on <strong>${proj?.name||'a production'}</strong> on NKÒ.</p><p>Log in to record your department's spending — cash advances, expenses and receipts — straight into the production's recon: <a href="${window.location.origin}/app">${window.location.origin}/app</a></p>`
+          :`<p>${user.email} added you as a collaborator on <strong>${proj?.name||'a production'}</strong> on NKÒ.</p><p>Log in to NKÒ to see it: <a href="${window.location.origin}/app">${window.location.origin}/app</a></p>`,
       })}).catch(()=>{});
     }
   };
@@ -23940,7 +23992,7 @@ function Workspace(){
           {/* {view==='dashboard'&&<GettingStarted projects={projects} budgetItems={budgetItems} scenes={scenes} scheduleDays={scheduleDays} advances={advances} purchaseOrders={purchaseOrdersCur} payees={payees} userId={user.id} onGo={v=>{if(!currentId&&projects[0])setCurrentId(projects[0].id);setView(v);}}/>} */}
           {(view==='overview'||(view==='dashboard'&&project))?(
             project?(
-              <ProductionDashboardView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} revenueItems={revenueItems.filter(r=>r.project_id===currentId)} collaborators={collaborators.filter(c=>c.project_id===currentId)} onBack={()=>{setCurrentId(null);setView('productions');}} onStudioDashboard={()=>{setCurrentId(null);setView('dashboard');}} onOpenBudget={()=>setView('budgets')} onOpenRecon={()=>setView('recon')} onNavigate={v=>setView(v)} onInviteCollaborator={inviteCollaborator} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onOpenUploadScript={()=>{setBreakdownOpenUpload(true);setView('breakdown');}}/>
+              <ProductionDashboardView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} revenueItems={revenueItems.filter(r=>r.project_id===currentId)} collaborators={collaborators.filter(c=>c.project_id===currentId&&isSeatCollab(c))} onBack={()=>{setCurrentId(null);setView('productions');}} onStudioDashboard={()=>{setCurrentId(null);setView('dashboard');}} onOpenBudget={()=>setView('budgets')} onOpenRecon={()=>setView('recon')} onNavigate={v=>setView(v)} onInviteCollaborator={inviteCollaborator} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onOpenUploadScript={()=>{setBreakdownOpenUpload(true);setView('breakdown');}}/>
             ):(
               <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:14,padding:40,textAlign:'center'}}>
                 <div style={{fontFamily:'Inter,sans-serif',fontSize:16,fontWeight:600,color:T.cream,marginBottom:6}}>No production selected</div>
@@ -23949,17 +24001,17 @@ function Workspace(){
               </div>
             )
           ):(
-            view==='dashboard'&&<DashboardView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
+            view==='dashboard'&&<DashboardView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
           )}
           {view==='productions'&&(
-            <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
+            <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
           )}
           {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
           {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onRemoveDays={removeScheduleDays} onClearDays={clearScheduleDays} onUpdateScene={updateScene} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
           {view==='revenue'&&<RevenueView project={project} items={revenueItems} onAdd={addRevenueItem} onUpdate={updateRevenueItem} onRemove={removeRevenueItem} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
-          {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrdersCur} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id}/>}
+          {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrdersCur} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id} hods={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod')} myHodDepts={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod'&&c.user_id===user.id).map(c=>c.department).filter(Boolean)} onInviteHod={(email,department)=>inviteCollaborator(currentId,email,{role:'hod',department})} onRemoveHod={id=>removeCollaborator(id,currentId)}/>}
           {view==='payments'&&<PaymentsView project={project} items={pBudget} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddPayee={addPayee} onAddPayment={addPayment} onRemovePayment={removePayment} onAttachReceipt={attachReceipt} onUpdatePayee={updatePayee} onUpdatePayment={updatePayment} onDeletePayee={deletePayee} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='po'&&<PurchaseOrdersView project={project} items={pBudget} purchaseOrders={purchaseOrdersCur} onCreatePO={addPO} onUpdatePO={updatePO} onDeletePO={deletePO} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='market'&&<MarketplaceView project={project} userId={user.id} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''} userEmail={user?.email||''} userRole={user?.user_metadata?.role||''}/>}
