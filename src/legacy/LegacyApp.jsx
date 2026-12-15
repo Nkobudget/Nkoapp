@@ -87,6 +87,7 @@ import {
   Users,
   Wallet,
   X,
+  Keyboard,
 } from 'lucide-react';
 
 /* ── Supabase ── */
@@ -1666,6 +1667,57 @@ function TopBar({view,setView,projects,currentId,onSelect,onCreate,searchQuery,o
         </div>
       </div>
     </div>
+  );
+}
+/* Keyboard shortcuts list — opens with ?, or from the Budget page's ⋯ menu. */
+const SHORTCUTS=[
+  ['Ctrl + Z','Undo your last change'],
+  ['Ctrl + Shift + Z or Ctrl + Y','Redo'],
+  ['Ctrl + D','Delete the line you’re on or pointing at'],
+  ['Ctrl + S','Save (NKÒ already saves automatically)'],
+  ['Ctrl + K or /','Jump to search'],
+  ['Ctrl + C / V / X / A','Copy, paste, cut, select all — inside any box'],
+  ['Esc','Close a pop-up'],
+  ['?','Show or hide this list'],
+];
+function ShortcutsModal({open,onClose}){
+  const mob=useIsMobile();
+  const closeRef=useRef(null);
+  useEffect(()=>{
+    if(!open)return;
+    const onKey=e=>{if(e.key==='Escape')onClose();};
+    window.addEventListener('keydown',onKey);
+    closeRef.current?.focus();
+    return()=>window.removeEventListener('keydown',onKey);
+  },[open,onClose]);
+  return(
+    <AnimatePresence>
+      {open&&(
+        <motion.div key="nko-shortcuts" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} transition={{duration:0.14}}
+          onMouseDown={e=>{if(e.target===e.currentTarget)onClose();}}
+          style={{position:'fixed',inset:0,zIndex:200,background:'rgba(0,0,0,0.55)',display:'flex',alignItems:'center',justifyContent:'center',padding:16}}>
+          <motion.div role="dialog" aria-modal="true" aria-labelledby="nko-shortcuts-title"
+            initial={{opacity:0,y:8,scale:0.98}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:8,scale:0.98}} transition={{duration:0.16,ease:EASE_OUT}}
+            style={{width:'100%',maxWidth:404,maxHeight:'calc(100svh - 32px)',overflowY:'auto',background:'#141414',border:'1px solid rgba(245,166,35,0.6)',borderRadius:12,padding:'18px 18px 14px',boxShadow:'0 24px 60px rgba(0,0,0,0.7)',fontFamily:'Inter,sans-serif'}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}>
+              <h2 id="nko-shortcuts-title" style={{margin:0,fontSize:15,fontWeight:600,color:'#F5F4F0'}}>Keyboard shortcuts</h2>
+              <button ref={closeRef} type="button" onClick={onClose} style={{background:'none',border:'none',padding:'4px 2px',color:'#D4D4D8',fontSize:12.5,fontFamily:'inherit',cursor:'pointer'}}>Close</button>
+            </div>
+            <dl style={{margin:0}}>
+              {SHORTCUTS.map(([keys,what])=>(
+                <div key={keys} style={{display:'flex',justifyContent:'space-between',alignItems:mob?'flex-start':'center',flexDirection:mob?'column':'row',gap:mob?3:16,padding:'8px 0',borderBottom:'1px solid #26262A'}}>
+                  <dt style={{fontFamily:'IBM Plex Mono,monospace',fontSize:11.5,color:'#F5C451',whiteSpace:'nowrap'}}>{keys}</dt>
+                  <dd style={{margin:0,fontSize:12.5,color:'#D4D4D8',textAlign:mob?'left':'right'}}>{what}</dd>
+                </div>
+              ))}
+            </dl>
+            <p style={{margin:'12px 0 0',fontSize:11,lineHeight:1.55,color:'#A1A1AA'}}>
+              Undo covers budget lines, revenue, advances, expenses, scenes, payee details and purchase order edits. Deleting a purchase order, payee or payment also deletes its receipt file, so those can’t be undone.
+            </p>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 function AskNkoPanel({open,onClose,userEmail,projects=[],budgetItems=[],advances=[],reconEntries=[],payees=[],purchaseOrders=[],defaultCurrency='NGN',onOpenMarketplace}){
@@ -6629,6 +6681,12 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                       Icon:History,
                       onClick:()=>{setShowMoreMenu(false);setShowHistory(true);},
                     },
+                    {
+                      id:'shortcuts',
+                      label:'Keyboard shortcuts',
+                      Icon:Keyboard,
+                      onClick:()=>{setShowMoreMenu(false);window.dispatchEvent(new window.Event('nko:shortcuts'));},
+                    },
                     ...(isOwner&&onResetBudget&&pItems.length>0?[{
                       id:'reset',
                       label:'Reset budget',
@@ -7823,7 +7881,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                                           const isEditing = editingId === item.id;
                                           const durationLabel = item.duration || ((item.unit==='day'||item.unit==='week') && Number(item.qty)>0 ? `${item.qty} ${item.unit}${Number(item.qty)===1?'':'s'}` : '—');
                                           return(
-                                            <tr key={item.id} style={{borderBottom:'1px solid #131317'}}>
+                                            <tr key={item.id} data-nko-row={`budget:${item.id}`} style={{borderBottom:'1px solid #131317'}}>
                                               <td style={{padding:'9px 12px 9px 16px',color:'#F5F5F0',fontWeight:500,minWidth:170}}>
                                                 {isEditing?(
                                                   <Inp value={editDraft.description} onChange={e=>setEditDraft(d=>({...d,description:e.target.value}))} placeholder="Line description" style={{padding:'5px 8px',fontSize:11.5}}/>
@@ -8237,7 +8295,7 @@ function AdvanceCard({advance,entries,onUpdate,onAddEntry,onRemoveEntry,onUpdate
             <div style={{display:'flex',gap:8}}><Btn size="sm" onClick={()=>saveEdit(en)}>Save</Btn><Btn size="sm" variant="ghost" onClick={()=>setEditingId(null)}>Cancel</Btn></div>
           </div>
         );
-        return<div key={en.id} onClick={()=>startEdit(en)} style={{display:'flex',justifyContent:'space-between',padding:'6px 0',borderBottom:`1px solid ${T.line}`,gap:8,cursor:'pointer'}}><div style={{flex:1}}>{cat&&<span style={{fontSize:9,background:isIn?'rgba(82,176,122,.2)':T.hi,color:isIn?T.sage:T.gold,borderRadius:4,padding:'1px 5px',marginRight:5,fontFamily:'Inter,sans-serif',fontWeight:700}}>{isIn?'CASH IN':cat}</span>}<span style={{color:T.cream,fontFamily:'Inter,sans-serif',fontSize:12}}>{desc}</span>{en.date&&<div style={{color:T.dim,fontSize:10,marginTop:1}}>{en.date}</div>}</div><div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}><span style={{fontFamily:'IBM Plex Mono,monospace',color:isIn?T.sage:T.cream,fontSize:12}}>{isIn?'+':''}{sym(advance.currency)}{fmt(en.amount)}</span><span style={{color:T.faint,fontSize:12}}>✎</span><button onClick={e=>{e.stopPropagation();onRemoveEntry(en.id);}} style={{color:T.faint,fontSize:16,cursor:'pointer',background:'none',border:'none'}}>×</button></div></div>;})}
+        return<div key={en.id} data-nko-row={`expense:${en.id}`} onClick={()=>startEdit(en)} style={{display:'flex',justifyContent:'space-between',padding:'6px 0',borderBottom:`1px solid ${T.line}`,gap:8,cursor:'pointer'}}><div style={{flex:1}}>{cat&&<span style={{fontSize:9,background:isIn?'rgba(82,176,122,.2)':T.hi,color:isIn?T.sage:T.gold,borderRadius:4,padding:'1px 5px',marginRight:5,fontFamily:'Inter,sans-serif',fontWeight:700}}>{isIn?'CASH IN':cat}</span>}<span style={{color:T.cream,fontFamily:'Inter,sans-serif',fontSize:12}}>{desc}</span>{en.date&&<div style={{color:T.dim,fontSize:10,marginTop:1}}>{en.date}</div>}</div><div style={{display:'flex',alignItems:'center',gap:8,flexShrink:0}}><span style={{fontFamily:'IBM Plex Mono,monospace',color:isIn?T.sage:T.cream,fontSize:12}}>{isIn?'+':''}{sym(advance.currency)}{fmt(en.amount)}</span><span style={{color:T.faint,fontSize:12}}>✎</span><button onClick={e=>{e.stopPropagation();onRemoveEntry(en.id);}} style={{color:T.faint,fontSize:16,cursor:'pointer',background:'none',border:'none'}}>×</button></div></div>;})}
         <div style={{display:'flex',justifyContent:'space-between',padding:'6px 0',fontSize:12,fontFamily:'Inter,sans-serif'}}><span style={{color:T.dim}}>{entries.length} expense{entries.length!==1?'s':''}</span><span style={{fontFamily:'IBM Plex Mono,monospace',color:bal<0?T.coral:T.gold,fontWeight:700}}>{sym(advance.currency)}{fmt(spent)}</span></div>
       </div>}
       {show&&<div style={{padding:'10px 16px',borderTop:`1px solid ${T.line}`,background:T.hi,display:'flex',flexDirection:'column',gap:8}}>
@@ -8779,7 +8837,7 @@ function RevenueView({project,items,onAdd,onUpdate,onRemove,isOwner}){
       </div>
       {pItems.length===0?<div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:32,textAlign:'center'}}><div style={{color:T.dim,fontFamily:'Inter,sans-serif'}}>No revenue logged yet for this production.</div></div>:
       pItems.slice().reverse().map(i=>(
-        <div key={i.id} style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:14,marginBottom:8,display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
+        <div key={i.id} data-nko-row={`revenue:${i.id}`} style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:14,marginBottom:8,display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
           <div>
             <div style={{color:T.cream,fontSize:13,fontWeight:600}}>{i.description||i.source} <span style={{color:T.dim,fontWeight:400,fontSize:11}}>· {i.source}</span></div>
             <div style={{color:T.dim,fontSize:11,marginTop:2}}>{i.date}</div>
@@ -20236,6 +20294,7 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
                   return(
                     <div
                       key={sc.id||sc.sceneNumber}
+                      data-nko-row={sc.id?`scene:${sc.id}`:undefined}
                       role="button"
                       tabIndex={0}
                       onClick={()=>{setPendingNewScene(null);setSelectedScene(sc);}}
@@ -20317,6 +20376,7 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
                       return(
                         <tr
                           key={sc.id||sc.sceneNumber}
+                          data-nko-row={sc.id?`scene:${sc.id}`:undefined}
                           onClick={()=>{setPendingNewScene(null);setSelectedScene(sc);}}
                           style={{borderBottom:'1px solid #151518',background:isSelected?'rgba(255,179,71,0.04)':'transparent',transition:'background 0.14s ease',cursor:'pointer'}}
                           onMouseEnter={e=>{if(!isSelected)e.currentTarget.style.background='rgba(255,255,255,0.02)';}}
@@ -22686,6 +22746,10 @@ function Workspace(){
   const{user,signOut}=useAuth();
   const[searchQuery,setSearchQuery]=useState('');
   const[askOpen,setAskOpen]=useState(false);
+  const[showShortcuts,setShowShortcuts]=useState(false);
+  const historyRef=useRef({undo:[],redo:[]}); // undo/redo steps: {label,key,at,undo,redo}
+  const hoverRowRef=useRef(null);              // the row under the mouse, for Ctrl + D
+  const shortcutOpsRef=useRef({});             // latest delete functions, for the keyboard handler
   const cacheKey = user ? `nko_cache_ws_${user.id}` : null;
   const initialCache = useRef(null);
   if (!initialCache.current && cacheKey) {
@@ -23280,6 +23344,49 @@ function Workspace(){
       toast.error('Could not delete production', failed[0].error?.message || 'Database error.');
     }
   };
+  /* ── Undo / redo (Ctrl + Z, Ctrl + Shift + Z / Ctrl + Y) ──
+     Each change records how to reverse it. Steps replay through the raw helpers below, which write
+     to the database and the screen without recording again. Quick edits to the same line merge
+     into one step. Deleting a purchase order, payee or payment also deletes its receipt file,
+     so those are not recorded. */
+  const pickFields=(row,upd)=>Object.fromEntries(Object.keys(upd||{}).map(k=>[k,row?.[k]??null]));
+  const recordChange=(label,undo,redo,key)=>{
+    const h=historyRef.current;const top=h.undo[h.undo.length-1];const now=Date.now();
+    if(key&&top&&top.key===key&&now-top.at<1500){top.redo=redo;top.at=now;h.redo=[];return;}
+    h.undo.push({label,key,at:now,undo,redo});
+    if(h.undo.length>100)h.undo.shift();
+    h.redo=[];
+  };
+  const runHistory=async dir=>{
+    const h=historyRef.current;const from=dir==='undo'?h.undo:h.redo;const to=dir==='undo'?h.redo:h.undo;
+    const step=from.pop();
+    if(!step){toast.info(dir==='undo'?'Nothing to undo':'Nothing to redo');return;}
+    try{await step[dir]();step.key=null;to.push(step);toast.success(dir==='undo'?'Undone':'Redone',step.label);}
+    catch(e){toast.error(dir==='undo'?'Could not undo':'Could not redo',e?.message||'Database error.');}
+  };
+  const undoSetters={budget_items:setBudgetItems,revenue_items:setRevenueItems,advances:setAdvances,recon_entries:setReconEntries,payees:setPayees,purchase_orders:setPurchaseOrders};
+  const rawUpdate=async(table,id,fields)=>{
+    undoSetters[table](p=>p.map(r=>r.id===id?{...r,...fields}:r));
+    const{error}=await sb.from(table).update(fields).eq('id',id);if(error)throw error;
+  };
+  const rawInsert=async(table,rows)=>{
+    const list=[].concat(rows);
+    const{data,error}=await sb.from(table).insert(list).select();if(error)throw error;
+    const back=data?.length?data:list;
+    undoSetters[table](p=>[...p.filter(r=>!back.some(x=>x.id===r.id)),...back]);
+  };
+  const rawDelete=async(table,ids)=>{
+    const list=[].concat(ids);
+    undoSetters[table](p=>p.filter(r=>!list.includes(r.id)));
+    const{error}=await sb.from(table).delete().in('id',list);if(error)throw error;
+  };
+  // Deleted budget lines and scenes are remembered so a stale cache can't bring them back; undo has to forget them again.
+  const markDeleted=(kind,ids,deleted)=>{try{const k=`nko_del_${kind}_${user.id}`;const cur=JSON.parse(localStorage.getItem(k)||'[]').map(String);const set=ids.map(String);localStorage.setItem(k,JSON.stringify(deleted?[...new Set([...cur,...set])]:cur.filter(x=>!set.includes(x))));}catch{}};
+  const sceneDbRow=sc=>{const{id,project_id,...rest}=sc;return{id,project_id:project_id||currentId,user_id:user.id,data:rest};};
+  const rawSceneInsert=async sc=>{const{error}=await sb.from('scenes').insert(sceneDbRow(sc));if(error)throw error;markDeleted('sc',[sc.id],false);setScenes(p=>[...p.filter(x=>x.id!==sc.id),sc]);};
+  const rawSceneDelete=async sc=>{setScenes(p=>p.filter(x=>x.id!==sc.id));markDeleted('sc',[sc.id],true);const{error}=await sb.from('scenes').delete().eq('id',sc.id);if(error)throw error;};
+  const rawSceneSet=async sc=>{setScenes(p=>p.map(x=>x.id===sc.id?sc:x));const{data}=sceneDbRow(sc);const{error}=await sb.from('scenes').update({data}).eq('id',sc.id);if(error)throw error;};
+
   const addBudgetItem=async arg=>{
     const payload=typeof arg==='string'?{dept:arg,description:'',qty:1,unit:'flat',rate:0}:{dept:arg.dept,description:arg.description||'',qty:Number(arg.qty)||1,unit:arg.unit||'flat',rate:Number(arg.rate)||0};
     const row={project_id:currentId,user_id:user.id,currency:project?.base_currency||'NGN',...payload};
@@ -23292,21 +23399,31 @@ function Workspace(){
     }
     setBudgetItems(p=>[...p,saved]);
     broadcastActivity('added a budget line');
+    recordChange('Added a budget line',
+      async()=>{markDeleted('bi',[saved.id],true);await rawDelete('budget_items',saved.id);},
+      async()=>{markDeleted('bi',[saved.id],false);await rawInsert('budget_items',saved);});
   };
   const addRevenueItem=async item=>{
     const{data,error}=await sb.from('revenue_items').insert({id:Math.random().toString(36).slice(2,10),...item,user_id:user.id}).select().single();
     if(error){alert(`Could not add revenue line: ${error.message}`);return;}
-    if(data)setRevenueItems(p=>[...p,data]);
+    if(data){
+      setRevenueItems(p=>[...p,data]);
+      recordChange('Added a revenue line',()=>rawDelete('revenue_items',data.id),()=>rawInsert('revenue_items',data));
+    }
   };
   const updateRevenueItem=async(id,upd)=>{
+    const prev=revenueItems.find(i=>i.id===id);
     setRevenueItems(p=>p.map(i=>i.id===id?{...i,...upd}:i));
     const{error}=await sb.from('revenue_items').update(upd).eq('id',id);
-    if(error)alert(`Could not update revenue line: ${error.message}`);
+    if(error){alert(`Could not update revenue line: ${error.message}`);return;}
+    if(prev){const before=pickFields(prev,upd);recordChange('Edited a revenue line',()=>rawUpdate('revenue_items',id,before),()=>rawUpdate('revenue_items',id,upd),`rev:${id}:${Object.keys(upd).join()}`);}
   };
   const removeRevenueItem=async id=>{
+    const gone=revenueItems.find(i=>i.id===id);
     setRevenueItems(p=>p.filter(i=>i.id!==id));
     const{error}=await sb.from('revenue_items').delete().eq('id',id);
-    if(error)alert(`Could not delete revenue line: ${error.message}`);
+    if(error){alert(`Could not delete revenue line: ${error.message}`);return false;}
+    if(gone)recordChange('Deleted a revenue line',()=>rawInsert('revenue_items',gone),()=>rawDelete('revenue_items',id));
   };
   const setContingency=async(value,items)=>{
     const existing=items.find(i=>i.dept==='V - Production Support'&&i.description==='Contingency');
@@ -23324,6 +23441,7 @@ function Workspace(){
     if(error)alert(`Could not save target: ${error.message}`);
   };
   const updateBudgetItem=async(id,upd)=>{
+    const prev=budgetItems.find(i=>i.id===id);
     setBudgetItems(p=>p.map(i=>i.id===id?{...i,...upd}:i));
     broadcastActivity('updated a budget line');
     const{error}=await sb.from('budget_items').update(upd).eq('id',id);
@@ -23331,13 +23449,20 @@ function Workspace(){
       alert(`Could not save that change: ${error.message}`);
       const{data}=await sb.from('budget_items').select('*').eq('id',id).single();
       if(data)setBudgetItems(p=>p.map(i=>i.id===id?data:i));
+      return;
     }
+    if(prev){const before=pickFields(prev,upd);recordChange('Edited a budget line',()=>rawUpdate('budget_items',id,before),()=>rawUpdate('budget_items',id,upd),`bi:${id}:${Object.keys(upd).join()}`);}
   };
   const removeBudgetItem=async id=>{
-    try{const k=`nko_del_bi_${user.id}`;const cur=JSON.parse(localStorage.getItem(k)||'[]');if(!cur.includes(String(id)))localStorage.setItem(k,JSON.stringify([...cur,String(id)]));}catch{}
+    const gone=budgetItems.find(i=>i.id===id);
+    markDeleted('bi',[id],true);
     setBudgetItems(p=>p.filter(i=>i.id!==id));
     broadcastActivity('removed a budget line');
-    await sb.from('budget_items').delete().eq('id',id);
+    const{error}=await sb.from('budget_items').delete().eq('id',id);
+    if(error){markDeleted('bi',[id],false);if(gone)setBudgetItems(p=>[...p,gone]);alert(`Could not delete that line: ${error.message}`);return false;}
+    if(gone)recordChange('Deleted a budget line',
+      async()=>{markDeleted('bi',[id],false);await rawInsert('budget_items',gone);},
+      async()=>{markDeleted('bi',[id],true);await rawDelete('budget_items',id);});
   };
   /* Clear every budget line on the current production so the producer can start again. */
   const resetBudget=async()=>{
@@ -23473,19 +23598,30 @@ function Workspace(){
     broadcastActivity('applied script budget');
     return true;
   };
-  const addAdvance=async a=>{const{data,error}=await sb.from('advances').insert({...a,user_id:user.id}).select().single();if(error){alert(`Could not save advance: ${error.message}`);return;}if(data){setAdvances(p=>[...p,data]);broadcastActivity('created an advance');}};
-  const updateAdvance=async(id,upd)=>{setAdvances(p=>p.map(a=>a.id===id?{...a,...upd}:a));const{error}=await sb.from('advances').update(upd).eq('id',id);if(error)alert(`Could not update advance: ${error.message}`);};
-  const addReconEntry=async e=>{const{data,error}=await sb.from('recon_entries').insert({...e,user_id:user.id}).select().single();if(error){alert(`Could not save expense: ${error.message}`);return;}if(data){setReconEntries(p=>[...p,data]);broadcastActivity('logged an expense');}};
+  const addAdvance=async a=>{const{data,error}=await sb.from('advances').insert({...a,user_id:user.id}).select().single();if(error){alert(`Could not save advance: ${error.message}`);return;}if(data){setAdvances(p=>[...p,data]);broadcastActivity('created an advance');recordChange('Created an advance',()=>rawDelete('advances',data.id),()=>rawInsert('advances',data));}};
+  const updateAdvance=async(id,upd)=>{const prev=advances.find(a=>a.id===id);setAdvances(p=>p.map(a=>a.id===id?{...a,...upd}:a));const{error}=await sb.from('advances').update(upd).eq('id',id);if(error){alert(`Could not update advance: ${error.message}`);return;}if(prev){const before=pickFields(prev,upd);recordChange('Edited an advance',()=>rawUpdate('advances',id,before),()=>rawUpdate('advances',id,upd),`adv:${id}:${Object.keys(upd).join()}`);}};
+  const addReconEntry=async e=>{const{data,error}=await sb.from('recon_entries').insert({...e,user_id:user.id}).select().single();if(error){alert(`Could not save expense: ${error.message}`);return;}if(data){setReconEntries(p=>[...p,data]);broadcastActivity('logged an expense');recordChange('Logged an expense',()=>rawDelete('recon_entries',data.id),()=>rawInsert('recon_entries',data));}};
   /* Top-up an advance — increases the amount when more cash is received */
   const topUpAdvance=async(id,extra)=>{
     const{data,error}=await sb.from('recon_entries').insert({advance_id:id,user_id:user.id,description:'[CASH-IN] Top-up received',amount:Number(extra),date:today()}).select().single();
     if(error){alert(`Could not top up: ${error.message}`);return;}
     if(data)setReconEntries(p=>[...p,data]);
+    const prevStatus=advances.find(a=>a.id===id)?.status;
     setAdvances(p=>p.map(a=>a.id===id&&a.status==='reconciled'?{...a,status:'open'}:a));
     await sb.from('advances').update({status:'open'}).eq('id',id);
+    if(data)recordChange('Topped up an advance',
+      async()=>{await rawDelete('recon_entries',data.id);if(prevStatus&&prevStatus!=='open')await rawUpdate('advances',id,{status:prevStatus});},
+      async()=>{await rawInsert('recon_entries',data);await rawUpdate('advances',id,{status:'open'});});
   };
-  const removeReconEntry=async id=>{setReconEntries(p=>p.filter(e=>e.id!==id));await sb.from('recon_entries').delete().eq('id',id);};
+  const removeReconEntry=async id=>{
+    const gone=reconEntries.find(e=>e.id===id);
+    setReconEntries(p=>p.filter(e=>e.id!==id));
+    const{error}=await sb.from('recon_entries').delete().eq('id',id);
+    if(error){if(gone)setReconEntries(p=>[...p,gone]);alert(`Could not delete that expense: ${error.message}`);return false;}
+    if(gone)recordChange('Deleted an expense',()=>rawInsert('recon_entries',gone),()=>rawDelete('recon_entries',id));
+  };
   const removeAdvance=async id=>{
+    const goneAdv=advances.find(a=>a.id===id);const goneEntries=reconEntries.filter(e=>e.advance_id===id);
     // Entries first, then the advance — nothing is removed from the screen unless the database accepted it.
     const{error:eErr}=await sb.from('recon_entries').delete().eq('advance_id',id);
     if(eErr){alert(`Could not delete this advance's logged expenses: ${eErr.message}`);return;}
@@ -23493,11 +23629,16 @@ function Workspace(){
     if(aErr){alert(`Could not delete the advance: ${aErr.message}`);return;}
     setReconEntries(p=>p.filter(e=>e.advance_id!==id));
     setAdvances(p=>p.filter(a=>a.id!==id));
+    if(goneAdv)recordChange('Deleted an advance',
+      async()=>{await rawInsert('advances',goneAdv);if(goneEntries.length)await rawInsert('recon_entries',goneEntries);},
+      async()=>{if(goneEntries.length)await rawDelete('recon_entries',goneEntries.map(e=>e.id));await rawDelete('advances',id);});
   };
   const updateReconEntry=async(id,upd)=>{
+    const prev=reconEntries.find(e=>e.id===id);
     setReconEntries(p=>p.map(e=>e.id===id?{...e,...upd}:e));
     const{error}=await sb.from('recon_entries').update(upd).eq('id',id);
-    if(error)alert(`Could not save the change: ${error.message}`);
+    if(error){alert(`Could not save the change: ${error.message}`);return;}
+    if(prev){const before=pickFields(prev,upd);recordChange('Edited an expense',()=>rawUpdate('recon_entries',id,before),()=>rawUpdate('recon_entries',id,upd),`rec:${id}:${Object.keys(upd).join()}`);}
   };
   /* Scene breakdown persistence — stores the full scene object in a JSONB 'data' column */
   const addScene=async sc=>{
@@ -23507,6 +23648,7 @@ function Workspace(){
     const saved=(!error&&data)?normalizeScene({...(data.data||data),id:data.id,project_id:data.project_id}):normalizeScene({...rest,id,project_id:currentId});
     setScenes(p=>[...p,saved]);
     broadcastActivity('added a scene');
+    if(!error&&data)recordChange('Added a scene',()=>rawSceneDelete(saved),()=>rawSceneInsert(saved));
     return saved;
   };
   const addScenesBatch=async(scenesArr, scriptName, overrideProjectId)=>{
@@ -23629,12 +23771,16 @@ function Workspace(){
     setScenes(p=>p.map(s=>s.id===id?normalizeScene({...s,...upd}):s));
     const merged=scenes.find(s=>s.id===id);
     const{id:_omit,project_id:_omit2,...rest}={...merged,...upd};
-    await sb.from('scenes').update({data:rest}).eq('id',id);
+    const{error}=await sb.from('scenes').update({data:rest}).eq('id',id);
+    if(!error&&merged){const after=normalizeScene({...merged,...upd});recordChange('Edited a scene',()=>rawSceneSet(merged),()=>rawSceneSet(after),`sc:${id}:${Object.keys(upd||{}).join()}`);}
   };
   const deleteScene=async id=>{
-    try{const k=`nko_del_sc_${user.id}`;const cur=JSON.parse(localStorage.getItem(k)||'[]');if(!cur.includes(String(id)))localStorage.setItem(k,JSON.stringify([...cur,String(id)]));}catch{}
+    const gone=scenes.find(s=>s.id===id);
+    markDeleted('sc',[id],true);
     setScenes(p=>p.filter(s=>s.id!==id));
-    await sb.from('scenes').delete().eq('id',id);
+    const{error}=await sb.from('scenes').delete().eq('id',id);
+    if(error){markDeleted('sc',[id],false);if(gone)setScenes(p=>[...p,gone]);toast.error('Could not delete that scene',error.message);return false;}
+    if(gone)recordChange('Deleted a scene',()=>rawSceneInsert(gone),()=>rawSceneDelete(gone));
   };
   const dedupeScenes=async projectId=>{
     const pScenes=scenes.filter(s=>s.project_id===projectId);
@@ -23925,7 +24071,8 @@ function Workspace(){
     const prev=payees.find(x=>x.id===id);if(!prev)return;
     setPayees(p=>p.map(x=>x.id===id?{...x,...upd}:x));
     const{error}=await sb.from('payees').update(upd).eq('id',id);
-    if(error){setPayees(p=>p.map(x=>x.id===id?prev:x));alert(`Could not save the change: ${error.message}`);}
+    if(error){setPayees(p=>p.map(x=>x.id===id?prev:x));alert(`Could not save the change: ${error.message}`);return;}
+    const before=pickFields(prev,upd);recordChange('Edited payee details',()=>rawUpdate('payees',id,before),()=>rawUpdate('payees',id,upd),`pay:${id}:${Object.keys(upd).join()}`);
   };
   const updatePayment=async(pid,idx,upd)=>{
     const payee=payees.find(x=>x.id===pid);if(!payee)return;
@@ -23964,6 +24111,7 @@ function Workspace(){
     setPurchaseOrders(p=>p.map(po=>po.id===id?{...po,...upd}:po));
     const{error}=await sb.from('purchase_orders').update(upd).eq('id',id);
     if(error){if(prev)setPurchaseOrders(p=>p.map(po=>po.id===id?prev:po));alert(`Could not update purchase order: ${error.message}`);return false;}
+    if(prev){const before=pickFields(prev,upd);recordChange('Edited a purchase order',()=>rawUpdate('purchase_orders',id,before),()=>rawUpdate('purchase_orders',id,upd),`po:${id}:${Object.keys(upd).join()}`);}
     return true;
   };
   const deletePO=async id=>{
@@ -23976,6 +24124,55 @@ function Workspace(){
   };
 
   const pReconEntries=reconEntries.filter(e=>pAdvances.some(a=>a.id===e.advance_id));
+
+  /* ── Keyboard shortcuts (the list opens with ?) ──
+     Ctrl + D deletes the row the cursor is in, or the one under the mouse: rows carry
+     data-nko-row="budget:<id>" | "revenue:<id>" | "expense:<id>" | "scene:<id>". */
+  const closeShortcuts=useCallback(()=>setShowShortcuts(false),[]);
+  shortcutOpsRef.current={
+    runHistory,
+    budget:{remove:removeBudgetItem,label:'Budget line deleted'},
+    revenue:{remove:removeRevenueItem,label:'Revenue line deleted'},
+    expense:{remove:removeReconEntry,label:'Expense deleted'},
+    scene:{remove:deleteScene,label:'Scene deleted'},
+  };
+  useEffect(()=>{
+    const onOver=e=>{hoverRowRef.current=e.target?.closest?.('[data-nko-row]')||null;};
+    const onOpen=()=>setShowShortcuts(true);
+    const typing=el=>!!el&&(el.isContentEditable||el.tagName==='TEXTAREA'||el.tagName==='SELECT'||(el.tagName==='INPUT'&&!['checkbox','radio','button','submit','reset','range','color','file'].includes(el.type)));
+    const onKey=e=>{
+      const mod=e.ctrlKey||e.metaKey;const k=String(e.key||'').toLowerCase();const inField=typing(e.target);
+      if(mod&&!e.altKey&&(k==='z'||k==='y')){
+        if(inField)return; // the box's own undo for what you're typing
+        e.preventDefault();
+        shortcutOpsRef.current.runHistory((k==='y'||e.shiftKey)?'redo':'undo');
+        return;
+      }
+      if(mod&&!e.altKey&&k==='s'){e.preventDefault();toast.info('NKÒ saves automatically','Every change is saved as you make it.');return;}
+      if((mod&&!e.altKey&&k==='k')||(!mod&&!e.altKey&&e.key==='/'&&!inField)){
+        e.preventDefault();
+        // The page's first visible search box: marked type="search", or labelled / placeholdered "Search…".
+        const box=[...document.querySelectorAll('input[type="search"],input[aria-label^="Search"],input[placeholder^="Search"]')].find(el=>el.offsetParent!==null&&!el.disabled);
+        if(box){box.focus();box.select?.();}else toast.info('No search on this page','Open a page with a search box, such as Productions, Budgets or Breakdown.');
+        return;
+      }
+      if(mod&&!e.altKey&&!e.shiftKey&&k==='d'){
+        e.preventDefault();
+        const fromFocus=document.activeElement?.closest?.('[data-nko-row]');
+        const row=fromFocus||(hoverRowRef.current?.isConnected?hoverRowRef.current:null);
+        const[kind,...rest]=String(row?.getAttribute('data-nko-row')||'').split(':');const id=rest.join(':');
+        const op=shortcutOpsRef.current[kind];
+        if(!op||!id){toast.info('Nothing to delete','Point at a budget line, revenue line, expense or scene, then press Ctrl + D.');return;}
+        Promise.resolve(op.remove(id)).then(ok=>{if(ok!==false)toast.success(op.label,'Press Ctrl + Z to undo.');});
+        return;
+      }
+      if(!mod&&!e.altKey&&e.key==='?'&&!inField){e.preventDefault();setShowShortcuts(o=>!o);}
+    };
+    document.addEventListener('mouseover',onOver);
+    window.addEventListener('keydown',onKey);
+    window.addEventListener('nko:shortcuts',onOpen);
+    return()=>{document.removeEventListener('mouseover',onOver);window.removeEventListener('keydown',onKey);window.removeEventListener('nko:shortcuts',onOpen);};
+  },[]);
 
   if(loadState!=='ready')return <main className="flex min-h-svh items-center justify-center bg-palette-near-black p-6 text-palette-ivory">
     <div className="max-w-lg text-center">
@@ -24046,6 +24243,7 @@ function Workspace(){
         defaultCurrency={defaultCurrency}
         onOpenMarketplace={()=>{setAskOpen(false);setView('market');}}
       />
+      <ShortcutsModal open={showShortcuts} onClose={closeShortcuts}/>
       <FeedbackButton user={user} view={view} mobile={mobile}/>
     </main>
   );
