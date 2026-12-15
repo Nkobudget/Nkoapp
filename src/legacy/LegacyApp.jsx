@@ -22517,6 +22517,11 @@ function MarketplaceView({project,userId,userName,userEmail,userRole}){
 
   const openVendor=vendors.find(v=>v.id===openId)||null;
   const runSearch=()=>setQuery(draft);
+  // Listing needs the vendors table; until supabase/marketplace_vendors.sql has run, say so instead of opening a form that can't save.
+  const startListing=()=>{
+    if(status==='missing'){toast.info('Vendor directory not set up yet','Run supabase/marketplace_vendors.sql in Supabase → SQL Editor, then reload this page to list your business.');return;}
+    setEditing(null);setFormOpen(true);
+  };
   const listingModal=(
     <MarketListingModal open={formOpen} initial={editing} userId={userId}
       onClose={()=>setFormOpen(false)}
@@ -22551,8 +22556,16 @@ function MarketplaceView({project,userId,userName,userEmail,userRole}){
       <div style={{display:'flex',alignItems:'center',gap:8,fontSize:13,color:'#A1A1AA',marginBottom:12}}>
         <span>Workspace</span><ChevronRight size={13}/><span style={{color:'#F5F4F0'}}>Marketplace</span>
       </div>
-      <h2 style={{margin:0,fontSize:mob?28:34,fontWeight:600,letterSpacing:'-0.02em',color:'#F5F4F0'}}>Marketplace</h2>
-      <div style={{fontSize:15,color:'#A1A1AA',marginTop:12}}>Find the right partners for your next production.</div>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:mob?'flex-start':'flex-end',gap:16,flexWrap:'wrap'}}>
+        <div style={{minWidth:0}}>
+          <h2 style={{margin:0,fontSize:mob?28:34,fontWeight:600,letterSpacing:'-0.02em',color:'#F5F4F0'}}>Marketplace</h2>
+          <div style={{fontSize:15,color:'#A1A1AA',marginTop:12}}>Find the right partners for your next production.</div>
+        </div>
+        <button type="button" onClick={startListing}
+          style={{height:42,padding:'0 18px',display:'inline-flex',alignItems:'center',gap:8,background:'#141416',border:'1px solid rgba(245,166,35,0.55)',borderRadius:10,color:'#F5C451',fontSize:14,fontWeight:600,fontFamily:'inherit',cursor:'pointer',flexShrink:0}}>
+          <Store size={16}/>List your business
+        </button>
+      </div>
 
       {/* Search */}
       <form onSubmit={e=>{e.preventDefault();runSearch();}} style={{display:'flex',gap:12,marginTop:24}}>
@@ -22589,7 +22602,7 @@ function MarketplaceView({project,userId,userName,userEmail,userRole}){
 
       {status==='missing'&&(
         <div role="status" style={{marginTop:18,padding:'12px 14px',borderRadius:10,border:'1px solid rgba(245,196,81,0.35)',background:'rgba(245,196,81,0.06)',color:'#F5C451',fontSize:13,lineHeight:1.5}}>
-          The vendor directory isn't set up yet, so you're seeing NKÒ's starter list. Run <b>supabase/marketplace_vendors.sql</b> in Supabase to turn on listings and reviews.
+          The vendor directory isn't set up yet, so you're seeing NKÒ's starter list. Run <b>supabase/marketplace_vendors.sql</b> in Supabase → SQL Editor, then reload, to turn on listings and reviews.
         </div>
       )}
       {status==='error'&&(
@@ -22611,7 +22624,7 @@ function MarketplaceView({project,userId,userName,userEmail,userRole}){
           </div>
           <div style={{display:'flex',gap:10,justifyContent:'center',marginTop:18,flexWrap:'wrap'}}>
             {vendors.length>0&&<button type="button" onClick={()=>{setDraft('');setQuery('');setCategory('all');setVerifiedOnly(false);setCountry('all');}} style={{...chip(false),height:38}}>Clear filters</button>}
-            {status!=='missing'&&<button type="button" onClick={()=>{setEditing(null);setFormOpen(true);}} style={{height:38,padding:'0 16px',border:'none',borderRadius:8,background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',fontWeight:600,fontSize:13.5,fontFamily:'inherit',cursor:'pointer'}}>List your business</button>}
+            {status!=='missing'&&<button type="button" onClick={startListing} style={{height:38,padding:'0 16px',border:'none',borderRadius:8,background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',fontWeight:600,fontSize:13.5,fontFamily:'inherit',cursor:'pointer'}}>List your business</button>}
           </div>
         </div>
       ):narrowed?(
@@ -22625,7 +22638,7 @@ function MarketplaceView({project,userId,userName,userEmail,userRole}){
 
       <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginTop:30,fontSize:12.5,color:'#8E8E93'}}>
         <span>Listings are added by vendors. NKÒ checks businesses marked Verified.</span>
-        {status!=='missing'&&<button type="button" onClick={()=>{setEditing(null);setFormOpen(true);}} style={{background:'none',border:'none',padding:0,color:'#F5A623',fontSize:13,fontWeight:500,fontFamily:'inherit',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:6}}>List your business<ArrowRight size={13}/></button>}
+        <button type="button" onClick={startListing} style={{background:'none',border:'none',padding:0,color:'#F5A623',fontSize:13,fontWeight:500,fontFamily:'inherit',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:6}}>List your business<ArrowRight size={13}/></button>
       </div>
 
       {listingModal}
