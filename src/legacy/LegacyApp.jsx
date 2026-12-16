@@ -710,7 +710,7 @@ const suggestDays=({scenes,pagesPerDay,startDate,skipSundays})=>{
   });
   return out;
 };
-const openPrintable=html=>{const w=window.open('','_blank');if(!w){alert('Your browser blocked the new tab — allow pop-ups for NKÒ and try again.');return;}w.document.write(html);w.document.close();};
+const openPrintable=html=>{const w=window.open('','_blank');if(!w){alert('Your browser blocked the new tab — allow pop-ups for NKÒ and try again.');return;}w.document.write(html);w.document.close();noticePrintable(html);};
 const PRINT_BAR=`<div class="np" style="background:#f3f1ec;padding:12px;text-align:center;border-bottom:1px solid #ccc"><button onclick="window.print()" style="background:#FEED61;border:none;padding:8px 24px;font-weight:700;cursor:pointer;border-radius:6px">Save as PDF</button><div style="color:#666;font-size:11px;margin-top:6px">Save the PDF, then share it on WhatsApp or email</div></div>`;
 
 /* ── Export colour: every PDF export opens with a Charcoal | White switch. The page is built in its own native
@@ -895,7 +895,7 @@ const budgetExcel=async(items,project)=>{
   detWs['!cols']=[{wch:40},{wch:8},{wch:10},{wch:12},{wch:10},{wch:14},{wch:14}];
   XLSX.utils.book_append_sheet(wb,detWs,'Detail');
 
-  XLSX.writeFile(wb,`${(project.name||'Budget').replace(/[^a-z0-9]/gi,'_')}_Budget.xlsx`);
+  saveWorkbook(XLSX,wb,`${(project.name||'Budget').replace(/[^a-z0-9]/gi,'_')}_Budget.xlsx`,'Budget spreadsheet');
 };
 const breakdownPreview=(scenes,project)=>{
   const rows=scenes.slice(0,10).map(s=>[s.sceneNumber||'',s.heading||'',s.dayNight||'',(s.cast||[]).join(', '),(s.vehicles||[]).join(', ')||'—']);
@@ -985,7 +985,7 @@ const breakdownExcel=async(scenes,project,characters=[])=>{
   propWs['!cols']=[{wch:30},{wch:12},{wch:40}];
   XLSX.utils.book_append_sheet(wb,propWs,'Props');
 
-  XLSX.writeFile(wb,`${(project.name||'Breakdown').replace(/[^a-z0-9]/gi,'_')}_Breakdown.xlsx`);
+  saveWorkbook(XLSX,wb,`${(project.name||'Breakdown').replace(/[^a-z0-9]/gi,'_')}_Breakdown.xlsx`,'Breakdown spreadsheet');
 };
 const recoverScenes=raw=>{
   let s=raw.replace(/```json/gi,'').replace(/```/g,'').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g,'').trim();
@@ -1483,7 +1483,136 @@ function Sidebar({view,setView,onSignOut,userEmail,projects=[],currentId,onSelec
     </aside>
   );
 }
-function TopBar({view,setView,projects,currentId,onSelect,onCreate,searchQuery,onSearchChange,userEmail,onAskNko,askOpen,isProducerActive,otherActiveCount,isOwner,liveActivityText}){
+/* ── Notifications (the bell) ──
+   Finished or failed script uploads and prepared documents. Kept on this device, per user, last 50.
+   notify() fills in the production and page from noticeStore.context, which the Workspace keeps current.
+   A dedupeKey merges repeat notices for the same thing (e.g. one script saved in two steps). */
+const NOTICE_MAX=50;
+const noticeStore={uid:null,items:[],context:{},listeners:new Set()};
+const noticeKey=()=>noticeStore.uid?`nko_notices_${noticeStore.uid}`:null;
+const noticePublish=()=>{noticeStore.listeners.forEach(l=>l(noticeStore.items));};
+const noticeSave=()=>{const k=noticeKey();if(k)try{localStorage.setItem(k,JSON.stringify(noticeStore.items));}catch{}noticePublish();};
+const loadNotices=uid=>{
+  noticeStore.uid=uid||null;let items=[];const k=noticeKey();
+  if(k)try{items=JSON.parse(localStorage.getItem(k)||'[]');}catch{}
+  noticeStore.items=Array.isArray(items)?items:[];noticePublish();
+};
+const notify=({kind='info',title,message='',projectId,projectName,view,dedupeKey}={})=>{
+  if(!title)return;
+  const ctx=noticeStore.context;const now=Date.now();
+  const base={kind,title,message,projectId:projectId??ctx.projectId??null,projectName:projectName??ctx.projectName??'',view:view??ctx.view??null,at:now,read:false,dedupeKey:dedupeKey||null};
+  const i=dedupeKey?noticeStore.items.findIndex(n=>n.dedupeKey===dedupeKey&&now-n.at<10*60*1000):-1;
+  if(i>=0){const merged={...noticeStore.items[i],...base};noticeStore.items=[merged,...noticeStore.items.filter((_,j)=>j!==i)];}
+  else noticeStore.items=[{id:Math.random().toString(36).slice(2,10),...base},...noticeStore.items].slice(0,NOTICE_MAX);
+  noticeSave();
+};
+const markNoticesRead=id=>{noticeStore.items=noticeStore.items.map(n=>(!id||n.id===id)?{...n,read:true}:n);noticeSave();};
+const clearNotices=()=>{noticeStore.items=[];noticeSave();};
+function useNotices(){
+  const[items,setItems]=useState(noticeStore.items);
+  useEffect(()=>{
+    noticeStore.listeners.add(setItems);setItems(noticeStore.items);
+    const onStorage=e=>{if(e.key&&e.key===noticeKey())loadNotices(noticeStore.uid);}; // another tab added one
+    window.addEventListener('storage',onStorage);
+    return()=>{noticeStore.listeners.delete(setItems);window.removeEventListener('storage',onStorage);};
+  },[]);
+  return items;
+}
+const decodeHtml=str=>{try{const t=document.createElement('textarea');t.innerHTML=str;return t.value;}catch{return str;}};
+// A printable opened: "Call sheet — Lagos Nights — Day 2" → "Call sheet ready" · "Lagos Nights — Day 2 · opened in a new tab…"
+const noticePrintable=html=>{
+  const title=decodeHtml((/<title>([^<]*)<\/title>/i.exec(html)||[])[1]||'Document').trim();
+  const[docKind,...rest]=title.split(' — ');
+  notify({kind:'document',title:`${docKind||'Document'} ready`,message:`${rest.length?rest.join(' — ')+' · ':''}opened in a new tab to print or save as PDF.`});
+};
+const saveWorkbook=(XLSX,wb,file,label)=>{XLSX.writeFile(wb,file);notify({kind:'document',title:`${label} ready`,message:`${file} downloaded.`});};
+const timeAgo=at=>{
+  const m=Math.round((Date.now()-at)/60000);
+  if(m<1)return'just now';if(m<60)return`${m} min ago`;
+  const h=Math.round(m/60);if(h<24)return`${h} h ago`;
+  const d=Math.round(h/24);if(d<7)return`${d} d ago`;
+  return new Date(at).toLocaleDateString(undefined,{day:'numeric',month:'short'});
+};
+const NOTICE_LOOK={
+  script:{Icon:Upload,color:'#F5C451'},
+  document:{Icon:FileText,color:'#7FB2FF'},
+  error:{Icon:AlertCircle,color:'#E06B52'},
+  info:{Icon:Bell,color:'#A1A1AA'},
+};
+function NotificationBell({onOpenNotice,onAfterOpen,size=32,mobilePanel=false}){
+  const items=useNotices();
+  const[open,setOpen]=useState(false);
+  const ref=useRef(null);
+  const unread=items.filter(n=>!n.read).length;
+  useEffect(()=>{
+    if(!open)return;
+    const onDown=e=>{if(ref.current&&!ref.current.contains(e.target))setOpen(false);};
+    const onKey=e=>{if(e.key==='Escape')setOpen(false);};
+    document.addEventListener('mousedown',onDown);window.addEventListener('keydown',onKey);
+    return()=>{document.removeEventListener('mousedown',onDown);window.removeEventListener('keydown',onKey);};
+  },[open]);
+  const openNotice=n=>{markNoticesRead(n.id);setOpen(false);onOpenNotice?.(n);onAfterOpen?.();};
+  const panelPos=mobilePanel
+    ?{position:'fixed',top:64,left:12,right:12}
+    :{position:'absolute',top:'calc(100% + 8px)',right:0,width:360};
+  return(
+    <div ref={ref} style={{position:'relative'}}>
+      <button type="button" aria-label={unread?`Notifications, ${unread} unread`:'Notifications'} aria-haspopup="dialog" aria-expanded={open}
+        onClick={()=>setOpen(o=>!o)}
+        style={{position:'relative',width:size,height:size,borderRadius:'50%',background:open?'#1A1A1E':'#121212',border:`1px solid ${open?'#34343B':'#242424'}`,color:unread?'#F5C451':T.dim,display:'inline-flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}>
+        <Bell size={size>32?15:14}/>
+        {unread>0&&<span aria-hidden="true" style={{position:'absolute',top:-4,right:-4,minWidth:17,height:17,padding:'0 4px',boxSizing:'border-box',borderRadius:9,background:'#F5A623',color:'#0A0A0A',fontSize:10,fontWeight:700,fontFamily:'Inter,sans-serif',display:'inline-flex',alignItems:'center',justifyContent:'center',border:'2px solid #0A0A0A'}}>{unread>9?'9+':unread}</span>}
+      </button>
+      <AnimatePresence>
+        {open&&(
+          <motion.div role="dialog" aria-label="Notifications"
+            initial={{opacity:0,y:-6,scale:0.98}} animate={{opacity:1,y:0,scale:1}} exit={{opacity:0,y:-6,scale:0.98}} transition={{duration:0.15,ease:EASE_OUT}}
+            style={{...panelPos,zIndex:120,background:'#101012',border:'1px solid #26262B',borderRadius:14,boxShadow:'0 22px 54px rgba(0,0,0,0.75)',fontFamily:'Inter,sans-serif',overflow:'hidden',transformOrigin:'top right'}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,padding:'12px 14px',borderBottom:'1px solid #1F1F23'}}>
+              <span style={{fontSize:13.5,fontWeight:600,color:'#F5F4F0'}}>Notifications</span>
+              {unread>0&&<button type="button" onClick={()=>markNoticesRead()} style={{background:'none',border:'none',padding:0,color:'#F5A623',fontSize:12,fontFamily:'inherit',cursor:'pointer'}}>Mark all as read</button>}
+            </div>
+            {items.length===0?(
+              <div style={{padding:'26px 18px',textAlign:'center'}}>
+                <div style={{fontSize:13,color:'#E4E4E7'}}>No notifications yet</div>
+                <div style={{fontSize:12,color:'#8E8E93',marginTop:6,lineHeight:1.5}}>You’ll see finished script uploads and prepared documents here.</div>
+              </div>
+            ):(
+              <div style={{maxHeight:mobilePanel?'calc(100svh - 160px)':420,overflowY:'auto'}}>
+                {items.map(n=>{
+                  const{Icon,color}=NOTICE_LOOK[n.kind]||NOTICE_LOOK.info;
+                  return(
+                    <button key={n.id} type="button" onClick={()=>openNotice(n)}
+                      style={{width:'100%',display:'flex',gap:11,alignItems:'flex-start',textAlign:'left',padding:'11px 14px',background:n.read?'transparent':'rgba(245,166,35,0.05)',border:'none',borderBottom:'1px solid #18181B',cursor:'pointer',fontFamily:'inherit'}}
+                      onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.04)';}}
+                      onMouseLeave={e=>{e.currentTarget.style.background=n.read?'transparent':'rgba(245,166,35,0.05)';}}>
+                      <span style={{width:28,height:28,borderRadius:8,background:'#18181B',border:'1px solid #26262B',display:'inline-flex',alignItems:'center',justifyContent:'center',flexShrink:0,color}}><Icon size={14}/></span>
+                      <span style={{flex:1,minWidth:0}}>
+                        <span style={{display:'flex',alignItems:'center',gap:6}}>
+                          <span style={{fontSize:13,fontWeight:600,color:'#F5F4F0',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{n.title}</span>
+                          {!n.read&&<span aria-label="Unread" style={{width:6,height:6,borderRadius:3,background:'#F5A623',flexShrink:0}}/>}
+                        </span>
+                        {n.message&&<span style={{display:'block',fontSize:12,color:'#A1A1AA',marginTop:3,lineHeight:1.45,overflowWrap:'anywhere'}}>{n.message}</span>}
+                        <span style={{display:'block',fontSize:11,color:'#6E6E76',marginTop:4}}>{[n.projectName,timeAgo(n.at)].filter(Boolean).join(' · ')}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            {items.length>0&&(
+              <div style={{padding:'9px 14px',display:'flex',justifyContent:'flex-end'}}>
+                <button type="button" onClick={()=>clearNotices()} style={{background:'none',border:'none',padding:0,color:'#8E8E93',fontSize:12,fontFamily:'inherit',cursor:'pointer'}}>Clear all</button>
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function TopBar({view,setView,projects,currentId,onSelect,onOpenNotice,searchQuery,onSearchChange,userEmail,onAskNko,askOpen,isProducerActive,otherActiveCount,isOwner,liveActivityText}){
   const{t}=useLang();
   const mob=useIsMobile();
   const[menuOpen,setMenuOpen]=useState(false);
@@ -1559,15 +1688,7 @@ function TopBar({view,setView,projects,currentId,onSelect,onCreate,searchQuery,o
                 <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10}}>
                   <LangToggle compact/>
                   <div style={{display:'flex',alignItems:'center',gap:8}}>
-                    <button
-                      type="button"
-                      aria-label="Notifications"
-                      onClick={()=>{setMenuOpen(false);onCreate?.();}}
-                      title={t('newBtn')}
-                      style={{width:34,height:34,borderRadius:'50%',background:'#141416',border:'1px solid #26262B',color:T.dim,display:'inline-flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}
-                    >
-                      <Bell size={15}/>
-                    </button>
+                    <NotificationBell size={34} mobilePanel onOpenNotice={onOpenNotice} onAfterOpen={()=>setMenuOpen(false)}/>
                     <div
                       title={userEmail||''}
                       style={{width:34,height:34,borderRadius:'50%',background:'#1C1C1E',border:'1px solid #2C2C2E',color:T.cream,display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize:12,fontWeight:700,fontFamily:'Inter,sans-serif'}}
@@ -1650,15 +1771,7 @@ function TopBar({view,setView,projects,currentId,onSelect,onCreate,searchQuery,o
           <span>Ask NKÒ</span>
         </motion.button>
         <LangToggle compact/>
-        <button
-          type="button"
-          aria-label="Notifications"
-          onClick={onCreate}
-          title={t('newBtn')}
-          style={{width:32,height:32,borderRadius:'50%',background:'#121212',border:'1px solid #242424',color:T.dim,display:'inline-flex',alignItems:'center',justifyContent:'center',cursor:'pointer'}}
-        >
-          <Bell size={14}/>
-        </button>
+        <NotificationBell onOpenNotice={onOpenNotice}/>
         <div
           aria-hidden="true"
           style={{width:32,height:32,borderRadius:'50%',background:'#1C1C1E',border:'1px solid #2C2C2E',color:T.cream,display:'inline-flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,fontFamily:'Inter,sans-serif'}}
@@ -6992,7 +7105,10 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
         contingency={autoContingency}
         baseCur={baseCur}
         onPdf={()=>budgetPDF(pItems,project,advances,reconEntries)}
-        onDocs={()=>budgetDocs(pItems,project,advances,reconEntries,PHASES)}
+        onDocs={()=>{
+          budgetDocs(pItems,project,advances,reconEntries,PHASES);
+          notify({kind:'document',title:'Budget document ready',message:`${(project?.name||'Production').replace(/[^a-zA-Z0-9_-]/g,'_')}_Budget.doc downloaded.`});
+        }}
         onExcel={()=>budgetExcel(pItems,project)}
       />
 
@@ -9482,6 +9598,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter,ru
           .then(ok => {
             if (ok === false) return; // the save reported its own error
             toast.success('Successfully uploaded', `Script "${f.name}" (${summaryData.sceneCount} scenes, ${summaryData.characterCount} cast) uploaded & ready to schedule.`);
+            notify({kind:'script',title:'Script uploaded',message:`“${f.name}” · ${summaryData.sceneCount} scenes and ${summaryData.characterCount} cast saved, and the budget built.`,projectId:project?.id,projectName:project?.name,view:'budgets',dedupeKey:`script:${f.name}`});
           })
           .catch(err => console.warn('Auto apply failed:', err))
           .finally(() => setSaving(false));
@@ -9502,6 +9619,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter,ru
       setErr(e.message);
       setState('error');
       toast.error('Upload failed', e.message || 'Could not parse the script file.');
+      notify({kind:'error',title:'Script upload failed',message:`“${f?.name||'Script'}”: ${e.message||'Could not read the script file.'}`,projectId:project?.id,projectName:project?.name,dedupeKey:`script:${f?.name||''}`});
     }
   };
 
@@ -13548,7 +13666,7 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
             });
             XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(schedRows),'Scheduled');
             XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(unschedRows),'Unscheduled');
-            XLSX.writeFile(wb,`${(project.name||'Schedule').replace(/[^a-z0-9]/gi,'_')}_Schedule.xlsx`);
+            saveWorkbook(XLSX,wb,`${(project.name||'Schedule').replace(/[^a-z0-9]/gi,'_')}_Schedule.xlsx`,'Schedule spreadsheet');
           }catch(e){
             alert(`Could not export Excel: ${e.message}`);
           }
@@ -23685,6 +23803,7 @@ function Workspace(){
       console.log("Project insert result:", { data: createdProj, error: createErr });
       if (createErr) {
         toast.error('Could not create production', createErr.message || 'Database error creating production.');
+        notify({kind:'error',title:'Script upload failed',message:`“${scriptName||'Script'}”: the production could not be created${createErr.message?` (${createErr.message})`:''}.`,dedupeKey:`script:${scriptName||''}`});
         return;
       }
       if (createdProj) {
@@ -23695,6 +23814,7 @@ function Workspace(){
     }
     if (!verifiedProject || !verifiedProject.id) {
       toast.error('Upload failed', 'Production was not found in the database. Scenes could not be saved.');
+      notify({kind:'error',title:'Script upload failed',message:`“${scriptName||'Script'}”: the production was not found, so the scenes were not saved.`,dedupeKey:`script:${scriptName||''}`});
       return;
     }
     targetId = verifiedProject.id;
@@ -23766,6 +23886,10 @@ function Workspace(){
     const isProducer = !project?.user_id || project?.user_id === user.id;
     const actorRole = isProducer ? 'Producer' : 'Collaborator';
     broadcastActivity(`${actorRole} uploaded script breakdown: ${scriptName || 'Screenplay'} (${scenesArr.length} scenes)`);
+    const targetName=projects.find(p=>p.id===targetId)?.name||project?.name||'';
+    notify((!error&&data?.length)
+      ?{kind:'script',title:'Script uploaded',message:`“${scriptName||'Screenplay'}” · ${saved.length} scene${saved.length===1?'':'s'} saved.`,projectId:targetId,projectName:targetName,view:'breakdown',dedupeKey:`script:${scriptName||''}`}
+      :{kind:'error',title:'Scenes not saved',message:`“${scriptName||'Screenplay'}” was read, but its ${scenesArr.length} scenes could not be saved to the database. They are kept on this device only.`,projectId:targetId,projectName:targetName,view:'breakdown',dedupeKey:`script:${scriptName||''}`});
   };
   const updateScene=async(id,upd)=>{
     setScenes(p=>p.map(s=>s.id===id?normalizeScene({...s,...upd}):s));
@@ -24129,6 +24253,13 @@ function Workspace(){
      Ctrl + D deletes the row the cursor is in, or the one under the mouse: rows carry
      data-nko-row="budget:<id>" | "revenue:<id>" | "expense:<id>" | "scene:<id>". */
   const closeShortcuts=useCallback(()=>setShowShortcuts(false),[]);
+  // Bell: this user's notifications, and the production/page new ones belong to.
+  useEffect(()=>{loadNotices(user?.id);},[user?.id]);
+  noticeStore.context={projectId:currentId||null,projectName:project?.name||'',view};
+  const openNotice=n=>{
+    if(n.projectId&&projects.some(p=>p.id===n.projectId))setCurrentId(n.projectId);
+    if(n.view)setView(n.view);
+  };
   shortcutOpsRef.current={
     runHistory,
     budget:{remove:removeBudgetItem,label:'Budget line deleted'},
@@ -24191,7 +24322,7 @@ function Workspace(){
       {!mobile&&<Sidebar view={view} setView={setView} onSignOut={handleSignOut} userEmail={user?.email} projects={projects} currentId={currentId} onSelectProject={id=>{setCurrentId(id);if(view==='dashboard'||view==='productions')setView('overview');}} onClearProject={()=>setCurrentId(null)}/>}
       <div style={{flex:1,display:'flex',flexDirection:'column',minWidth:0,minHeight:0,height:mobile?'auto':'100svh'}}>
         {signOutError&&<p role="alert" className="p-4 text-palette-apricot">{signOutError}</p>}
-        <TopBar view={view} setView={setView} projects={projects} currentId={currentId} onSelect={id=>{setCurrentId(id||null);}} onCreate={()=>{setCurrentId(null);setView('dashboard');setShowNewModal(true);}} searchQuery={searchQuery} onSearchChange={setSearchQuery} userEmail={user?.email} onAskNko={()=>setAskOpen(o=>!o)} askOpen={askOpen} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} isOwner={!project?.user_id || project?.user_id===user.id} liveActivityText={liveActivity?.text}/>
+        <TopBar view={view} setView={setView} projects={projects} currentId={currentId} onSelect={id=>{setCurrentId(id||null);}} onCreate={()=>{setCurrentId(null);setView('dashboard');setShowNewModal(true);}} onOpenNotice={openNotice} searchQuery={searchQuery} onSearchChange={setSearchQuery} userEmail={user?.email} onAskNko={()=>setAskOpen(o=>!o)} askOpen={askOpen} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} isOwner={!project?.user_id || project?.user_id===user.id} liveActivityText={liveActivity?.text}/>
         <div style={{flex:1,minHeight:0,overflowY:'auto',padding:mobile?'16px 14px calc(96px + env(safe-area-inset-bottom))':'24px 28px'}}>
           <motion.div
             key={`${view}-${currentId || 'all'}`}
