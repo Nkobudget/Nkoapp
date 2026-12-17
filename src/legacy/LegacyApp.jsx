@@ -8922,6 +8922,47 @@ const reconReportPDF=(advances,reconEntries,project,items=[],paidPOs=[],payeePay
   openThemed(html,'dark');
 };
 
+/* Receipt check: before a receipt is attached to a PO, NKÒ reads it and compares the vendor,
+   amount and currency with the PO (which was drafted from the uploaded invoice). Differences are
+   flagged so the producer decides; they are kept on the receipt so the flag shows on the PO. */
+const RECEIPT_CHECK_SYS=`You read payment receipts and proofs of payment (bank transfer slips, POS slips, vendor receipts, mobile money screenshots) for an African film production. Return ONLY valid JSON, no markdown: {"payee":"string, who was paid","amount":number,"currency":"3-letter code","date":"string","isProofOfPayment":true}. Use the amount actually paid. If a value is not shown, use null.`;
+const normName=v=>String(v||'').toLowerCase().replace(/\b(ltd|limited|plc|nig|nigeria|enterprises?|ventures?|services?|global|and|the|co)\b/g,' ').replace(/[^a-z0-9]+/g,' ').trim();
+const namesMatch=(a,b)=>{
+  const x=normName(a),y=normName(b);if(!x||!y)return true;
+  if(x.includes(y)||y.includes(x))return true;
+  const tx=x.split(' ').filter(w=>w.length>2),ty=new Set(y.split(' ').filter(w=>w.length>2));
+  return tx.some(w=>ty.has(w));
+};
+const checkReceiptAgainstPO=async(file,po)=>{
+  const checkedAt=new Date().toISOString();
+  try{
+    const isPDF=file.type==='application/pdf';
+    if(!isPDF&&!String(file.type).startsWith('image/'))return{status:'unread',issues:['NKÒ could not read this file type to check it.'],checkedAt};
+    const b=await readB64(file);
+    const media=isPDF?{type:'document',source:{type:'base64',media_type:'application/pdf',data:b}}:{type:'image',source:{type:'base64',media_type:file.type,data:b}};
+    const raw=await callClaude([{role:'user',content:[media,{type:'text',text:'Read this receipt and return the JSON.'}]}],RECEIPT_CHECK_SYS,800);
+    const m=String(raw).match(/\{[\s\S]*\}/);const r=m?JSON.parse(m[0]):null;
+    if(!r)return{status:'unread',issues:['NKÒ could not read this receipt to check it.'],checkedAt};
+    const issues=[];
+    const amt=Number(r.amount),poAmt=Number(po.amount)||0;
+    const cur=String(r.currency||'').toUpperCase();
+    if(cur&&po.currency&&cur!==String(po.currency).toUpperCase())issues.push(`Currency: the receipt is in ${cur}, the PO is in ${po.currency}.`);
+    if(!amt)issues.push('No amount could be found on the receipt.');
+    else if(poAmt&&Math.abs(amt-poAmt)>Math.max(1,poAmt*0.01))issues.push(`Amount: the receipt shows ${fmt(amt)} ${cur||po.currency}, the PO is for ${fmt(poAmt)} ${po.currency}${amt<poAmt?' (part payment?)':''}.`);
+    if(r.payee&&po.vendor&&!namesMatch(r.payee,po.vendor))issues.push(`Payee: the receipt is made out to "${r.payee}", the PO's vendor is "${po.vendor}".`);
+    if(r.isProofOfPayment===false)issues.push('This looks like an invoice or quote, not proof of payment.');
+    return{status:issues.length?'flagged':'matched',issues,read:{payee:r.payee||null,amount:amt||null,currency:cur||null,date:r.date||null},checkedAt};
+  }catch(e){return{status:'unread',issues:[`NKÒ could not check this receipt (${e.message||'error'}).`],checkedAt};}
+};
+const ReceiptCheckNote=({check})=>{
+  if(!check)return null;
+  if(check.status==='matched')return<div style={{fontSize:11,color:T.sage,marginTop:6,fontFamily:'Inter,sans-serif'}}>✓ Receipt matches the PO{check.read?.amount?`: ${fmt(check.read.amount)} ${check.read.currency||''}${check.read.payee?` to ${check.read.payee}`:''}`:''}</div>;
+  return<div style={{fontSize:11,color:check.status==='flagged'?T.coral:T.goldDim,marginTop:6,fontFamily:'Inter,sans-serif',background:check.status==='flagged'?'rgba(224,107,82,.08)':'rgba(254,237,97,.06)',border:`1px solid ${check.status==='flagged'?T.coral:T.goldDim}`,borderRadius:8,padding:'8px 10px',lineHeight:1.5}}>
+    <div style={{fontWeight:700,marginBottom:2}}>{check.status==='flagged'?'⚠ This receipt doesn\'t match the PO':'Receipt not checked'}</div>
+    {check.issues.map((t,i)=><div key={i}>{t}</div>)}
+  </div>;
+};
+
 function PoFiles({po,isOwner,onRemove,onAdd}){
   const chip=(label,f,kind)=>f?.path
     ?<span style={{display:'inline-flex',alignItems:'center',gap:4,marginRight:6}}>
@@ -8930,19 +8971,32 @@ function PoFiles({po,isOwner,onRemove,onAdd}){
       {isOwner&&onRemove&&<button onClick={()=>{if(window.confirm(`Remove the ${label.toLowerCase()} file from this PO? This cannot be undone.`))onRemove(kind);}} title="Remove file" style={{color:T.faint,fontSize:11,cursor:'pointer',background:'none',border:'none'}}>✕</button>}
     </span>
     :<span style={{color:T.faint,fontSize:10,marginRight:10,fontStyle:'italic'}}>No {label.toLowerCase()} on file{onAdd&&<> · <button onClick={()=>onAdd(kind)} style={{color:T.gold,fontSize:10,fontWeight:700,cursor:'pointer',background:'none',border:'none',padding:0,fontStyle:'normal'}}>＋ Add</button></>}</span>;
-  return<div style={{marginTop:6}}>{chip('Invoice',po.invoice_file,'invoice_file')}{chip('Receipt',po.receipt_file,'receipt_file')}</div>;
+  const ck=po.receipt_file?.path?po.receipt_file.check:null;
+  return<div style={{marginTop:6}}>{chip('Invoice',po.invoice_file,'invoice_file')}{chip('Receipt',po.receipt_file,'receipt_file')}
+    {ck?.status==='flagged'&&<span title={ck.issues.join('\n')} style={{fontSize:10,fontWeight:700,color:T.coral,border:`1px solid ${T.coral}`,borderRadius:6,padding:'2px 7px',marginLeft:2}}>⚠ Receipt doesn't match</span>}
+    {ck?.status==='matched'&&<span title="Vendor and amount match the PO" style={{fontSize:10,fontWeight:700,color:T.sage,marginLeft:2}}>✓ Matched</span>}
+    {ck?.status==='flagged'&&<div style={{fontSize:10.5,color:T.coral,marginTop:4}}>{ck.issues.join(' ')}</div>}
+  </div>;
 }
 function PurchaseOrdersView({project,items,purchaseOrders,onCreatePO,onUpdatePO,onDeletePO,isOwner}){
   const{t:tr}=useLang();
   const[payFor,setPayFor]=useState(null);const[payFile,setPayFile]=useState(null);const[payMethod,setPayMethod]=useState('Bank Transfer');const[payBusy,setPayBusy]=useState(false);const[payErr,setPayErr]=useState('');
   const payRef=useRef();
   const[addRcptFor,setAddRcptFor]=useState(null);const addRcptRef=useRef();const addKind=useRef('receipt_file');
-  const closePay=()=>{setPayFor(null);setPayFile(null);setPayErr('');};
+  const[payCheck,setPayCheck]=useState(null);const[payChecking,setPayChecking]=useState(false);
+  const closePay=()=>{setPayFor(null);setPayFile(null);setPayErr('');setPayCheck(null);};
+  const pickPayFile=async(f,po)=>{
+    setPayFile(f||null);setPayErr('');setPayCheck(null);
+    if(!f||!po)return;
+    setPayChecking(true);
+    const ck=await checkReceiptAgainstPO(f,po);
+    setPayChecking(false);setPayCheck(ck);
+  };
   const confirmPaid=async po=>{
     if(!payFile){setPayErr('Upload the payment receipt first.');return;}
     setPayBusy(true);setPayErr('');
     let receipt=null;
-    try{receipt=await uploadReceipt(project.id,payFile);}catch(e){setPayErr(e.message);setPayBusy(false);return;}
+    try{receipt=await uploadReceipt(project.id,payFile);if(payCheck)receipt={...receipt,check:payCheck};}catch(e){setPayErr(e.message);setPayBusy(false);return;}
     const ok=await onUpdatePO(po.id,{status:'Paid',receipt_file:receipt,pay_method:payMethod,paid_at:new Date().toISOString().slice(0,10)});
     setPayBusy(false);
     if(!ok){removeReceiptFile(receipt.path);return;}
@@ -8953,7 +9007,16 @@ function PurchaseOrdersView({project,items,purchaseOrders,onCreatePO,onUpdatePO,
   const onAddRcptPicked=async e=>{
     const f=e.target.files[0];e.target.value='';const poId=addRcptFor;setAddRcptFor(null);
     if(!f||!poId)return;
-    try{const r=await uploadReceipt(project.id,f);const ok=await onUpdatePO(poId,{[addKind.current]:r});if(!ok)removeReceiptFile(r.path);}catch(err){alert(`Could not store the file: ${err.message}`);}
+    const kind=addKind.current;
+    let check=null;
+    if(kind==='receipt_file'){
+      const po=purchaseOrders.find(x=>x.id===poId);
+      if(po){
+        check=await checkReceiptAgainstPO(f,po);
+        if(check.status==='flagged'&&!window.confirm(`This receipt doesn't match the PO:\n\n${check.issues.join('\n')}\n\nAttach it anyway? It will be flagged on the PO.`))return;
+      }
+    }
+    try{let r=await uploadReceipt(project.id,f);if(check)r={...r,check};const ok=await onUpdatePO(poId,{[kind]:r});if(!ok)removeReceiptFile(r.path);}catch(err){alert(`Could not store the file: ${err.message}`);}
   };
   const removePoFile=(po,kind)=>{const f=po[kind];if(f?.path)removeReceiptFile(f.path);onUpdatePO(po.id,{[kind]:null});};
   const[justPaid,setJustPaid]=useState({}); // {poId: true} — cleared after a few seconds, purely a transient confirmation
@@ -9030,13 +9093,15 @@ function PurchaseOrdersView({project,items,purchaseOrders,onCreatePO,onUpdatePO,
           </div>
           {payFor===po.id&&<div style={{flexBasis:'100%',borderTop:`1px solid ${T.line}`,paddingTop:12,marginTop:2}}>
             <div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:6}}>Upload the payment receipt to mark this PO as Paid</div>
-            <input ref={payRef} type="file" accept={RECEIPT_ACCEPT} style={{display:'none'}} onChange={e=>{setPayFile(e.target.files[0]||null);setPayErr('');}}/>
+            <input ref={payRef} type="file" accept={RECEIPT_ACCEPT} style={{display:'none'}} onChange={e=>{const f=e.target.files[0]||null;e.target.value='';pickPayFile(f,po);}}/>
             <div style={{display:'flex',gap:8,flexWrap:'wrap',alignItems:'center'}}>
               <Btn variant="ghost" size="sm" onClick={()=>payRef.current&&payRef.current.click()}>{payFile?`📎 ${payFile.name}`:'📎 Choose receipt (photo or PDF)'}</Btn>
               <Sel value={payMethod} onChange={e=>setPayMethod(e.target.value)} style={{fontSize:11,padding:'4px 6px'}}>{PAY_METHODS.map(m=><option key={m}>{m}</option>)}</Sel>
-              <Btn variant="sage" size="sm" onClick={()=>confirmPaid(po)} disabled={!payFile||payBusy}>{payBusy?'Saving…':'Mark as Paid'}</Btn>
+              <Btn variant={payCheck?.status==='flagged'?'ghost':'sage'} size="sm" onClick={()=>confirmPaid(po)} disabled={!payFile||payBusy||payChecking}>{payBusy?'Saving…':payChecking?'Checking receipt…':payCheck?.status==='flagged'?'Mark as Paid anyway':'Mark as Paid'}</Btn>
               <Btn variant="ghost" size="sm" onClick={closePay}>Cancel</Btn>
             </div>
+            {payChecking&&<div style={{fontSize:11,color:T.gold,marginTop:6}}>Checking the receipt against this PO's invoice…</div>}
+            <ReceiptCheckNote check={payCheck}/>
             {payErr&&<div style={{color:T.coral,fontSize:11,marginTop:6}}>{payErr}</div>}
           </div>}
         </div>
