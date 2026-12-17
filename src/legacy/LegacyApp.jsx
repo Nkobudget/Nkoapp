@@ -11781,7 +11781,7 @@ const readCallSheetStore=projectId=>{
   return{ids,meta};
 };
 
-function CallSheetsView({project,scenes=[],characters=[],days=[],onNavigate,onUpdateDay,userName,initialDayId=null,onInitialDayUsed,returnTo=null}){
+function CallSheetsView({project,scenes=[],characters=[],days=[],onNavigate,onUpdateDay,onSaveCharacter,userName,initialDayId=null,onInitialDayUsed,returnTo=null}){
   const mob=useIsMobile();
   const[store,setStore]=useState(()=>readCallSheetStore(project?.id));
   const[pickerOpen,setPickerOpen]=useState(false);
@@ -11801,7 +11801,7 @@ function CallSheetsView({project,scenes=[],characters=[],days=[],onNavigate,onUp
 
   const openDay=openDayId?days.find(d=>d.id===openDayId):null;
   if(openDay){
-    return <CallSheetEditor key={openDay.id} project={project} day={openDay} days={days} scenes={scenes} characters={characters} onUpdateDay={onUpdateDay} userName={userName} backLabel={backTo.current==='schedule'?'Back to schedule':'All call sheets'} onBack={()=>{setOpenDayId(null);setStore(readCallSheetStore(project.id));if(backTo.current&&onNavigate){const v=backTo.current;backTo.current=null;onNavigate(v);}}}/>;
+    return <CallSheetEditor key={openDay.id} project={project} day={openDay} days={days} scenes={scenes} characters={characters} onUpdateDay={onUpdateDay} onSaveCharacter={onSaveCharacter} userName={userName} backLabel={backTo.current==='schedule'?'Back to schedule':'All call sheets'} onBack={()=>{setOpenDayId(null);setStore(readCallSheetStore(project.id));if(backTo.current&&onNavigate){const v=backTo.current;backTo.current=null;onNavigate(v);}}}/>;
   }
   const sorted=sortScenes(scenes.map(normalizeScene));
   const byId=Object.fromEntries(sorted.map(s=>[s.id,s]));
@@ -12236,7 +12236,7 @@ function csDraftFromDay({day,project,dayList,castNames,brand,carryTeam,carryCrew
   // One row per talent: Overview's "Actors' call" and Cast & Background edit the same rows.
   const row=(name,fromScript)=>({
     name,fromScript,time:c[name]||'',
-    actor:c[`cast:${name}:actor`]??memberInfo(name).actor??'',
+    actor:c[`cast:${name}:actor`]||memberInfo(name).actor||'',
     status:c[`cast:${name}:status`]??statusFor(name),
     onset:c[`cast:${name}:onset`]||'',
     shoot:c[`cast:${name}:shoot`]||'',
@@ -12376,7 +12376,7 @@ function CsHeading({title,desc}){
 }
 const csDivider=<div style={{height:1,background:'#1E1E22',margin:'26px 0'}}/>;
 
-function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,userName,backLabel='All call sheets'}){
+function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,onSaveCharacter,userName,backLabel='All call sheets'}){
   const mob=useIsMobile();
   const sorted=sortScenes(scenes.map(normalizeScene));
   const castIdx=buildCastIndex(sorted,characters);
@@ -12456,8 +12456,13 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
     return[...map.values()].map(g=>({key:g.key,scenes:g.scenes,defaults:locDefaults(g.name,g.sets)}));
   })();
   const build=()=>csDraftFromDay({day,project,dayList,castNames,brand,carryTeam,carryCrew,memberInfo,statusFor,bgGroups,locGroups});
-  const[draft,setDraft]=useState(build);
+  // Every change is kept in this browser as you type and saved to NKÒ a moment later,
+  // so leaving the page never loses work.
+  const backupKey=`nko_cs_draft_${project.id}_${day.id}`;
+  const readBackup=()=>{try{const b=JSON.parse(localStorage.getItem(backupKey)||'null');if(b&&b.draft&&(!c0SavedAt()||String(b.at)>String(c0SavedAt())))return b.draft;}catch{}return null;};
+  function c0SavedAt(){return(day.cast_calls||{})['info:savedAt']||'';}
   const[baseline,setBaseline]=useState(()=>JSON.stringify(build()));
+  const[draft,setDraft]=useState(()=>readBackup()||build());
   const[section,setSection]=useState('overview');
   const[openScene,setOpenScene]=useState(null);
   const[menuOpen,setMenuOpen]=useState(false);
@@ -12588,6 +12593,37 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
   };
   // Saving after approval starts the next version as a draft.
   const saveDraft=()=>persist({'info:status':'draft','info:version':String(status==='approved'?version+1:version)});
+  // Actor names typed here go back to the production's cast list, so every other day's call sheet
+  // (and the Breakdown cast page) has them.
+  const saveActorNames=()=>{
+    let list=[];try{list=JSON.parse(localStorage.getItem(`nko_cast_members_${project.id}`)||'[]')||[];}catch{}
+    let changed=false;
+    draft.actorCalls.forEach(a=>{
+      const actor=String(a.actor||'').trim();const name=String(a.name||'').trim();
+      if(!actor||!name||memberInfo(name).actor===actor)return;
+      const i=list.findIndex(x=>String(x.character||'').trim().toUpperCase()===name.toUpperCase());
+      if(i>=0)list[i]={...list[i],actorName:actor};else list.push({id:csCrewId(),character:name,actorName:actor,category:a.category||memberInfo(name).category||'Supporting Cast'});
+      changed=true;
+      if(onSaveCharacter){
+        const ch=characters.find(x=>String(x.name||'').trim().toUpperCase()===name.toUpperCase());
+        let notes={};try{notes=JSON.parse(ch?.role_notes||'{}')||{};}catch{}
+        onSaveCharacter(ch?.name||name,{role_notes:JSON.stringify({...notes,actorName:actor})});
+      }
+    });
+    if(changed){try{localStorage.setItem(`nko_cast_members_${project.id}`,JSON.stringify(list));}catch{}}
+  };
+  const saveRef=useRef(null);saveRef.current={dirty:JSON.stringify(draft)!==baseline,saving,saveDraft,saveActorNames};
+  useEffect(()=>{
+    try{localStorage.setItem(backupKey,JSON.stringify({at:new Date().toISOString(),draft}));}catch{}
+    if(JSON.stringify(draft)===baseline)return;
+    const t=setTimeout(()=>{const r=saveRef.current;if(r.dirty&&!r.saving){r.saveDraft();r.saveActorNames();}},1200);
+    return()=>clearTimeout(t);
+  },[draft]);
+  // Leaving the editor saves anything still waiting.
+  useEffect(()=>()=>{const r=saveRef.current;if(r?.dirty){r.saveDraft();r.saveActorNames();}},[]);
+  const[pdfPending,setPdfPending]=useState(false);
+  const exportPdf=()=>{if(mode==='preview'){downloadPdf();return;}setMode('preview');setPdfPending(true);};
+  useEffect(()=>{if(pdfPending&&mode==='preview'&&docRef.current){setPdfPending(false);downloadPdf();}},[pdfPending,mode]);
   const issued=(()=>{try{return JSON.parse(c['info:issued']||'[]')||[];}catch{return[];}})();
   const approve=()=>persist({'info:status':'approved','info:version':String(version),
     'info:issued':JSON.stringify([...issued.filter(v=>Number(v.version)!==version),{version,at:new Date().toISOString(),by:userName||''}])});
@@ -12640,8 +12676,10 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
       {/* Save bar */}
       <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:12,flexWrap:'wrap',background:'#0D0D0F',border:'1px solid #232328',borderRadius:12,padding:'12px 16px',marginBottom:14}}>
         <div style={{fontSize:12.5,color:'#8A8985'}}>
-          {dirty
-            ?<><span style={{color:'#F5C451'}}>Unsaved changes</span> · {doneCount} of 6 sections complete</>
+          {saving
+            ?<><span style={{color:'#F5C451'}}>Saving…</span> · {doneCount} of 6 sections complete</>
+            :dirty
+            ?<><span style={{color:'#F5C451'}}>Saving shortly…</span> · {doneCount} of 6 sections complete</>
             :<>{savedAt?`Saved ${csAgo(savedAt)}${c['info:savedBy']?` by ${c['info:savedBy']}`:''} · `:'Not saved yet · '}{doneCount} of 6 sections complete</>}
         </div>
         <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
@@ -12656,7 +12694,10 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
             </>
           ):(<>
           <button type="button" disabled={!dirty||saving} onClick={saveDraft} style={{...btn,background:'#0F0F12',border:'1px solid #2A2A30',color:dirty?T.cream:'#52525B',cursor:dirty&&!saving?'pointer':'default'}}>
-            <Save size={15}/><span>{saving?'Saving…':'Save Draft'}</span>
+            <Save size={15}/><span>{saving?'Saving…':dirty?'Save now':'Saved'}</span>
+          </button>
+          <button type="button" onClick={exportPdf} style={{...btn,background:'#0F0F12',border:'1px solid #2A2A30',color:T.cream}}>
+            <Download size={15}/><span>Download PDF</span>
           </button>
           <motion.button type="button" whileHover={{y:-1}} whileTap={{scale:0.98}} onClick={preview} style={{...btn,border:'none',background:'linear-gradient(180deg, #FFC45C 0%, #F5A623 100%)',color:'#0A0A0A',fontWeight:700}}>
             <Eye size={15}/><span>Preview Call Sheet</span>
@@ -24557,7 +24598,7 @@ function Workspace(){
           )}
           {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
           {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onRemoveDays={removeScheduleDays} onClearDays={clearScheduleDays} onUpdateScene={updateScene} onOpenCallSheet={id=>{setCallSheetOpen({id,from:'schedule'});setView('callsheets');}} isOwner={!project?.user_id || project?.user_id===user.id}/>}
-          {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} initialDayId={callSheetOpen?.id||null} returnTo={callSheetOpen?.from||null} onInitialDayUsed={()=>setCallSheetOpen(null)} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
+          {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} onSaveCharacter={saveCharacterMeta} initialDayId={callSheetOpen?.id||null} returnTo={callSheetOpen?.from||null} onInitialDayUsed={()=>setCallSheetOpen(null)} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
           {view==='revenue'&&<RevenueView project={project} items={revenueItems} onAdd={addRevenueItem} onUpdate={updateRevenueItem} onRemove={removeRevenueItem} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
           {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrdersCur} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id} hods={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod').map(c=>({...c,department:currentDept(c.department||'')}))} myHodDepts={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod'&&c.user_id===user.id).map(c=>currentDept(c.department||'')).filter(Boolean)} onInviteHod={(email,department)=>inviteCollaborator(currentId,email,{role:'hod',department})} onRemoveHod={id=>removeCollaborator(id,currentId)}/>}
