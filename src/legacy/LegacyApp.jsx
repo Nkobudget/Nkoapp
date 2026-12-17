@@ -11781,12 +11781,15 @@ const readCallSheetStore=projectId=>{
   return{ids,meta};
 };
 
-function CallSheetsView({project,scenes=[],characters=[],days=[],onNavigate,onUpdateDay,userName}){
+function CallSheetsView({project,scenes=[],characters=[],days=[],onNavigate,onUpdateDay,userName,initialDayId=null,onInitialDayUsed,returnTo=null}){
   const mob=useIsMobile();
   const[store,setStore]=useState(()=>readCallSheetStore(project?.id));
   const[pickerOpen,setPickerOpen]=useState(false);
   const[openDayId,setOpenDayId]=useState(null);
   useEffect(()=>{setStore(readCallSheetStore(project?.id));setOpenDayId(null);},[project?.id]);
+  useEffect(()=>{if(initialDayId){setOpenDayId(initialDayId);onInitialDayUsed&&onInitialDayUsed();}},[initialDayId]);
+  const backTo=useRef(null);
+  useEffect(()=>{if(returnTo)backTo.current=returnTo;},[returnTo]);
 
   if(!project){
     return(
@@ -11798,7 +11801,7 @@ function CallSheetsView({project,scenes=[],characters=[],days=[],onNavigate,onUp
 
   const openDay=openDayId?days.find(d=>d.id===openDayId):null;
   if(openDay){
-    return <CallSheetEditor key={openDay.id} project={project} day={openDay} days={days} scenes={scenes} characters={characters} onUpdateDay={onUpdateDay} userName={userName} onBack={()=>{setOpenDayId(null);setStore(readCallSheetStore(project.id));}}/>;
+    return <CallSheetEditor key={openDay.id} project={project} day={openDay} days={days} scenes={scenes} characters={characters} onUpdateDay={onUpdateDay} userName={userName} backLabel={backTo.current==='schedule'?'Back to schedule':'All call sheets'} onBack={()=>{setOpenDayId(null);setStore(readCallSheetStore(project.id));if(backTo.current&&onNavigate){const v=backTo.current;backTo.current=null;onNavigate(v);}}}/>;
   }
   const sorted=sortScenes(scenes.map(normalizeScene));
   const byId=Object.fromEntries(sorted.map(s=>[s.id,s]));
@@ -12373,7 +12376,7 @@ function CsHeading({title,desc}){
 }
 const csDivider=<div style={{height:1,background:'#1E1E22',margin:'26px 0'}}/>;
 
-function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,userName}){
+function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,userName,backLabel='All call sheets'}){
   const mob=useIsMobile();
   const sorted=sortScenes(scenes.map(normalizeScene));
   const castIdx=buildCastIndex(sorted,characters);
@@ -12626,7 +12629,7 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
   return(
     <div style={{fontFamily:'Inter,sans-serif'}}>
       <button type="button" onClick={onBack} style={{background:'none',border:'none',padding:0,color:'#A1A1AA',fontSize:13,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:7,marginBottom:14,fontFamily:'inherit'}}>
-        <ArrowLeft size={14}/><span>All call sheets</span>
+        <ArrowLeft size={14}/><span>{backLabel}</span>
       </button>
       <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap'}}>
         <h2 style={{margin:0,fontSize:mob?22:28,fontWeight:700,letterSpacing:'-0.02em',color:T.cream}}>Day {dayNo}· {callSheetDate(day.date)}</h2>
@@ -13256,7 +13259,9 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
   );
 }
 
-function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onRemoveDay,onRemoveDays,onClearDays,onUpdateScene,isOwner}){
+function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onRemoveDay,onRemoveDays,onClearDays,onUpdateScene,isOwner,onOpenCallSheet}){
+  // Call sheets live in one place: the Call Sheets editor. The schedule opens it for the chosen day.
+  const openSheet=d=>{if(onOpenCallSheet)onOpenCallSheet(d.id);else exportSafely(()=>callSheetPDF(project,d,shootNo[d.id],shootDays.length,scenes,characters));};
   const mob=useIsMobile();
   const[ppd,setPpd]=useState('5');
   const[start,setStart]=useState(nextMonday);
@@ -13594,7 +13599,7 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
             <button type="button" onClick={()=>shiftDay(d,-1)} title="Move day earlier" style={{background:'#18181C',border:'1px solid #2A2A30',borderRadius:6,color:T.dim,fontSize:11,padding:'2px 7px',cursor:'pointer'}}>←</button>
             <button type="button" onClick={()=>shiftDay(d,1)} title="Move day later" style={{background:'#18181C',border:'1px solid #2A2A30',borderRadius:6,color:T.dim,fontSize:11,padding:'2px 7px',cursor:'pointer'}}>→</button>
             {isOwner&&(
-              <button type="button" onClick={()=>exportSafely(()=>callSheetPDF(project,d,n,shootDays.length,scenes,characters))} style={{background:'#18181C',border:'1px solid #2A2A30',borderRadius:6,color:T.cream,fontSize:10.5,padding:'2px 8px',cursor:'pointer'}}>Call sheet</button>
+              <button type="button" onClick={()=>openSheet(d)} style={{background:'#18181C',border:'1px solid #2A2A30',borderRadius:6,color:T.cream,fontSize:10.5,padding:'2px 8px',cursor:'pointer'}}>Call sheet</button>
             )}
             <button type="button" onClick={()=>{if(!list.length||window.confirm(`Remove Day ${n}? Its ${list.length} scene${list.length!==1?'s':''} go back to unscheduled.`))onRemoveDay(d.id);}} style={{background:'rgba(224,107,82,0.12)',border:'1px solid rgba(224,107,82,0.35)',borderRadius:6,color:'#E06B52',fontSize:10.5,padding:'2px 7px',cursor:'pointer'}}>Remove</button>
           </div>
@@ -13775,7 +13780,7 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
         isOwner={isOwner}
         onClose={()=>setSelectedDayId(null)}
         onCallSheet={d=>{
-          exportSafely(()=>callSheetPDF(project,d,shootNo[d.id],shootDays.length,scenes,characters));
+          openSheet(d);
           setCreatedCallSheetIds(prev=>{
             const next=new Set(prev);
             next.add(d.id);
@@ -13879,7 +13884,7 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
         pg={pg}
         existingIds={createdCallSheetIds}
         onSelectDay={d=>{
-          exportSafely(()=>callSheetPDF(project,d,shootNo[d.id],shootDays.length,scenes,characters));
+          openSheet(d);
           setCreatedCallSheetIds(prev=>{
             const next=new Set(prev);
             next.add(d.id);
@@ -24419,6 +24424,7 @@ function Workspace(){
     else if(gone?.receipt?.path)removeReceiptFile(gone.receipt.path);
   };
   const poSeqRef=useRef(0);
+  const[callSheetOpen,setCallSheetOpen]=useState(null); // {id, from}: a call sheet opened from another page
   const addPO=async(po,file)=>{
     const id=Math.random().toString(36).slice(2,10);
     // a batch creates several POs before the list re-renders, so keep counting from the last number used
@@ -24550,8 +24556,8 @@ function Workspace(){
             <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payeesCur} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
           )}
           {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
-          {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onRemoveDays={removeScheduleDays} onClearDays={clearScheduleDays} onUpdateScene={updateScene} isOwner={!project?.user_id || project?.user_id===user.id}/>}
-          {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
+          {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onRemoveDays={removeScheduleDays} onClearDays={clearScheduleDays} onUpdateScene={updateScene} onOpenCallSheet={id=>{setCallSheetOpen({id,from:'schedule'});setView('callsheets');}} isOwner={!project?.user_id || project?.user_id===user.id}/>}
+          {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} initialDayId={callSheetOpen?.id||null} returnTo={callSheetOpen?.from||null} onInitialDayUsed={()=>setCallSheetOpen(null)} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
           {view==='revenue'&&<RevenueView project={project} items={revenueItems} onAdd={addRevenueItem} onUpdate={updateRevenueItem} onRemove={removeRevenueItem} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
           {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrdersCur} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id} hods={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod').map(c=>({...c,department:currentDept(c.department||'')}))} myHodDepts={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod'&&c.user_id===user.id).map(c=>currentDept(c.department||'')).filter(Boolean)} onInviteHod={(email,department)=>inviteCollaborator(currentId,email,{role:'hod',department})} onRemoveHod={id=>removeCollaborator(id,currentId)}/>}
