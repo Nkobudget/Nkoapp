@@ -4,7 +4,7 @@ export const TERMS_TEXT=`Last updated: September 2026
 By creating an account or using NKÒ ("the Service"), you agree to these Terms & Conditions. If you don't agree, please don't use the Service.
 
 2. What NKÒ Is
-NKÒ is a production finance tool for film, TV, and content productions — budgeting, script breakdown, cash reconciliation, and purchase order tracking. It is a tool to help you manage your production's finances; it does not provide accounting, legal, or tax advice, and you remain responsible for your production's financial and legal obligations.
+NKÒ is a production finance tool for film, TV, and content productions, budgeting, script breakdown, cash reconciliation, and purchase order tracking. It is a tool to help you manage your production's finances; it does not provide accounting, legal, or tax advice, and you remain responsible for your production's financial and legal obligations.
 
 3. Your Account
 You're responsible for keeping your login credentials secure and for all activity under your account. Let us know right away if you believe your account has been compromised.
@@ -13,7 +13,7 @@ You're responsible for keeping your login credentials secure and for all activit
 Scripts, budgets, production data, and anything else you upload or enter remain yours. You're responsible for having the rights to any script, document, or material you upload.
 
 5. How We Use Your Data
-We use the data you enter to provide the Service to you — storing your budgets, generating breakdowns and reconciliation reports, and powering the AI features you use. We may also use aggregated or anonymized data (patterns across many productions, not your specific scripts or financial details) to improve NKÒ's features, including making our AI budgeting and extraction tools more accurate for African productions generally. We do not sell your personal data or your production's financial details to third parties.
+We use the data you enter to provide the Service to you, storing your budgets, generating breakdowns and reconciliation reports, and powering the AI features you use. We may also use aggregated or anonymized data (patterns across many productions, not your specific scripts or financial details) to improve NKÒ's features, including making our AI budgeting and extraction tools more accurate for African productions generally. We do not sell your personal data or your production's financial details to third parties.
 
 6. AI-Generated Content
 NKÒ uses AI to help generate budget lines, script breakdowns, and extract data from invoices. AI-generated output can contain errors or omissions. You're responsible for reviewing and confirming any AI-generated content before relying on it for real production decisions.
