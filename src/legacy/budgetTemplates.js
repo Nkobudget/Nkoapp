@@ -20,35 +20,35 @@ const L = (dept, description, unit = 'flat', qty = 1, extra = {}) => ({ dept, de
 
 /* The A–CC structure of a Nollywood budget (OBI AGU): A–D above the line, E–BB below the line,
    CC insurance, bond & contingency. */
-const DEV = 'A - Development';
-const B = 'B - Producers';
-const C = 'C - Directors';
-const D = 'D - Lead Cast';
-const E = 'E - Below the Line Cast';
-const F = 'F - Production Staff';
-const G = 'G - ADs & Continuity';
-const H = 'H - Camera Crew';
-const I = 'I - Camera Equipment';
-const J = 'J - Lighting Crew';
-const K = 'K - Lighting Equipment';
-const GR = 'L - Grips Department';
-const M = 'M - Sound Department';
-const N = 'N - Set Design';
-const O = 'O - Set Special FX';
-const P = 'P - Set Dressing';
-const Q = 'Q - Properties';
-const R = 'R - Picture Vehicles';
-const S = 'S - Wardrobe Department';
-const T = 'T - Makeup & Hair Department';
-const U = 'U - Set Operations, Accommodation, Catering & Per Diem';
-const V = 'V - Transportation, Fuel & Toll Fees';
-const W = 'W - Locations';
-const X = 'X - Location Crew & Fees';
-const Y = 'Y - Publicity';
-const Z = 'Z - Post Production';
-const AA = 'AA - Production Office Expenses';
-const BB = 'BB - Legal, Audit & Banking Fees';
-const CC = 'CC - Insurance, Bond & Contingency';
+const DEV = 'A. Development';
+const B = 'B. Producers';
+const C = 'C. Directors';
+const D = 'D. Lead Cast';
+const E = 'E. Below the Line Cast';
+const F = 'F. Production Staff';
+const G = 'G. ADs & Continuity';
+const H = 'H. Camera Crew';
+const I = 'I. Camera Equipment';
+const J = 'J. Lighting Crew';
+const K = 'K. Lighting Equipment';
+const GR = 'L. Grips Department';
+const M = 'M. Sound Department';
+const N = 'N. Set Design';
+const O = 'O. Set Special FX';
+const P = 'P. Set Dressing';
+const Q = 'Q. Properties';
+const R = 'R. Picture Vehicles';
+const S = 'S. Wardrobe Department';
+const T = 'T. Makeup & Hair Department';
+const U = 'U. Set Operations, Accommodation, Catering & Per Diem';
+const V = 'V. Transportation, Fuel & Toll Fees';
+const W = 'W. Locations';
+const X = 'X. Location Crew & Fees';
+const Y = 'Y. Publicity';
+const Z = 'Z. Post Production';
+const AA = 'AA. Production Office Expenses';
+const BB = 'BB. Legal, Audit & Banking Fees';
+const CC = 'CC. Insurance, Bond & Contingency';
 export const DEPARTMENTS = [DEV, B, C, D, E, F, G, H, I, J, K, GR, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, AA, BB, CC];
 export const ABOVE_THE_LINE = [DEV, B, C, D];
 export const INSURANCE_BOND_CONTINGENCY = CC;
@@ -67,11 +67,11 @@ export const FEATURE_FILM_ITEMS = [
   L(B, 'Executive producer'),
   L(B, 'Producer'),
   L(B, 'Line producer'),
-  L(B, 'Associate producer — prep/shoot/wrap'),
+  L(B, 'Associate producer: prep/shoot/wrap'),
   L(C, 'Director'),
   L(C, "Director's assistant"),
   L(D, 'Lead cast', 'flat', 1, { slot: 'talent' }),
-  L(E, 'Casting — Nigeria'),
+  L(E, 'Casting: Nigeria'),
   L(E, 'Rehearsals'),
   L(E, 'Table read'),
   L(E, 'Support cast', 'flat', 1, { slot: 'talent' }),
@@ -79,23 +79,23 @@ export const FEATURE_FILM_ITEMS = [
   L(E, 'Featured background actors', 'day', 1, { slot: 'talent' }),
   L(E, 'Background actors', 'day', 1, { slot: 'talent' }),
   L(F, 'Scheduling'),
-  L(F, 'Production manager — prep/shoot/wrap'),
-  L(F, 'Production coordinator — prep/shoot/wrap'),
-  L(F, 'Production assistants — shoot', 'week'),
-  L(F, 'Cast coordinator — shoot'),
-  L(F, "Extras coordinator — shoot"),
+  L(F, 'Production manager: prep/shoot/wrap'),
+  L(F, 'Production coordinator: prep/shoot/wrap'),
+  L(F, 'Production assistants: shoot', 'week'),
+  L(F, 'Cast coordinator: shoot'),
+  L(F, "Extras coordinator: shoot"),
   L(F, 'Production admin'),
-  L(G, '1st AD — prep/shoot', 'week'),
-  L(G, '2nd AD — shoot', 'week'),
-  L(G, '3rd AD — shoot', 'day'),
+  L(G, '1st AD: prep/shoot', 'week'),
+  L(G, '2nd AD: shoot', 'week'),
+  L(G, '3rd AD: shoot', 'day'),
   L(G, 'Script supervisor / continuity', 'week'),
-  L(H, 'Director of photography — shoot'),
+  L(H, 'Director of photography: shoot'),
   L(H, 'Camera overtime', 'day'),
-  L(H, '1st AC / focus puller — prep/shoot/wrap'),
-  L(H, '2nd assistant camera — prep/shoot/wrap'),
+  L(H, '1st AC / focus puller: prep/shoot/wrap'),
+  L(H, '2nd assistant camera: prep/shoot/wrap'),
   L(H, '2nd camera / VT assistant'),
   L(H, 'Camera technician', 'day'),
-  L(H, 'DIT — prep/shoot/wrap', 'week'),
+  L(H, 'DIT: prep/shoot/wrap', 'week'),
   L(H, 'DIT assistant', 'week'),
   L(I, 'Camera & grip rental package (bodies ×2, lenses, support)', 'day'),
   L(I, 'Full-frame cine prime lens set', 'day'),
@@ -114,8 +114,8 @@ export const FEATURE_FILM_ITEMS = [
   L(I, 'Camera consumables'),
   L(I, 'Grip consumables'),
   L(I, 'Camera box rentals', 'week'),
-  L(J, 'Gaffer — prep/shoot/wrap', 'week'),
-  L(J, 'Best boy — prep/shoot/wrap', 'week'),
+  L(J, 'Gaffer: prep/shoot/wrap', 'week'),
+  L(J, 'Best boy: prep/shoot/wrap', 'week'),
   L(J, 'Best boy 2', 'week'),
   L(J, 'Sparks', 'week'),
   L(J, 'Generator operator', 'week'),
@@ -131,9 +131,9 @@ export const FEATURE_FILM_ITEMS = [
   L(K, 'Cherry picker', 'day'),
   L(K, 'Gels, diffusion & consumables'),
   L(K, 'Generator fuel', 'day'),
-  L(GR, 'Key grip — prep/shoot/wrap', 'week'),
-  L(GR, 'Grip best boy — shoot', 'week'),
-  L(GR, 'Grip assistants — shoot', 'week'),
+  L(GR, 'Key grip: prep/shoot/wrap', 'week'),
+  L(GR, 'Grip best boy: shoot', 'week'),
+  L(GR, 'Grip assistants: shoot', 'week'),
   L(GR, 'Dolly & track', 'day'),
   L(GR, 'Suction cups & car mount', 'day'),
   L(GR, 'Slider', 'day'),
@@ -143,9 +143,9 @@ export const FEATURE_FILM_ITEMS = [
   L(GR, 'Light stands: C-stands, combos, low boys, giant stands, boom arm', 'day'),
   L(GR, 'Frames & rags: silks, bounce, solids, flags', 'day'),
   L(GR, 'Grip support: clamps, magic arms, poly boards', 'day'),
-  L(M, 'Sound mixer — prep & shoot'),
-  L(M, 'Assistant sound engineer — prep & shoot', 'week'),
-  L(M, 'Boom swinger — shoot', 'week'),
+  L(M, 'Sound mixer: prep & shoot'),
+  L(M, 'Assistant sound engineer: prep & shoot', 'week'),
+  L(M, 'Boom swinger: shoot', 'week'),
   L(M, 'Location sound mixer / recorder & accessories', 'day'),
   L(M, 'Shotgun microphones', 'day'),
   L(M, 'Boom poles with wind shields', 'day'),
@@ -156,37 +156,37 @@ export const FEATURE_FILM_ITEMS = [
   L(M, 'On-camera reference sound', 'day'),
   L(M, 'Batteries'),
   L(M, 'Tape & belts'),
-  L(N, 'Production designer — prep/shoot/wrap', 'week'),
+  L(N, 'Production designer: prep/shoot/wrap', 'week'),
   L(N, 'Production design coordinator', 'week'),
-  L(N, 'Assistant art director — shoot', 'week'),
-  L(N, 'Art department runner — shoot', 'week'),
-  L(N, 'Graphic designer — prep & shoot', 'week'),
+  L(N, 'Assistant art director: shoot', 'week'),
+  L(N, 'Art department runner: shoot', 'week'),
+  L(N, 'Graphic designer: prep & shoot', 'week'),
   L(N, 'Art department box rentals', 'week'),
   L(O, 'Stunt director'),
   L(P, 'Set decorator', 'week'),
-  L(P, 'Set assistant & standby — shoot', 'week'),
+  L(P, 'Set assistant & standby: shoot', 'week'),
   L(P, 'Set dressing hire & purchasing'),
   L(P, 'Market allowance'),
   L(P, 'Border allowance'),
-  L(Q, 'Props master — prep/shoot/wrap', 'week'),
-  L(Q, 'Standby props — prep/shoot/wrap', 'week'),
+  L(Q, 'Props master: prep/shoot/wrap', 'week'),
+  L(Q, 'Standby props: prep/shoot/wrap', 'week'),
   L(Q, 'Props hire & purchasing'),
   L(R, 'Picture vehicles', 'day', 1, { slot: 'vehicles' }),
   L(R, 'Picture vehicle fuel allowance'),
-  L(S, 'Stylist / costume designer — prep/shoot/wrap'),
-  L(S, 'Wardrobe manager — prep/shoot/wrap', 'week'),
-  L(S, 'Wardrobe mistress — prep/shoot/wrap', 'week'),
-  L(S, 'Wardrobe standby — shoot', 'week'),
+  L(S, 'Stylist / costume designer: prep/shoot/wrap'),
+  L(S, 'Wardrobe manager: prep/shoot/wrap', 'week'),
+  L(S, 'Wardrobe mistress: prep/shoot/wrap', 'week'),
+  L(S, 'Wardrobe standby: shoot', 'week'),
   L(S, 'Lead wardrobe manufacturing & materials'),
   L(S, 'Support wardrobe manufacturing & hire'),
   L(S, 'Laundry allowance'),
-  L(T, 'Key make-up artist — prep/shoot/wrap'),
+  L(T, 'Key make-up artist: prep/shoot/wrap'),
   L(T, 'Make-up assistant', 'week'),
   L(T, 'Special effects make-up', 'week'),
   L(T, 'Make-up supplies'),
   L(T, 'SFX make-up supplies'),
-  L(T, 'Lead hair dresser — prep/shoot/wrap', 'week'),
-  L(T, 'Assistant hair dresser — shoot', 'week'),
+  L(T, 'Lead hair dresser: prep/shoot/wrap', 'week'),
+  L(T, 'Assistant hair dresser: shoot', 'week'),
   L(T, 'Hair consumables'),
   L(U, 'Emergency services standby', 'week'),
   L(U, 'Flights'),
@@ -198,19 +198,19 @@ export const FEATURE_FILM_ITEMS = [
   L(U, 'Portable toilets', 'day'),
   L(U, 'Set nurse'),
   L(U, 'Medical kit (on-set & office)'),
-  L(U, 'Crew catering — shoot (incl. weekends)', 'day'),
+  L(U, 'Crew catering: shoot (incl. weekends)', 'day'),
   L(U, 'Cast catering', 'day'),
   L(U, 'Water, soft drinks, coffee & tea'),
   L(U, 'Ice (for cooling)', 'day'),
-  L(U, 'Craft services — crew', 'day'),
-  L(U, 'Craft services — cast & day players', 'day'),
+  L(U, 'Craft services: crew', 'day'),
+  L(U, 'Craft services: cast & day players', 'day'),
   L(U, 'Food delivery', 'day'),
   L(U, 'Background actors meals & water', 'day'),
-  L(U, 'Accommodation — key cast', 'day'),
-  L(U, 'Accommodation — above-the-line crew', 'day'),
-  L(U, 'Accommodation — crew', 'day'),
+  L(U, 'Accommodation: key cast', 'day'),
+  L(U, 'Accommodation: above-the-line crew', 'day'),
+  L(U, 'Accommodation: crew', 'day'),
   L(V, 'Equipment bus', 'day'),
-  L(V, 'Drivers — production & art department', 'week'),
+  L(V, 'Drivers: production & art department', 'week'),
   L(V, 'Drivers', 'week'),
   L(V, 'Production van', 'day'),
   L(V, 'Artist vehicle', 'day'),
@@ -223,8 +223,8 @@ export const FEATURE_FILM_ITEMS = [
   L(V, 'Art department van', 'day'),
   L(V, 'Unit van', 'day'),
   L(V, 'Location scout vehicle', 'day'),
-  L(V, 'Fuel allowance — cars', 'day'),
-  L(V, 'Fuel allowance — vans, SUVs & bus', 'day'),
+  L(V, 'Fuel allowance: cars', 'day'),
+  L(V, 'Fuel allowance: vans, SUVs & bus', 'day'),
   L(V, 'Transport allowance'),
   L(W, 'Location fees', 'day', 1, { slot: 'locations' }),
   L(W, 'Film permits'),
@@ -252,7 +252,7 @@ export const FEATURE_FILM_ITEMS = [
   L(Z, 'Sound FX editor'),
   L(Z, 'Foley artist'),
   L(Z, 'Re-recording mixer'),
-  L(Z, 'Composer — original score'),
+  L(Z, 'Composer: original score'),
   L(Z, 'Post crew catering'),
   L(Z, 'RAID storage drives'),
   L(Z, 'Portable shuttle drives'),
@@ -268,7 +268,7 @@ export const FEATURE_FILM_ITEMS = [
   L(Z, 'Spotting'),
   L(Z, 'Foley recording'),
   L(Z, 'Premix'),
-  L(Z, 'Final mix — 5.1 & stereo'),
+  L(Z, 'Final mix: 5.1 & stereo'),
   L(Z, 'M&E, DME & PM creation & delivery'),
   L(Z, 'Music buy-out & library music'),
   L(Z, 'Colour & mix reviews'),
@@ -287,7 +287,7 @@ export const FEATURE_FILM_ITEMS = [
   L(BB, 'Legal fees'),
   L(BB, 'Audit fees'),
   L(BB, 'Bank fees'),
-  L(CC, 'Insurance — production package'),
+  L(CC, 'Insurance: production package'),
   L(CC, 'Completion bond'),
 ];
 
@@ -368,7 +368,7 @@ export const COMMERCIAL_ITEMS = [
   L(C, 'Director'),
   L(D, 'Models (5)', 'flat', 1, { slot: 'talent' }),
   L(E, 'Casting, recce & pre-production meeting (PPM)'),               // added
-  L(E, 'Extras — background audience (20)', 'day', 1, { slot: 'talent' }),
+  L(E, 'Extras: background audience (20)', 'day', 1, { slot: 'talent' }),
   L(E, 'Talent usage & buy-out rights', 'flat', 1, { keep: true }),  // added
   L(E, 'Voice-over artist', 'flat', 1, { keep: true }),              // added
   L(F, 'Production managers', 'day'),
@@ -395,10 +395,10 @@ export const COMMERCIAL_ITEMS = [
   L(S, 'Stylist'),
   L(T, 'Hair and make-up (5 talent)', 'day'),
   L(U, 'Protocol officers (2)', 'day'),
-  L(U, 'Catering — crew and talent (50)', 'day'),
-  L(U, 'Catering — client (2)', 'day'),
-  L(V, 'Transportation — crew', 'day'),
-  L(V, 'Transportation — talents', 'day'),
+  L(U, 'Catering: crew and talent (50)', 'day'),
+  L(U, 'Catering: client (2)', 'day'),
+  L(V, 'Transportation: crew', 'day'),
+  L(V, 'Transportation: talents', 'day'),
   L(W, 'Studio', 'day', 1, { slot: 'locations' }),
   L(W, 'Kiosk', 'day', 1, { slot: 'locations' }),
   L(X, "Location manager & permits", 'flat', 1, { rate: 300000 }),
@@ -433,7 +433,7 @@ export const TELEVISION_ITEMS = [
   L(DEV, "Series Pitch Deck & Visual Bible", 'flat', 1, { rate: 400000 }),
   L(DEV, "Network / Platform Legal Clearances", 'flat', 1, { rate: 500000 }),
   L(DEV, "Showrunner / Head Writer Fee", 'flat', 1, { rate: 5000000 }),
-  L(DEV, "Writers Room — Story Outline & Beat Sheets", 'flat', 1, { rate: 2000000 }),
+  L(DEV, "Writers Room: Story Outline & Beat Sheets", 'flat', 1, { rate: 2000000 }),
   L(DEV, "Episodic Screenplays (per episode)", 'item', 13, { rate: 300000 }),
   L(DEV, "Script Editor / Story Editor", 'flat', 1, { rate: 1200000 }),
   L(DEV, "Script Coordinator & Writers Room Assistant", 'flat', 1, { rate: 600000 }),
@@ -617,7 +617,7 @@ export const VERTICAL_ITEMS = [
   L(S, "Costumes", 'flat', 1, { rate: 250000 }),
   L(T, "Make-up & hair artist", 'day', 1, { rate: 30000 }),
   L(T, "Make-up supplies", 'flat', 1, { rate: 60000 }),
-  L(U, "Meals — cast & crew", 'day', 1, { rate: 90000 }),
+  L(U, "Meals: cast & crew", 'day', 1, { rate: 90000 }),
   L(U, "Water & snacks", 'day', 1, { rate: 15000 }),
   L(V, "Cast & crew transport", 'day', 1, { rate: 60000 }),
   L(V, "Equipment transport", 'day', 1, { rate: 30000 }),
@@ -652,7 +652,7 @@ export const MUSIC_VIDEO_ITEMS = [
   L(C, "Director", 'flat', 1, { rate: 1500000 }),
   L(C, "Choreographer", 'flat', 1, { rate: 400000 }),
   L(D, "Lead talent / co-star", 'flat', 1, { slot: 'talent' }),
-  L(E, "Casting — models & dancers", 'flat', 1, { rate: 150000 }),
+  L(E, "Casting: models & dancers", 'flat', 1, { rate: 150000 }),
   L(E, "Choreography rehearsals", 'day', 1, { rate: 80000 }),
   L(E, "Models & dancers", 'day', 1, { slot: 'talent' }),
   L(E, "Background extras", 'day', 1, { slot: 'talent' }),
@@ -675,12 +675,12 @@ export const MUSIC_VIDEO_ITEMS = [
   L(M, "Playback speakers & system", 'day', 1, { rate: 50000 }),
   L(N, "Art director", 'flat', 1, { rate: 300000 }),
   L(N, "Set build & dressing", 'flat', 1, { rate: 800000 }),
-  L(O, "SFX — smoke, haze, confetti, sparks", 'flat', 1, { rate: 250000 }),
+  L(O, "SFX: smoke, haze, confetti, sparks", 'flat', 1, { rate: 250000 }),
   L(P, "Set dressers", 'day', 1, { rate: 30000 }),
   L(Q, "Props", 'flat', 1, { rate: 300000 }),
   L(R, "Picture vehicles", 'day', 1, { slot: 'vehicles' }),
   L(S, "Stylist", 'flat', 1, { rate: 400000 }),
-  L(S, "Wardrobe — artist & dancers", 'flat', 1, { rate: 600000 }),
+  L(S, "Wardrobe: artist & dancers", 'flat', 1, { rate: 600000 }),
   L(T, "Make-up artist", 'day', 1, { rate: 60000 }),
   L(T, "Hair stylist", 'day', 1, { rate: 50000 }),
   L(T, "Make-up & hair supplies", 'flat', 1, { rate: 80000 }),
@@ -962,38 +962,38 @@ withRates(FEATURE_FILM_ITEMS, {
   'Location recce': 4231872,
   'Line producer': 2000000,
   'Director': 10000000,
-  'Associate producer — prep/shoot/wrap': 1000000,
-  'Production manager — prep/shoot/wrap': 1000000,
-  'Production coordinator — prep/shoot/wrap': 700000,
-  'Production assistants — shoot': flat(300000),          // 2 × ₦150,000
-  'Extras coordinator — shoot': 250000,
-  '1st AD — prep/shoot': 600000,                         // per week
-  '2nd AD — shoot': 150000,                              // per week
-  '3rd AD — shoot': 100000,                              // per call
-  'Director of photography — shoot': 5000000,
-  '1st AC / focus puller — prep/shoot/wrap': 2100000,
-  '2nd assistant camera — prep/shoot/wrap': 400000,
+  'Associate producer: prep/shoot/wrap': 1000000,
+  'Production manager: prep/shoot/wrap': 1000000,
+  'Production coordinator: prep/shoot/wrap': 700000,
+  'Production assistants: shoot': flat(300000),          // 2 × ₦150,000
+  'Extras coordinator: shoot': 250000,
+  '1st AD: prep/shoot': 600000,                         // per week
+  '2nd AD: shoot': 150000,                              // per week
+  '3rd AD: shoot': 100000,                              // per call
+  'Director of photography: shoot': 5000000,
+  '1st AC / focus puller: prep/shoot/wrap': 2100000,
+  '2nd assistant camera: prep/shoot/wrap': 400000,
   'Camera technician': flat(600000),
-  'Key grip — prep/shoot/wrap': flat(1300000),
+  'Key grip: prep/shoot/wrap': flat(1300000),
   'Camera & grip rental package (bodies ×2, lenses, support)': 2150000, // ₦38.7M over 18 days
   'Camera consumables': 380000,
   'Grip consumables': 150000,
-  'Gaffer — prep/shoot/wrap': 400000,                    // per week
-  'Best boy — prep/shoot/wrap': 200000,
+  'Gaffer: prep/shoot/wrap': 400000,                    // per week
+  'Best boy: prep/shoot/wrap': 200000,
   'Best boy 2': 100000,
   'Sparks': 400000,
   'Cherry picker': flat(3300000),                        // 6 days × ₦550,000
   'Gels, diffusion & consumables': 555700,
-  'Sound mixer — prep & shoot': 750000,
-  'Assistant sound engineer — prep & shoot': 200000,     // per week
-  'Boom swinger — shoot': 150000,                        // per week
+  'Sound mixer: prep & shoot': 750000,
+  'Assistant sound engineer: prep & shoot': 200000,     // per week
+  'Boom swinger: shoot': 150000,                        // per week
   'Batteries': 340000,
-  'Production designer — prep/shoot/wrap': flat(22309700),
-  'Stylist / costume designer — prep/shoot/wrap': 12000000,
-  'Key make-up artist — prep/shoot/wrap': 12880000,
+  'Production designer: prep/shoot/wrap': flat(22309700),
+  'Stylist / costume designer: prep/shoot/wrap': 12000000,
+  'Key make-up artist: prep/shoot/wrap': 12880000,
   'Crew coaster bus (30-seater)': flat(3045500),
   'Light & grip truck': flat(1350000),
-  'Fuel allowance — cars': flat(6000000),                // 10 × ₦600,000
+  'Fuel allowance: cars': flat(6000000),                // 10 × ₦600,000
   'Transport allowance': 10000,
   'Flights': 10080450,
   'Unit set captain': 150000,
@@ -1005,11 +1005,11 @@ withRates(FEATURE_FILM_ITEMS, {
   'Cast catering': flat(12305600),
   'Water, soft drinks, coffee & tea': 665500,
   'Ice (for cooling)': 20000,                            // 2 × ₦10,000 per day
-  'Craft services — crew': 60000,                        // 60 × ₦1,000 per day
-  'Craft services — cast & day players': 15000,          // 10 × ₦1,500 per day
+  'Craft services: crew': 60000,                        // 60 × ₦1,000 per day
+  'Craft services: cast & day players': 15000,          // 10 × ₦1,500 per day
   'Food delivery': 30000,                                // per day
-  'Accommodation — key cast': flat(8587500),
-  'Accommodation — crew': flat(13140000),
+  'Accommodation: key cast': flat(8587500),
+  'Accommodation: crew': flat(13140000),
   'Phones, telephone & data': 200000,
   'Office supplies': 300000,
   'Legal fees': 1250000,
@@ -1049,7 +1049,7 @@ withRates(COMMERCIAL_ITEMS, {
   'Producer': 2000000,
   'Director': 2000000,
   'Models (5)': 1500000,
-  'Extras — background audience (20)': 1000000,          // 20 × ₦50,000 per day
+  'Extras: background audience (20)': 1000000,          // 20 × ₦50,000 per day
   '1st assistant director': flat(1000000),
   'Production managers': 500000,
   'Production coordinators': 300000,
@@ -1070,11 +1070,11 @@ withRates(COMMERCIAL_ITEMS, {
   'Wardrobe for talent (5)': 1000000,                    // 5 × ₦200,000
   'Stylist': 2000000,
   'Hair and make-up (5 talent)': 1250000,                // 5 × ₦250,000 per day
-  'Transportation — crew': 200000,
-  'Transportation — talents': 200000,
+  'Transportation: crew': 200000,
+  'Transportation: talents': 200000,
   'Protocol officers (2)': 400000,                       // 2 × ₦200,000 per day
-  'Catering — crew and talent (50)': 1000000,            // 50 × ₦20,000 per day
-  'Catering — client (2)': 60000,                        // 2 × ₦30,000 per day
+  'Catering: crew and talent (50)': 1000000,            // 50 × ₦20,000 per day
+  'Catering: client (2)': 60000,                        // 2 × ₦30,000 per day
   'Hard drives, etc.': 100000,                           // × 2
   'Graphics': 1500000,
   'Editor': 1500000,
@@ -1097,12 +1097,12 @@ export const STARTING_RATES = {
   feature: {
     'Research & development': 500000, 'Research materials & archival references': 200000, 'Translator': 150000,
     'Writers': 2500000, 'Script consultant / editor': 500000, 'Copyright registration': 50000,
-    'Casting — Nigeria': 600000, 'Rehearsals': 500000, 'Scheduling': 250000,
+    'Casting: Nigeria': 600000, 'Rehearsals': 500000, 'Scheduling': 250000,
     'Executive producer': 3000000, 'Producer': 5000000, "Director's assistant": 300000,
-    'Production admin': 300000, 'Cast coordinator — shoot': 300000, 'Script supervisor / continuity': 150000,
+    'Production admin': 300000, 'Cast coordinator: shoot': 300000, 'Script supervisor / continuity': 150000,
     'Location manager': 150000, 'Location scout': 100000,
-    'Camera overtime': 50000, '2nd camera / VT assistant': 300000, 'DIT — prep/shoot/wrap': 120000, 'DIT assistant': 60000,
-    'Grip best boy — shoot': 80000, 'Grip assistants — shoot': 120000,
+    'Camera overtime': 50000, '2nd camera / VT assistant': 300000, 'DIT: prep/shoot/wrap': 120000, 'DIT assistant': 60000,
+    'Grip best boy: shoot': 80000, 'Grip assistants: shoot': 120000,
     'Full-frame cine prime lens set': 150000, 'Cine zoom lens': 80000, 'Stabiliser / gimbal (Ronin, Tilta Float)': 50000,
     'Media: SSD cards & reader': 25000, 'Director & focus monitors': 40000, 'Follow-focus kit': 20000,
     'Filters: polariser & ND set': 15000, 'Matte boxes': 15000, 'Headset comms': 20000,
@@ -1119,31 +1119,31 @@ export const STARTING_RATES = {
     'Location sound mixer / recorder & accessories': 60000, 'Shotgun microphones': 15000, 'Boom poles with wind shields': 10000,
     'Lavalier microphones': 15000, 'Radio mic body packs': 20000, 'Wireless timecode generators': 15000,
     'Director & producer monitoring headsets': 10000, 'On-camera reference sound': 5000, 'Tape & belts': 30000,
-    'Production design coordinator': 120000, 'Assistant art director — shoot': 150000, 'Art department runner — shoot': 40000,
-    'Graphic designer — prep & shoot': 80000, 'Set decorator': 120000, 'Set assistant & standby — shoot': 60000,
-    'Props master — prep/shoot/wrap': 100000, 'Standby props — prep/shoot/wrap': 60000,
+    'Production design coordinator': 120000, 'Assistant art director: shoot': 150000, 'Art department runner: shoot': 40000,
+    'Graphic designer: prep & shoot': 80000, 'Set decorator': 120000, 'Set assistant & standby: shoot': 60000,
+    'Props master: prep/shoot/wrap': 100000, 'Standby props: prep/shoot/wrap': 60000,
     'Set dressing hire & purchasing': 3000000, 'Props hire & purchasing': 2000000, 'Market allowance': 300000,
     'Border allowance': 150000, 'Art department box rentals': 30000, 'Picture vehicle fuel allowance': 300000,
     'Film permits': 500000, 'Permissions & town council payouts': 600000,
-    'Wardrobe manager — prep/shoot/wrap': 120000, 'Wardrobe mistress — prep/shoot/wrap': 80000, 'Wardrobe standby — shoot': 50000,
+    'Wardrobe manager: prep/shoot/wrap': 120000, 'Wardrobe mistress: prep/shoot/wrap': 80000, 'Wardrobe standby: shoot': 50000,
     'Lead wardrobe manufacturing & materials': 2500000, 'Support wardrobe manufacturing & hire': 1200000, 'Laundry allowance': 200000,
     'Make-up assistant': 80000, 'Special effects make-up': 200000, 'Make-up supplies': 400000, 'SFX make-up supplies': 300000,
-    'Lead hair dresser — prep/shoot/wrap': 120000, 'Assistant hair dresser — shoot': 60000, 'Hair consumables': 300000,
+    'Lead hair dresser: prep/shoot/wrap': 120000, 'Assistant hair dresser: shoot': 60000, 'Hair consumables': 300000,
     'Stunt director': 800000, 'Emergency services standby': 150000,
-    'Drivers — production & art department': 180000, 'Drivers': 270000, 'Production van': 50000, 'Artist vehicle': 45000,
+    'Drivers: production & art department': 180000, 'Drivers': 270000, 'Production van': 50000, 'Artist vehicle': 45000,
     'Director / DOP vehicle': 45000, 'Camera van': 50000, 'Wardrobe van': 45000, 'Glam team van': 45000,
-    'Art department van': 50000, 'Unit van': 45000, 'Location scout vehicle': 40000, 'Fuel allowance — vans, SUVs & bus': 60000,
-    'Two-way radios & headsets': 40000, 'Medical kit (on-set & office)': 100000, 'Crew catering — shoot (incl. weekends)': 300000,
-    'Background actors meals & water': 50000, 'Accommodation — above-the-line crew': 150000,
+    'Art department van': 50000, 'Unit van': 45000, 'Location scout vehicle': 40000, 'Fuel allowance: vans, SUVs & bus': 60000,
+    'Two-way radios & headsets': 40000, 'Medical kit (on-set & office)': 100000, 'Crew catering: shoot (incl. weekends)': 300000,
+    'Background actors meals & water': 50000, 'Accommodation: above-the-line crew': 150000,
     'Courier / uploads': 150000, 'Production office rental': 600000,
-    'Audit fees': 500000, 'Bank fees': 150000, 'Insurance — production package': 1500000, 'Completion bond': 1000000,
+    'Audit fees': 500000, 'Bank fees': 150000, 'Insurance: production package': 1500000, 'Completion bond': 1000000,
     'Post-production supervisor': 1000000, 'Sync & assembly editor': 100000, 'Editor': 250000, 'Online / conform editor': 80000,
     'Colourist': 150000, 'VFX supervision & round trips': 800000, 'Dialogue editor': 600000, 'Sound FX editor': 500000,
-    'Foley artist': 400000, 'Re-recording mixer': 600000, 'Composer — original score': 2000000, 'Post crew catering': 200000,
+    'Foley artist': 400000, 'Re-recording mixer': 600000, 'Composer: original score': 2000000, 'Post crew catering': 200000,
     'RAID storage drives': 1200000, 'Portable shuttle drives': 300000, 'Editing software licences': 400000,
     'Online / conform system': 50000, 'Grade system': 80000, 'Cinema grade tweak': 300000, 'VFX': 3000000,
     'Titles & opening sequence': 300000, 'End credits': 100000, 'ADR': 500000, 'Spotting': 100000, 'Foley recording': 400000,
-    'Premix': 500000, 'Final mix — 5.1 & stereo': 1000000, 'M&E, DME & PM creation & delivery': 400000,
+    'Premix': 500000, 'Final mix: 5.1 & stereo': 1000000, 'M&E, DME & PM creation & delivery': 400000,
     'Music buy-out & library music': 800000, 'Colour & mix reviews': 150000, 'Internal QC': 150000, 'Backup power': 300000,
     'Marketing shoot': 800000, 'Marketing material design & development': 400000, 'Trailer edit': 400000, 'Trailer mix': 200000,
     'Poster & key art': 300000, 'Premiere & press screening': 5000000,
@@ -1178,9 +1178,11 @@ const SCRIPT_LINE_RATES = [
   ['Armourer & prop weapons', 150000], ['Blank rounds & bullet-hit squibs', 300000],
   ['Pyrotechnics technician & effects', 400000], ['Fight / stunt coordinator & stunt performers', 300000],
   ['Water safety team & divers', 250000], ['Smoke & atmospherics', 100000],
-  ['Intimacy coordinator', 150000], ['Uniforms — manufacture & hire', 400000],
+  ['Intimacy coordinator', 150000], ['Uniforms: manufacture & hire', 400000],
 ];
 
+// Lines saved before the dashes were taken out ("Gaffer — prep/shoot/wrap") still find their starting rate.
+const descKey = (d = '') => String(d).replace(/\s+—\s+/g, ': ');
 const rateKey = (type = '') => {
   const t = String(type).toLowerCase();
   if (/short/.test(t)) return 'short';
@@ -1207,7 +1209,7 @@ export function templateForType(type = '') {
 /* A copy of a template with every ₦0 line given its starting rate (the source rates are untouched). */
 export function withStartingRates(items = [], type = '') {
   const table = STARTING_RATES[rateKey(type)] || {};
-  return items.map(it => ((Number(it.rate) || 0) > 0 || !(it.description in table) ? { ...it } : { ...it, rate: table[it.description] }));
+  return items.map(it => ((Number(it.rate) || 0) > 0 || !(descKey(it.description) in table) ? { ...it } : { ...it, rate: table[descKey(it.description)] }));
 }
 
 /* Rates for the lines buildScriptBudget generates from the script, per production type (NGN).
@@ -1265,7 +1267,7 @@ export const pricingForType = (type = '') => SCRIPT_PRICING[rateKey(type)] || SC
 /* The starting rate (NGN) for a line already in a budget, found by its description. Used to fill
    ₦0 lines in budgets built before every line had a figure. Returns 0 when NKÒ has no rate for it. */
 export function startingRateFor(description = '', type = '') {
-  const d = String(description || '').trim();
+  const d = descKey(String(description || '').trim());
   if (!d) return 0;
   const key = rateKey(type);
   const ALL = [FEATURE_FILM_ITEMS, SHORT_FILM_ITEMS, COMMERCIAL_ITEMS, TELEVISION_ITEMS, VERTICAL_ITEMS,
@@ -1280,12 +1282,12 @@ export function startingRateFor(description = '', type = '') {
   if (scripted) return scripted[1];
   const P = SCRIPT_PRICING[key] || SCRIPT_PRICING.feature;
   const rateOf = r => (typeof r === 'number' ? r : r.rate);
-  if (/^Lead — /.test(d)) return rateOf(P.lead);
-  if (/^Support — /.test(d)) return rateOf(P.support);
-  if (/^Talking extra — /.test(d)) return rateOf(P.talkingExtra);
-  if (/^Background — /.test(d)) return P.extraPerHead * P.backgroundHeads;
-  if (/^Location — /.test(d)) return P.location;
-  if (/^Picture vehicle — /.test(d)) return P.vehicle || 60000;
+  if (/^Lead: /.test(d)) return rateOf(P.lead);
+  if (/^Support: /.test(d)) return rateOf(P.support);
+  if (/^Talking extra: /.test(d)) return rateOf(P.talkingExtra);
+  if (/^Background: /.test(d)) return P.extraPerHead * P.backgroundHeads;
+  if (/^Location: /.test(d)) return P.location;
+  if (/^Picture vehicle: /.test(d)) return P.vehicle || 60000;
   return 0;
 }
 
@@ -1382,7 +1384,7 @@ function scriptSpecificLines(scenes) {
   add(O, 'Water safety team & divers', has('Water stunt & safety divers'));
   add(O, 'Smoke & atmospherics', has('Atmospheric smoke'), 'flat');
   add(F, 'Intimacy coordinator', has('Intimacy / closed set'));
-  add(S, 'Uniforms — manufacture & hire', has('Uniforms'), 'flat');
+  add(S, 'Uniforms: manufacture & hire', has('Uniforms'), 'flat');
   return out;
 }
 
@@ -1402,15 +1404,15 @@ export function buildScriptBudget({ baseItems = FEATURE_FILM_ITEMS, scenes = [],
   const cast = classifyCast(scenes);
   // Lead cast is above the line (D); everyone else the script names is below-the-line cast (E).
   const tierLine = (label, c, tier, dept) =>
-    L(dept, `${label} — ${c.name} (${plural(c.count, 'scene')})`, tier.unit, qtyFor(tier.unit, 1), { rate: tier.rate });
+    L(dept, `${label}: ${c.name} (${plural(c.count, 'scene')})`, tier.unit, qtyFor(tier.unit, 1), { rate: tier.rate });
   const talent = [
     ...cast.lead.map(c => tierLine('Lead', c, P.lead, D)),
     ...cast.support.map(c => tierLine('Support', c, P.support, E)),
     // One call per scene the role speaks in.
-    ...cast.talkingExtras.map(c => L(E, `Talking extra — ${c.name} (scenes ${sceneList(c.scenes)})`, 'day', c.count, { rate: rateOf(P.talkingExtra) })),
+    ...cast.talkingExtras.map(c => L(E, `Talking extra: ${c.name} (scenes ${sceneList(c.scenes)})`, 'day', c.count, { rate: rateOf(P.talkingExtra) })),
     // Headcount is not in the script: priced for a typical group, per day the group is needed.
     ...(P.backgroundHeads > 0 ? cast.background : [])
-      .map(c => L(E, `Background — ${c.name}, about ${P.backgroundHeads} extras (scenes ${sceneList(c.scenes)})`, 'day', c.count, { rate: P.extraPerHead * P.backgroundHeads })),
+      .map(c => L(E, `Background: ${c.name}, about ${P.backgroundHeads} extras (scenes ${sceneList(c.scenes)})`, 'day', c.count, { rate: P.extraPerHead * P.backgroundHeads })),
   ].map(l => ({ ...l, lockDept: true }));
 
   const locMap = new Map();
@@ -1424,7 +1426,7 @@ export function buildScriptBudget({ baseItems = FEATURE_FILM_ITEMS, scenes = [],
   const locations = P.studioOnly ? [] : [...locMap.entries()]
     .sort((a, b) => b[1].length - a[1].length)
     // Days at a location: its scenes at the script's overall pace of scenes per shoot day.
-    .map(([loc, nums]) => L(W, `Location — ${loc} (${plural(nums.length, 'scene')})`, 'day', Math.max(1, Math.round(nums.length / Math.max(1, scenes.length / days))), { rate: P.location, lockDept: true }));
+    .map(([loc, nums]) => L(W, `Location: ${loc} (${plural(nums.length, 'scene')})`, 'day', Math.max(1, Math.round(nums.length / Math.max(1, scenes.length / days))), { rate: P.location, lockDept: true }));
 
   const vehMap = new Map();
   scenes.forEach(sc => (sc.pictureVehicles || []).forEach(v => {
@@ -1435,7 +1437,7 @@ export function buildScriptBudget({ baseItems = FEATURE_FILM_ITEMS, scenes = [],
     if (!vehMap.get(name).includes(n)) vehMap.get(name).push(n);
   }));
   const vehicles = P.studioOnly ? [] : [...vehMap.entries()]
-    .map(([name, nums]) => L(R, `Picture vehicle — ${name} (scenes ${sceneList(nums)})`, 'day', nums.length, { rate: P.vehicle || 60000, lockDept: true }));
+    .map(([name, nums]) => L(R, `Picture vehicle: ${name} (scenes ${sceneList(nums)})`, 'day', nums.length, { rate: P.vehicle || 60000, lockDept: true }));
 
   const out = [];
   const inserted = new Set();
@@ -1485,7 +1487,7 @@ export function buildScriptBudget({ baseItems = FEATURE_FILM_ITEMS, scenes = [],
   };
   const fill = l => {
     if ((Number(l.rate) || 0) > 0) return l;
-    if (l.description in table) return { ...l, rate: table[l.description] };
+    if (descKey(l.description) in table) return { ...l, rate: table[descKey(l.description)] };
     const scripted = SCRIPT_LINE_RATES.find(([start]) => l.description.startsWith(start));
     if (scripted) return { ...l, rate: scripted[1] };
     const ph = placeholderRate(l);
