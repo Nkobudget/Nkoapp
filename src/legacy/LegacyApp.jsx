@@ -1451,7 +1451,8 @@ function ProductionSwitcher({projects=[],currentId,activeProject,onSelectProject
     </div>
   );
 }
-function Sidebar({view,setView,onSignOut,userEmail,projects=[],currentId,onSelectProject,onClearProject}){
+function Sidebar({view,setView,onSignOut,userEmail,projects=[],currentId,onSelectProject,onClearProject,allowedViews=null}){
+  const allow=id=>!allowedViews||allowedViews.includes(id);
   const{t}=useLang();
   const byId = Object.fromEntries(NAV.map(n=>[n.id,n]));
   const activeProject = projects.find(p=>p.id===currentId);
@@ -1462,7 +1463,7 @@ function Sidebar({view,setView,onSignOut,userEmail,projects=[],currentId,onSelec
         <div style={{fontSize:9,color:T.faint,fontFamily:'Inter,sans-serif',fontWeight:700,letterSpacing:'0.16em',textTransform:'uppercase',marginTop:4}}>{t('tagline')}</div>
       </div>
       <nav aria-label="Workspace sections" style={{flex:1,padding:'14px 10px',overflowY:'auto',minHeight:0}}>
-        {SIDEBAR_GROUPS.map((group, groupIdx)=>(
+        {SIDEBAR_GROUPS.map(g=>({...g,ids:g.ids.filter(allow)})).filter(g=>g.ids.length).map((group, groupIdx)=>(
           <div key={group.label} style={{marginBottom:16}}>
             <div style={{fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.1em',color:T.faint,padding:'0 10px 6px',fontFamily:'Inter,sans-serif'}}>{group.label}</div>
             {group.ids.map(id=>{
@@ -2087,7 +2088,8 @@ function isNavItemActive(id,view,currentId){
   if(id==='dashboard')return view==='dashboard'&&!currentId;
   return view===id;
 }
-function MobileNav({view,setView,onSignOut,userEmail,projects=[],currentId,onSelectProject,onClearProject}){
+function MobileNav({view,setView,onSignOut,userEmail,projects=[],currentId,onSelectProject,onClearProject,allowedViews=null}){
+  const allow=id=>!allowedViews||allowedViews.includes(id);
   const{t}=useLang();
   const[sheetOpen,setSheetOpen]=useState(false);
   const byId=Object.fromEntries(NAV.map(n=>[n.id,n]));
@@ -2119,7 +2121,7 @@ function MobileNav({view,setView,onSignOut,userEmail,projects=[],currentId,onSel
         aria-label="Workspace sections"
         style={{position:'fixed',bottom:0,left:0,right:0,zIndex:60,background:'rgba(10,10,10,0.94)',backdropFilter:'blur(14px)',WebkitBackdropFilter:'blur(14px)',borderTop:'1px solid #1E1E22',paddingBottom:'env(safe-area-inset-bottom)',display:'flex',alignItems:'stretch'}}
       >
-        {MOBILE_PRIMARY_NAV.map(id=>{
+        {MOBILE_PRIMARY_NAV.filter(allow).map(id=>{
           const n=byId[id];
           if(!n)return null;
           const on=isNavItemActive(id,view,currentId);
@@ -2207,7 +2209,7 @@ function MobileNav({view,setView,onSignOut,userEmail,projects=[],currentId,onSel
                 )}
 
                 {/* Grouped navigation (mirrors desktop sidebar) */}
-                {SIDEBAR_GROUPS.map(group=>(
+                {SIDEBAR_GROUPS.map(g=>({...g,ids:g.ids.filter(allow)})).filter(g=>g.ids.length).map(group=>(
                   <div key={group.label} style={{marginBottom:14}}>
                     <div style={{fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.1em',color:T.faint,padding:'0 6px 8px'}}>{group.label}</div>
                     <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))',gap:6}}>
@@ -8691,6 +8693,43 @@ function DeptReconGroup({dept,advances,reconEntries,paidPOs,currency,payments=[]
     </div>
   );
 }
+/* A head of department's own budget against what their department has spent. */
+function HodBudgetStrip({project,depts,items=[],advances=[],reconEntries=[],paidPOs=[],payeePays=[]}){
+  const base=project.base_currency||'NGN';
+  const rate=RATES_TO_USD[base]||1;
+  const inBase=(amt,cur)=>toUSD(amt,cur||base)/rate;
+  return(
+    <div style={{display:'flex',flexDirection:'column',gap:10,marginBottom:16}}>
+      {depts.map(d=>{
+        const budget=items.filter(i=>i.dept===d).reduce((s,i)=>s+inBase(lTot(i),i.currency),0);
+        const advs=advances.filter(a=>a.dept===d);
+        const advSpent=advs.reduce((s,a)=>s+reconEntries.filter(e=>e.advance_id===a.id&&!e.description?.startsWith('[CASH-IN]')).reduce((x,e)=>x+inBase(Number(e.amount)||0,a.currency),0),0);
+        const poSpent=paidPOs.filter(po=>po.dept===d).reduce((s,po)=>s+inBase(Number(po.amount)||0,po.currency),0);
+        const paySpent=payeePays.filter(x=>x.dept===d).reduce((s,x)=>s+inBase(x.amount,x.currency),0);
+        const spent=advSpent+poSpent+paySpent;
+        const left=budget-spent;
+        const pct=budget>0?Math.min(100,spent/budget*100):(spent>0?100:0);
+        const over=spent>budget&&budget>0;
+        const barColor=over?'#E5604D':pct>=80?'#F5D547':'#4CAF7A';
+        return(
+          <div key={d} style={{background:T.panel,border:`1px solid ${over?'#E5604D':T.line}`,borderRadius:10,padding:16}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline',gap:8,flexWrap:'wrap',marginBottom:10}}>
+              <div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,fontWeight:600}}>{hodLabel(d)} budget</div>
+              <div style={{fontFamily:'Inter,sans-serif',fontSize:12,color:over?'#E5604D':T.dim}}>{budget>0?(over?`Over budget by ${sym(base)}${fmt(Math.round(-left))}`:`${Math.round(pct)}% used`):'No budget set for this department yet'}</div>
+            </div>
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:12}}>
+              <StatCard label="Department budget" value={`${sym(base)}${fmt(Math.round(budget))}`} sub={base}/>
+              <StatCard label="Spent" value={`${sym(base)}${fmt(Math.round(spent))}`} sub="advances, POs & payments"/>
+              <StatCard label={over?'Over by':'Left to spend'} value={`${sym(base)}${fmt(Math.round(Math.abs(left)))}`} sub={base} accent={over?'#E5604D':T.sage}/>
+            </div>
+            <div style={{height:6,background:T.bg,borderRadius:4,overflow:'hidden'}}><div style={{width:`${pct}%`,height:'100%',background:barColor}}/></div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function HodPanel({hods=[],onInvite,onRemove}){
   const[open,setOpen]=useState(false);const[email,setEmail]=useState('');const[dept,setDept]=useState('');const[busy,setBusy]=useState(false);
   const add=async()=>{if(!email.trim()||!dept||!onInvite)return;setBusy(true);try{await onInvite(email.trim(),dept);setEmail('');setDept('');}finally{setBusy(false);}};
@@ -8734,6 +8773,7 @@ function ReconView({project,items,advances,reconEntries,purchaseOrders,payees=[]
     <div>
       <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>{tr('reconHeader')}: {project.name}</div><div style={{fontSize:14,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Everything spent: cash advances, paid purchase orders and payments to crew and cast, one feed per department.</div><div style={{marginTop:14}}><FS/></div></div>
       {isHodView&&<div style={{background:'rgba(212,175,55,.08)',border:`1px solid ${T.gold}`,borderRadius:10,padding:'12px 16px',marginBottom:16,fontFamily:'Inter,sans-serif',fontSize:13,color:T.cream}}>You're signed in as <strong>Head of Department</strong> for {myHodDepts.map(hodLabel).join(', ')}. Issue advances, log expenses and upload receipts for your department here, the producer sees every entry live.</div>}
+      {isHodView&&<HodBudgetStrip project={project} depts={myHodDepts} items={items} advances={pAdv} reconEntries={reconEntries} paidPOs={pPOsPaid} payeePays={payList}/>}
       {isOwner&&<HodPanel hods={hods} onInvite={onInviteHod} onRemove={onRemoveHod}/>}
       {!isHodView&&<CostReportPanel project={project} items={items} advances={pAdv} reconEntries={reconEntries} paidPOs={pPOsPaid} payeePays={payList}/>}
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:20}}>
@@ -24465,7 +24505,22 @@ function Workspace(){
     else if(gone?.receipt?.path)removeReceiptFile(gone.receipt.path);
   };
   const poSeqRef=useRef(0);
-  const[callSheetOpen,setCallSheetOpen]=useState(null); // {id, from}: a call sheet opened from another page
+  const[callSheetOpen,setCallSheetOpen]=useState(null);
+  /* Heads of department (and nothing more) on a production see only its Recon: no budget,
+     breakdown, schedule or call sheets. Their productions' budgets stay off the dashboards too. */
+  const hodOnlyIds=new Set(projects.filter(p=>p.user_id&&p.user_id!==user.id
+    &&collaborators.some(c=>c.project_id===p.id&&c.user_id===user.id&&c.role==='hod')
+    &&!collaborators.some(c=>c.project_id===p.id&&c.user_id===user.id&&c.role!=='hod')).map(p=>p.id));
+  const hodOnlyCurrent=Boolean(currentId)&&hodOnlyIds.has(currentId);
+  const allHodOnly=projects.length>0&&projects.every(p=>hodOnlyIds.has(p.id));
+  const HOD_VIEWS=['recon','productions'];
+  const allowedViews=hodOnlyCurrent||allHodOnly?HOD_VIEWS:null;
+  useEffect(()=>{
+    if(hodOnlyCurrent&&!HOD_VIEWS.includes(view))setView('recon');
+    else if(allHodOnly&&!currentId&&!HOD_VIEWS.includes(view))setView('productions');
+  },[hodOnlyCurrent,allHodOnly,view,currentId]);
+  const visibleBudgetItems=hodOnlyIds.size?budgetItems.filter(i=>!hodOnlyIds.has(i.project_id)):budgetItems;
+  const visibleScenes=hodOnlyIds.size?scenes.filter(sc=>!hodOnlyIds.has(sc.project_id)):scenes; // {id, from}: a call sheet opened from another page
   const addPO=async(po,file)=>{
     const id=Math.random().toString(36).slice(2,10);
     // a batch creates several POs before the list re-renders, so keep counting from the last number used
@@ -24568,7 +24623,7 @@ function Workspace(){
 
   return(
     <main aria-label="Production workspace" style={{height:mobile?'auto':'100svh',minHeight:'100svh',overflow:mobile?'visible':'hidden',background:T.ink,display:'flex',color:T.cream}}>
-      {!mobile&&<Sidebar view={view} setView={setView} onSignOut={handleSignOut} userEmail={user?.email} projects={projects} currentId={currentId} onSelectProject={id=>{setCurrentId(id);if(view==='dashboard'||view==='productions')setView('overview');}} onClearProject={()=>setCurrentId(null)}/>}
+      {!mobile&&<Sidebar allowedViews={allowedViews} view={view} setView={setView} onSignOut={handleSignOut} userEmail={user?.email} projects={projects} currentId={currentId} onSelectProject={id=>{setCurrentId(id);if(view==='dashboard'||view==='productions')setView('overview');}} onClearProject={()=>setCurrentId(null)}/>}
       <div style={{flex:1,display:'flex',flexDirection:'column',minWidth:0,minHeight:0,height:mobile?'auto':'100svh'}}>
         {signOutError&&<p role="alert" className="p-4 text-palette-apricot">{signOutError}</p>}
         <TopBar view={view} setView={setView} projects={projects} currentId={currentId} onSelect={id=>{setCurrentId(id||null);}} onCreate={()=>{setCurrentId(null);setView('dashboard');setShowNewModal(true);}} onOpenNotice={openNotice} searchQuery={searchQuery} onSearchChange={setSearchQuery} userEmail={user?.email} onAskNko={()=>setAskOpen(o=>!o)} askOpen={askOpen} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} isOwner={!project?.user_id || project?.user_id===user.id} liveActivityText={liveActivity?.text}/>
@@ -24591,10 +24646,10 @@ function Workspace(){
               </div>
             )
           ):(
-            view==='dashboard'&&<DashboardView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payeesCur} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
+            view==='dashboard'&&<DashboardView projects={projects} budgetItems={visibleBudgetItems} advances={advances} reconEntries={reconEntries} payees={payeesCur} purchaseOrders={purchaseOrdersCur} scenes={visibleScenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView(hodOnlyIds.has(id)?'recon':'overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
           )}
           {view==='productions'&&(
-            <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payeesCur} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
+            <ProductionsView projects={projects} budgetItems={visibleBudgetItems} advances={advances} reconEntries={reconEntries} payees={payeesCur} purchaseOrders={purchaseOrdersCur} scenes={visibleScenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView(hodOnlyIds.has(id)?'recon':'overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
           )}
           {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
           {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onRemoveDays={removeScheduleDays} onClearDays={clearScheduleDays} onUpdateScene={updateScene} onOpenCallSheet={id=>{setCallSheetOpen({id,from:'schedule'});setView('callsheets');}} isOwner={!project?.user_id || project?.user_id===user.id}/>}
@@ -24609,13 +24664,13 @@ function Workspace(){
           </motion.div>
         </div>
       </div>
-      {mobile&&<MobileNav view={view} setView={setView} onSignOut={handleSignOut} userEmail={user?.email} projects={projects} currentId={currentId} onSelectProject={id=>{setCurrentId(id);if(view==='dashboard'||view==='productions')setView('overview');}} onClearProject={()=>setCurrentId(null)}/>}
+      {mobile&&<MobileNav allowedViews={allowedViews} view={view} setView={setView} onSignOut={handleSignOut} userEmail={user?.email} projects={projects} currentId={currentId} onSelectProject={id=>{setCurrentId(id);if(view==='dashboard'||view==='productions')setView('overview');}} onClearProject={()=>setCurrentId(null)}/>}
       <AskNkoPanel
         open={askOpen}
         onClose={()=>setAskOpen(false)}
         userEmail={user?.email}
         projects={projects}
-        budgetItems={budgetItems}
+        budgetItems={visibleBudgetItems}
         advances={advances}
         reconEntries={reconEntries}
         payees={payeesCur}
