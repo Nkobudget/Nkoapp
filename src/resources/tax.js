@@ -8,7 +8,7 @@ export const TAX_COUNTRIES = [
     id: 'nigeria',
     name: 'Nigeria',
     summary:
-      'Key taxes, permits and incentives that affect production budgets in Nigeria. Rates and rules change — confirm with a tax adviser before budgeting.',
+      'Key taxes, permits and incentives that affect production budgets in Nigeria. Rates and rules change, so confirm with a tax adviser before budgeting.',
     authority: 'Nigeria Revenue Service (formerly FIRS)',
     items: [
       {
@@ -16,14 +16,14 @@ export const TAX_COUNTRIES = [
         about: 'Charged on most goods and services bought for the production, including equipment hire and services.',
         appliesTo: 'Vendor invoices; VAT-registered production companies',
         rate: '7.5% standard rate',
-        note: 'Keep VAT separate in your budget — NKÒ budgets already do this.',
+        note: 'Keep VAT separate in your budget. NKÒ budgets already do this.',
       },
       {
         id: 'ng-wht', kind: 'Tax', status: 'confirm', title: 'Withholding Tax (WHT)',
         about: 'Deducted at source from payments to vendors, contractors and some crew, then remitted to the tax authority.',
         appliesTo: 'Payments to suppliers, contractors and professionals',
         rate: 'Confirm current rate',
-        note: 'Rates differ by payment type and recipient — confirm before contracting.',
+        note: 'Rates differ by payment type and recipient, so confirm before contracting.',
       },
       {
         id: 'ng-paye', kind: 'Tax', status: 'confirm', title: 'Pay As You Earn (PAYE)',
@@ -50,7 +50,7 @@ export const TAX_COUNTRIES = [
         about: 'Nigeria’s incentive for qualifying priority sectors, introduced to replace the Pioneer Status regime.',
         appliesTo: 'Qualifying companies and investments',
         rate: 'Confirm current rate',
-        note: 'Eligibility for film production is not guaranteed — confirm sector qualification and conditions.',
+        note: 'Eligibility for film production is not guaranteed, so confirm sector qualification and conditions.',
       },
     ],
   },
@@ -58,7 +58,7 @@ export const TAX_COUNTRIES = [
     id: 'ghana',
     name: 'Ghana',
     summary:
-      'Key taxes, permits and incentives that affect production budgets in Ghana. Rates and rules change — confirm with a tax adviser before budgeting.',
+      'Key taxes, permits and incentives that affect production budgets in Ghana. Rates and rules change, so confirm with a tax adviser before budgeting.',
     authority: 'Ghana Revenue Authority (GRA)',
     items: [
       {
@@ -66,14 +66,14 @@ export const TAX_COUNTRIES = [
         about: 'Charged on most goods and services bought for the production, with national levies applied alongside VAT.',
         appliesTo: 'Vendor invoices; VAT-registered production companies',
         rate: 'Confirm current rate',
-        note: 'Ghana’s VAT and levy structure has been under reform — confirm the combined rate before budgeting.',
+        note: 'Ghana’s VAT and levy structure has been under reform, so confirm the combined rate before budgeting.',
       },
       {
         id: 'gh-wht', kind: 'Tax', status: 'confirm', title: 'Withholding Tax (WHT)',
         about: 'Deducted at source from payments to suppliers, contractors and some crew, then paid to the GRA.',
         appliesTo: 'Payments to suppliers, contractors and professionals',
         rate: 'Confirm current rate',
-        note: 'Rates differ by payment type and whether the recipient is resident — confirm before contracting.',
+        note: 'Rates differ by payment type and whether the recipient is resident, so confirm before contracting.',
       },
       {
         id: 'gh-paye', kind: 'Tax', status: 'confirm', title: 'Pay As You Earn (PAYE)',
@@ -99,7 +99,7 @@ export const TAX_COUNTRIES = [
         id: 'gh-rebate', kind: 'Incentive', status: 'confirm', title: 'Ghana 20% production rebate',
         about: 'A rebate on qualifying production spend in Ghana.',
         appliesTo: 'Qualifying productions and spend in Ghana',
-        rate: '20% of qualifying spend — confirm',
+        rate: '20% of qualifying spend (confirm)',
         note: 'Confirm the scheme is open, who runs it, what spend qualifies and how to claim.',
       },
     ],
