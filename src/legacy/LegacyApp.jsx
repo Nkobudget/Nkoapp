@@ -105,7 +105,7 @@ const CURRENCIES=[
   {code:'ZAR',symbol:'R'},{code:'UGX',symbol:'USh'},{code:'TZS',symbol:'TSh'},
   {code:'XOF',symbol:'Fr'},{code:'ETB',symbol:'Br'},{code:'USD',symbol:'$'},{code:'GBP',symbol:'£'},
 ];
-const DEPTS=["A. Development", "B. Producers", "C. Directors", "D. Lead Cast", "E. Below the Line Cast", "F. Production Staff", "G. ADs & Continuity", "H. Camera Crew", "I. Camera Equipment", "J. Lighting Crew", "K. Lighting Equipment", "L. Grips Department", "M. Sound Department", "N. Set Design", "O. Set Special FX", "P. Set Dressing", "Q. Properties", "R. Picture Vehicles", "S. Wardrobe Department", "T. Makeup & Hair Department", "U. Set Operations, Accommodation, Catering & Per Diem", "V. Transportation, Fuel & Toll Fees", "W. Locations", "X. Location Crew & Fees", "Y. Publicity", "Z. Post Production", "AA. Production Office Expenses", "BB. Legal, Audit & Banking Fees", "CC. Insurance, Bond & Contingency"];
+const DEPTS=["A. Development", "B. Producers", "C. Directors", "D. Lead Cast", "E. Below the Line Cast", "F. Production Staff", "G. ADs & Continuity", "H. Camera Crew", "I. Camera Equipment", "J. Lighting Crew", "K. Lighting Equipment", "L. Grips Department", "M. Sound Department", "N. Set Design", "O. Set Special FX", "P. Set Dressing", "Q. Properties", "R. Picture Vehicles", "S. Wardrobe Department", "T. Makeup & Hair Department", "U. Set Operations, Accommodation, Catering & Per Diem", "V. Transportation, Fuel & Toll Fees", "W. Locations", "X. Location Crew & Fees", "Y. Publicity, Sales & Marketing", "Z. Post Production", "AA. Production Office Expenses", "BB. Legal, Audit & Banking Fees", "CC. Insurance, Bond & Contingency"];
 const REVENUE_SOURCES=["Client fee","Funding","Grants","Investor contribution","Distribution","Sponsorship","Other"];
 const phaseForDept=dept=>PHASES.find(ph=>ph.depts.includes(dept))?.name||'—';
 /* The budget's three parts, as on a Nollywood top sheet (OBI AGU): A–D above the line, E–BB below
@@ -114,6 +114,15 @@ const PHASES=[
   {name:'Above the Line',depts:DEPTS.slice(0,4)},
   {name:'Below the Line',depts:DEPTS.slice(4,28)},
   {name:'Insurance, Bond & Contingency',depts:['CC. Insurance, Bond & Contingency']},
+];
+
+/* Recon groups spending a little differently from the budget's top sheet: publicity, sales and
+   marketing gets its own card (it is real spend that producers watch), and insurance, bond and
+   contingency sits with the rest of below the line instead of a card of its own. */
+const RECON_PHASES=[
+  {name:'Above the Line',depts:DEPTS.slice(0,4)},
+  {name:'Below the Line',depts:DEPTS.slice(4).filter(d=>!d.startsWith('Y. '))},
+  {name:'Publicity, Sales & Marketing',depts:DEPTS.filter(d=>d.startsWith('Y. '))},
 ];
 
 /* Budgets saved before the A–CC structure use the old A–Z department names. Each old line is placed
@@ -131,13 +140,14 @@ const LEGACY_DEPT_MAP={
   'S - Production Logistics':'V. Transportation, Fuel & Toll Fees','T - Hospitality & Welfare':'U. Set Operations, Accommodation, Catering & Per Diem',
   'U - Overhead & General Expenses':'AA. Production Office Expenses','V - Production Support':'CC. Insurance, Bond & Contingency',
   'W - Post-Production Team':'Z. Post Production','X - Post-Production Expenses':'Z. Post Production',
-  'Y - PR & Marketing':'Y. Publicity','Z - Sales & Distribution':'Z. Post Production',
+  'Y - PR & Marketing':'Y. Publicity, Sales & Marketing','Z - Sales & Distribution':'Z. Post Production',
 };
 const currentDept=(dept='',description='')=>{
   if(!dept||DEPTS.includes(dept))return dept;
   if(!LEGACY_DEPT_MAP[dept]){
     // Department names are now written "A. Development"; lines saved as "A - Development" read the same.
     const dotted=String(dept).replace(/^([A-Z]{1,2})\s+-\s+/,'$1. ');
+    if(dotted==='Y. Publicity')return'Y. Publicity, Sales & Marketing';
     return DEPTS.includes(dotted)?dotted:dept;
   }
   const d=String(description).toLowerCase();
@@ -191,7 +201,7 @@ const currentDept=(dept='',description='')=>{
       if(is(/legal|audit|bank|lawyer|vat|withholding/))return'BB. Legal, Audit & Banking Fees';
       break;
     case 'Z - Sales & Distribution':
-      if(is(/festival|sales agent|distribution fee|premiere|marketing/))return'Y. Publicity';
+      if(is(/festival|sales agent|distribution fee|premiere|marketing/))return'Y. Publicity, Sales & Marketing';
       break;
     default:
   }
@@ -223,7 +233,7 @@ const EXPENSE_CATS_BY_DEPT={
   'V. Transportation, Fuel & Toll Fees':['Vehicle hire','Fuel','Tolls','Equipment transport'],
   'W. Locations':['Location fee','Location permit','Security deposit','Site preparation'],
   'X. Location Crew & Fees':['Location manager fee','Community payouts','Security'],
-  'Y. Publicity':['Poster & key art design','Social media ads','Press kit printing','Festival submission fees'],
+  'Y. Publicity, Sales & Marketing':['Poster & key art design','Social media ads','Press kit printing','Festival submission fees'],
   'Z. Post Production':['Editing software / license','Color grading','VFX','Sound mix','Data storage','DCP / delivery costs'],
   'AA. Production Office Expenses':['Office supplies','Office rent','Internet & data'],
   'BB. Legal, Audit & Banking Fees':['Legal fees','Audit fees','Bank charges'],
@@ -342,7 +352,7 @@ Classification rules, follow these closely:
 - Production vehicles, buses, vans, drivers, fuel, tolls -> V. Transportation, Fuel & Toll Fees
 - Location fees, permits, community payouts -> W. Locations
 - Location manager, location scouts, location crew -> X. Location Crew & Fees
-- Posters, publicity, trailers, social media, press, premieres, festivals -> Y. Publicity
+- Posters, publicity, trailers, social media, press, premieres, festivals -> Y. Publicity, Sales & Marketing
 - Editor, colourist, sound design and mix, VFX, music, deliverables, DCP -> Z. Post Production
 - Office rent, internet, stationery, courier -> AA. Production Office Expenses
 - Legal, audit, bank charges -> BB. Legal, Audit & Banking Fees
@@ -372,7 +382,7 @@ Classification rules for animation, follow these closely:
 - Studio rent, internet, cloud storage -> AA. Production Office Expenses
 - Legal, voice talent contracts, bank charges -> BB. Legal, Audit & Banking Fees
 - Insurance -> CC. Insurance, Bond & Contingency
-- Promo art, trailer, key art, social media, festivals -> Y. Publicity
+- Promo art, trailer, key art, social media, festivals -> Y. Publicity, Sales & Marketing
 
 Do not add contingency or a production fee as lines: NKÒ adds them on the top sheet. Never return a department that is not in this list, and never leave dept blank.`;
 const SCRIPT_SYS=projectType=>projectType==='Animation / Cartoon'?SCRIPT_SYS_ANIMATION:SCRIPT_SYS_LIVE_ACTION;
@@ -1125,7 +1135,7 @@ const smartDeptFallback=(desc='',rawDept='')=>{
   if(has('catering','feeding','food','accommodation','welfare','medic','water','per diem','hotel','flight'))return'U. Set Operations, Accommodation, Catering & Per Diem';
   if(has('transport','fuel','toll','bus','van','driver','vehicle'))return'V. Transportation, Fuel & Toll Fees';
   if(has('editor','colorist','colourist','vfx','sound design','composer','post','subtitle','dcp','deliverable'))return'Z. Post Production';
-  if(has('poster','publicity','marketing','press','social media','festival','premiere','trailer'))return'Y. Publicity';
+  if(has('poster','publicity','marketing','press','social media','festival','premiere','trailer'))return'Y. Publicity, Sales & Marketing';
   if(has('legal','lawyer','audit','bank'))return'BB. Legal, Audit & Banking Fees';
   if(has('insurance','bond','contingency'))return'CC. Insurance, Bond & Contingency';
   if(has('office','internet','stationery','courier'))return'AA. Production Office Expenses';
@@ -5082,66 +5092,120 @@ function ScriptResultModal({result,currency,onApply,onClose}){
   );
 }
 function InvoiceUploader({project,onCreatePO}){
-  const[state,setState]=useState('idle'); // idle | reading | analyzing | done | error
-  const[file,setFile]=useState(null); // the original invoice, kept with the PO
-  const[err,setErr]=useState('');
-  const[draft,setDraft]=useState(null);
+  // Several invoices at once: each is read in turn, shows up as its own draft to check,
+  // and can be created on its own or all together.
+  const[queue,setQueue]=useState([]); // {id,file,status:'waiting'|'reading'|'analyzing'|'ready'|'error'|'creating'|'created',draft,err}
+  const[drag,setDrag]=useState(false);
+  const[creatingAll,setCreatingAll]=useState(false);
   const fr=useRef();
-  const process=async f=>{
+  const busyRef=useRef(0);
+  const upd=(id,patch)=>setQueue(q=>q.map(x=>x.id===id?{...x,...(typeof patch==='function'?patch(x):patch)}:x));
+  const readOne=async entry=>{
+    const f=entry.file;
     const isPDF=f.type==='application/pdf';
-    const isImg=f.type.startsWith('image/');
-    if(!isPDF&&!isImg){setErr('Upload a PDF, JPG, or PNG invoice.');setState('error');return;}
-    if(f.size>15*1024*1024){setErr('File is too large (max 15MB).');setState('error');return;}
-    setState('reading');setErr('');setFile(f);
     try{
+      upd(entry.id,{status:'reading'});
       const b=await readB64(f);
       const uc=isPDF
         ?[{type:'document',source:{type:'base64',media_type:'application/pdf',data:b}},{type:'text',text:INVOICE_PROMPT(project.base_currency)}]
         :[{type:'image',source:{type:'base64',media_type:f.type,data:b}},{type:'text',text:INVOICE_PROMPT(project.base_currency)}];
-      setState('analyzing');
+      upd(entry.id,{status:'analyzing'});
       const raw=await callClaude([{role:'user',content:uc}],INVOICE_SYS,4000);
       const parsed=recoverInvoice(raw);
       if(!parsed)throw new Error('Could not read this invoice. Try a clearer photo or a different file.');
-      setDraft({
+      upd(entry.id,{status:'ready',draft:{
         vendor:parsed.vendor||'',
         dept:DEPTS.includes(parsed.suggestedDept)?parsed.suggestedDept:DEPTS[0],
         description:(parsed.lineItems||[]).map(li=>li.description).filter(Boolean).join(', ')||'',
         amount:String(parsed.totalAmount||''),
         currency:parsed.currency||project.base_currency,
-      });
-      setState('done');
-    }catch(e){setErr(e.message);setState('error');}
+      }});
+    }catch(e){upd(entry.id,{status:'error',err:e.message||'Could not read this invoice.'});}
   };
-  const reset=()=>{setState('idle');setDraft(null);setErr('');setFile(null);};
+  // read two invoices at a time so a big batch doesn't overload the reader
+  const pump=list=>{
+    const waiting=list.filter(x=>x.status==='waiting');
+    while(busyRef.current<2&&waiting.length){
+      const next=waiting.shift();next.status='reading';busyRef.current++;
+      readOne(next).finally(()=>{busyRef.current--;setQueue(q=>{setTimeout(()=>pump(q),0);return q;});});
+    }
+  };
+  const addFiles=list=>{
+    const files=[...(list||[])];if(!files.length)return;
+    const entries=files.map(f=>{
+      const ok=f.type==='application/pdf'||f.type.startsWith('image/');
+      const err=!ok?'Upload a PDF, JPG, or PNG invoice.':f.size>15*1024*1024?'File is too large (max 15MB).':'';
+      return{id:Math.random().toString(36).slice(2,10),file:f,status:err?'error':'waiting',err,draft:null};
+    });
+    setQueue(q=>{const next=[...q,...entries];setTimeout(()=>pump(next),0);return next;});
+  };
+  const createOne=async x=>{
+    upd(x.id,{status:'creating'});
+    const ok=await onCreatePO({...x.draft,amount:Number(x.draft.amount)||0},x.file);
+    upd(x.id,{status:ok===false?'ready':'created'});
+  };
+  const ready=queue.filter(x=>x.status==='ready');
+  const working=queue.filter(x=>['waiting','reading','analyzing'].includes(x.status)).length;
+  const createAll=async()=>{setCreatingAll(true);try{for(const x of ready)await createOne(x);}finally{setCreatingAll(false);}};
+  const remove=id=>setQueue(q=>q.filter(x=>x.id!==id));
+  const clearDone=()=>setQueue(q=>q.filter(x=>x.status!=='created'));
+  const statusText={waiting:'Waiting…',reading:'Reading file…',analyzing:'Extracting invoice details…',creating:'Creating PO…',created:'PO created',error:'Could not read'};
   return(
     <div style={{marginBottom:18}}>
-      {(state==='idle'||state==='error')&&<div onClick={()=>fr.current.click()} style={{border:`2px dashed ${T.line}`,borderRadius:10,padding:24,textAlign:'center',background:T.hi,cursor:'pointer'}}>
-        <input ref={fr} type="file" accept=".pdf,image/*" style={{display:'none'}} onChange={e=>{const f=e.target.files[0];if(f)process(f);}}/>
-        <div style={{fontSize:24,marginBottom:8}}>🧾</div>
-        <div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,marginBottom:4}}>Drop an invoice or receipt</div>
-        <div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:10}}>PDF, or a photo of a paper invoice, NKÒ reads it, drafts a PO, and keeps the original on file</div>
-        <Btn variant="ghost" size="sm">Choose file</Btn>
-        {err&&<div style={{color:T.coral,fontSize:12,marginTop:10}}>{err}</div>}
-      </div>}
-      {(state==='reading'||state==='analyzing')&&<div style={{border:`2px dashed ${T.gold}`,borderRadius:10,padding:24,textAlign:'center',background:T.hi}}>
-        <div style={{color:T.gold,fontFamily:'Inter,sans-serif',fontSize:13}}>{state==='reading'?'Reading file…':'Extracting invoice details…'}</div>
-      </div>}
-      {state==='done'&&draft&&<div style={{background:T.panel,border:`1px solid ${T.gold}`,borderRadius:10,padding:18}}>
-        <div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:10}}>Confirm before creating PO, check these against the actual invoice</div>
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:8}}>
-          <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Vendor</div><Inp value={draft.vendor} onChange={e=>setDraft(d=>({...d,vendor:e.target.value}))}/></div>
-          <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Department</div><Sel value={draft.dept} onChange={e=>setDraft(d=>({...d,dept:e.target.value}))} style={{width:'100%'}}>{DEPTS.map(d=><option key={d} value={d}>{d}</option>)}</Sel></div>
-        </div>
-        <div style={{marginBottom:8}}><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Description</div><Inp value={draft.description} onChange={e=>setDraft(d=>({...d,description:e.target.value}))}/></div>
-        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:14}}>
-          <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Amount</div><Inp type="number" value={draft.amount} onChange={e=>setDraft(d=>({...d,amount:e.target.value}))}/></div>
-          <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Currency</div><Sel value={draft.currency} onChange={e=>setDraft(d=>({...d,currency:e.target.value}))} style={{width:'100%'}}>{CURRENCIES.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}</Sel></div>
+      <div onClick={()=>fr.current.click()}
+        onDragOver={e=>{e.preventDefault();setDrag(true);}} onDragLeave={()=>setDrag(false)}
+        onDrop={e=>{e.preventDefault();setDrag(false);addFiles(e.dataTransfer.files);}}
+        style={{border:`2px dashed ${drag?T.gold:T.line}`,borderRadius:10,padding:queue.length?16:24,textAlign:'center',background:T.hi,cursor:'pointer'}}>
+        <input ref={fr} type="file" multiple accept=".pdf,image/*" style={{display:'none'}} onChange={e=>{addFiles(e.target.files);e.target.value='';}}/>
+        {!queue.length&&<div style={{fontSize:24,marginBottom:8}}>🧾</div>}
+        <div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,marginBottom:4}}>{queue.length?'Add more invoices':'Drop invoices or receipts'}</div>
+        <div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:10}}>Select or drop as many as you like (PDFs or photos). NKÒ reads each one, drafts a PO, and keeps the original on file.</div>
+        <Btn variant="ghost" size="sm">Choose files</Btn>
+      </div>
+      {queue.length>0&&<div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:10,flexWrap:'wrap',margin:'14px 0 10px'}}>
+        <div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif'}}>
+          {queue.length} invoice{queue.length!==1?'s':''}{working?` · reading ${working}`:''}{ready.length?` · ${ready.length} ready to check`:''}{queue.some(x=>x.status==='created')?` · ${queue.filter(x=>x.status==='created').length} created`:''}
         </div>
         <div style={{display:'flex',gap:8}}>
-          <Btn variant="sage" onClick={()=>{onCreatePO({...draft,amount:Number(draft.amount)||0},file);reset();}}>Create Purchase Order</Btn>
-          <Btn variant="ghost" onClick={reset}>Cancel</Btn>
+          {queue.some(x=>x.status==='created')&&<Btn variant="ghost" size="sm" onClick={clearDone}>Clear created</Btn>}
+          {ready.length>1&&<Btn variant="sage" size="sm" disabled={creatingAll} onClick={createAll}>{creatingAll?'Creating…':`Create all ${ready.length} POs`}</Btn>}
         </div>
       </div>}
+      <div style={{display:'flex',flexDirection:'column',gap:10}}>
+        {queue.map(x=>{
+          const d=x.draft;const set=(k,v)=>upd(x.id,y=>({draft:{...y.draft,[k]:v}}));
+          if(x.status!=='ready'&&x.status!=='creating') return(
+            <div key={x.id} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,background:T.panel,border:`1px solid ${x.status==='error'?T.coral:x.status==='created'?T.sage:T.line}`,borderRadius:10,padding:'12px 16px',fontFamily:'Inter,sans-serif'}}>
+              <div style={{minWidth:0}}>
+                <div style={{fontSize:13,color:T.cream,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>🧾 {x.file.name}</div>
+                <div style={{fontSize:11,marginTop:3,color:x.status==='error'?T.coral:x.status==='created'?T.sage:T.gold}}>{statusText[x.status]}{x.status==='created'&&d?`: ${d.vendor||'Vendor'} · ${fmt(Number(d.amount)||0)} ${d.currency}`:''}{x.err?`: ${x.err}`:''}</div>
+              </div>
+              {(x.status==='error'||x.status==='created')&&<button type="button" onClick={()=>remove(x.id)} style={{background:'none',border:'none',color:T.dim,cursor:'pointer',fontSize:12}}>Remove</button>}
+            </div>
+          );
+          return(
+            <div key={x.id} style={{background:T.panel,border:`1px solid ${T.gold}`,borderRadius:10,padding:18}}>
+              <div style={{display:'flex',justifyContent:'space-between',gap:10,marginBottom:10}}>
+                <div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.06em'}}>Check against the invoice before creating the PO</div>
+                <div style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',maxWidth:'45%'}}>🧾 {x.file.name}</div>
+              </div>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:8}}>
+                <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Vendor</div><Inp value={d.vendor} onChange={e=>set('vendor',e.target.value)}/></div>
+                <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Department</div><Sel value={d.dept} onChange={e=>set('dept',e.target.value)} style={{width:'100%'}}>{DEPTS.map(o=><option key={o} value={o}>{o}</option>)}</Sel></div>
+              </div>
+              <div style={{marginBottom:8}}><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Description</div><Inp value={d.description} onChange={e=>set('description',e.target.value)}/></div>
+              <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:14}}>
+                <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Amount</div><Inp type="number" value={d.amount} onChange={e=>set('amount',e.target.value)}/></div>
+                <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Currency</div><Sel value={d.currency} onChange={e=>set('currency',e.target.value)} style={{width:'100%'}}>{CURRENCIES.map(c=><option key={c.code} value={c.code}>{c.code}</option>)}</Sel></div>
+              </div>
+              <div style={{display:'flex',gap:8}}>
+                <Btn variant="sage" disabled={x.status==='creating'||creatingAll} onClick={()=>createOne(x)}>{x.status==='creating'?'Creating…':'Create Purchase Order'}</Btn>
+                <Btn variant="ghost" disabled={x.status==='creating'} onClick={()=>remove(x.id)}>Skip</Btn>
+              </div>
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -6507,6 +6571,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
   const[expandedDepts,setExpandedDepts]=useState({});
   const[editingId,setEditingId]=useState(null);
   const[editDraft,setEditDraft]=useState({description:'',qty:1,unit:'flat',rate:0});
+  const[revising,setRevising]=useState(false);
   const moreMenuRef=useRef(null);
   const mob=useIsMobile();
   const[search,setSearch]=useState('');
@@ -7886,11 +7951,11 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
             type="button"
             whileHover={{y:-1}}
             whileTap={{scale:0.98}}
-            onClick={()=>setShowAddBar(true)}
-            style={{background:'#0F0F12',border:'1px solid #242428',color:'#E5E5E0',borderRadius:8,padding:'6px 12px',fontSize:12,fontWeight:500,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:6}}
+            onClick={()=>{if(revising){setRevising(false);return;}setEditingId(null);setShowAddBar(false);setViewTab&&setViewTab('categories');expandAllDepts();setRevising(true);}}
+            style={{background:revising?'linear-gradient(180deg, #FBBF4D 0%, #F5A623 100%)':'#0F0F12',border:revising?'1px solid #F5A623':'1px solid #242428',color:revising?'#0A0A0A':'#E5E5E0',borderRadius:8,padding:'6px 12px',fontSize:12,fontWeight:revising?700:500,cursor:'pointer',display:'inline-flex',alignItems:'center',gap:6}}
           >
-            <Pencil size={11.5} style={{color:'#A1A1AA'}}/>
-            <span>Revise budget</span>
+            {revising?<Check size={11.5}/>:<Pencil size={11.5} style={{color:'#A1A1AA'}}/>}
+            <span>{revising?'Done revising':'Revise budget'}</span>
           </motion.button>
         </div>
       </div>
@@ -7899,7 +7964,9 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
       <div style={{background:'#0B0B0D',border:'1px solid #1A1A1E',borderRadius:8,padding:'9px 14px',marginBottom:12,display:'flex',alignItems:'center',gap:8,fontSize:11,color:'#8E8E93'}}>
         <Lock size={12} style={{color:'#63636A',flexShrink:0}}/>
         <span>
-          {hasBudgetItems
+          {revising
+            ?`Revising ${project.name}: change any description, quantity, unit or rate below. Each change saves when you leave the box, and ${(typeof navigator!=='undefined'&&/Mac|iPhone|iPad/.test(navigator.platform||''))?'⌘':'Ctrl'} + Z undoes it.`
+            :hasBudgetItems
             ?`Live budget synced for ${project.name} (${baseCur}). Choose Revise budget or expand any category below to edit lines.`
             :'No budget lines yet. Click "Add Budget Line" or "Templates" above to build your production budget.'}
         </span>
@@ -8042,11 +8109,20 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                                       <tbody>
                                         {shown.map(item=>{
                                           const isEditing = editingId === item.id;
+                                          const rv = revising && !isEditing;
+                                          const commit = (field, raw) => {
+                                            const v = field === 'qty' || field === 'rate' ? (Number(raw) || 0) : raw;
+                                            if (String(v) !== String(item[field] ?? '')) onUpdate(item.id, { [field]: v });
+                                          };
+                                          const rvInput = { padding:'4px 6px', fontSize:11.5, background:'#121216', border:'1px solid #2A2A30', borderRadius:6, color:'#F5F5F0', fontFamily:'Inter,sans-serif', boxSizing:'border-box' };
+                                          const onEnter = e => { if (e.key === 'Enter') e.currentTarget.blur(); };
                                           const durationLabel = item.duration || ((item.unit==='day'||item.unit==='week') && Number(item.qty)>0 ? `${item.qty} ${item.unit}${Number(item.qty)===1?'':'s'}` : '—');
                                           return(
                                             <tr key={item.id} data-nko-row={`budget:${item.id}`} style={{borderBottom:'1px solid #131317'}}>
                                               <td style={{padding:'9px 12px 9px 16px',color:'#F5F5F0',fontWeight:500,minWidth:170}}>
-                                                {isEditing?(
+                                                {rv?(
+                                                  <input key={`d-${item.id}-${item.description}`} defaultValue={item.description||''} placeholder="Line description" aria-label="Line description" onBlur={e=>commit('description',e.target.value)} onKeyDown={onEnter} style={{...rvInput,width:'100%',minWidth:150}}/>
+                                                ):isEditing?(
                                                   <Inp value={editDraft.description} onChange={e=>setEditDraft(d=>({...d,description:e.target.value}))} placeholder="Line description" style={{padding:'5px 8px',fontSize:11.5}}/>
                                                 ):(
                                                   item.description || <span style={{color:T.faint}}>Untitled line</span>
@@ -8054,19 +8130,27 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                                               </td>
                                               <td style={{padding:'9px 10px',color:'#71717A',whiteSpace:'nowrap'}}>{deptShortName(dept)}</td>
                                               <td style={{padding:'9px 10px',textAlign:'right',...numStyle,color:'#A1A1AA'}}>
-                                                {isEditing?(
+                                                {rv?(
+                                                  <input key={`q-${item.id}-${item.qty}`} type="number" defaultValue={item.qty} aria-label="Quantity" onBlur={e=>commit('qty',e.target.value)} onKeyDown={onEnter} style={{...rvInput,width:58,textAlign:'right'}}/>
+                                                ):isEditing?(
                                                   <Inp type="number" value={editDraft.qty} onChange={e=>setEditDraft(d=>({...d,qty:e.target.value}))} style={{width:58,padding:'4px 6px',textAlign:'right',fontSize:11.5}}/>
                                                 ):(item.unit==='flat'&&Number(item.qty)===1?'—':item.qty)}
                                               </td>
                                               <td style={{padding:'9px 10px',color:'#71717A'}}>
-                                                {isEditing?(
+                                                {rv?(
+                                                  <select value={item.unit||'flat'} aria-label="Unit" onChange={e=>commit('unit',e.target.value)} style={{...rvInput,fontSize:11}}>
+                                                    {UNITS.map(u=><option key={u} value={u}>{u}</option>)}
+                                                  </select>
+                                                ):isEditing?(
                                                   <Sel value={editDraft.unit} onChange={e=>setEditDraft(d=>({...d,unit:e.target.value}))} style={{padding:'4px 6px',fontSize:11}}>
                                                     {UNITS.map(u=><option key={u} value={u}>{u}</option>)}
                                                   </Sel>
                                                 ):item.unit}
                                               </td>
                                               <td style={{padding:'9px 10px',textAlign:'right',...numStyle,color:'#A1A1AA',whiteSpace:'nowrap'}}>
-                                                {isEditing?(
+                                                {rv?(
+                                                  <input key={`r-${item.id}-${item.rate}`} type="number" defaultValue={item.rate} aria-label="Rate" onBlur={e=>commit('rate',e.target.value)} onKeyDown={onEnter} style={{...rvInput,width:104,textAlign:'right'}}/>
+                                                ):isEditing?(
                                                   <Inp type="number" value={editDraft.rate} onChange={e=>setEditDraft(d=>({...d,rate:e.target.value}))} style={{width:96,padding:'4px 6px',textAlign:'right',fontSize:11.5}}/>
                                                 ):`${sym(item.currency||baseCur)}${fmt(item.rate)}`}
                                               </td>
@@ -8534,7 +8618,7 @@ function CostReportPanel({project,items,advances,reconEntries,paidPOs=[],payeePa
       {untaggedSpentUSD>0&&<div style={{fontSize:11,color:T.goldDim,fontFamily:'Inter,sans-serif',marginBottom:12,background:'rgba(254,237,97,.08)',border:`1px solid ${T.goldDim}`,borderRadius:8,padding:'8px 12px'}}>≈ ${fmt(untaggedSpentUSD)} spent on advances with no department set, tag them when issuing an advance for an accurate phase breakdown.</div>}
       <div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:10,fontFamily:'Inter,sans-serif'}}>{tr('byPhase')}</div>
       <div style={{display:'flex',flexDirection:'column',gap:8}}>
-        {PHASES.map(ph=>{
+        {RECON_PHASES.map(ph=>{
           const bItems=items.filter(i=>ph.depts.includes(i.dept));
           const bByCur={};bItems.forEach(i=>{bByCur[i.currency]=(bByCur[i.currency]||0)+lTot(i);});
           const advIdsPhase=advances.filter(a=>ph.depts.includes(a.dept)).map(a=>a.id);
@@ -8769,7 +8853,7 @@ const reconReportPDF=(advances,reconEntries,project,items=[],paidPOs=[],payeePay
   const td=(t,r,extra)=>`<td style="padding:7px 10px;font-size:11px;color:#F0E8D0;border-bottom:1px solid #3A3A3A;text-align:${r?'right':'left'};vertical-align:top;${extra||''}">${t}</td>`;
   // ── by phase
   const inPh=(ph,d)=>ph.depts.includes(d);
-  const phaseRows=PHASES.map(ph=>{
+  const phaseRows=RECON_PHASES.map(ph=>{
     const b={},s={};
     items.filter(i=>inPh(ph,i.dept)).forEach(i=>add(b,i.currency,lTot(i)));
     spendEntries.filter(e=>inPh(ph,advOf(e.advance_id)?.dept)).forEach(e=>add(s,curOf(e.advance_id),e.amount));
@@ -8778,7 +8862,7 @@ const reconReportPDF=(advances,reconEntries,project,items=[],paidPOs=[],payeePay
     return{name:ph.name,b,s};
   });
   const unS={};
-  spendEntries.filter(e=>!PHASES.some(ph=>inPh(ph,advOf(e.advance_id)?.dept))).forEach(e=>add(unS,curOf(e.advance_id),e.amount));
+  spendEntries.filter(e=>!RECON_PHASES.some(ph=>inPh(ph,advOf(e.advance_id)?.dept))).forEach(e=>add(unS,curOf(e.advance_id),e.amount));
   const phaseHtml=phaseRows.filter(r=>curs.some(c=>r.b[c]||r.s[c])).map(r=>`<tr>${td(escapeHtml(r.name))}${td(money(r.b),1)}${td(money(r.s),1)}${td(money(diff(r.b,r.s)),1)}</tr>`).join('')
     +(curs.some(c=>unS[c])?`<tr>${td('Not assigned to a department')}${td('—',1)}${td(money(unS),1)}${td('—',1)}</tr>`:'');
   const phaseTable=phaseHtml?`<div style="font-size:11px;color:#8C852E;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px">By phase</div>
@@ -24269,14 +24353,19 @@ function Workspace(){
     if(error)alert(`Could not remove payment: ${error.message}`);
     else if(gone?.receipt?.path)removeReceiptFile(gone.receipt.path);
   };
+  const poSeqRef=useRef(0);
   const addPO=async(po,file)=>{
     const id=Math.random().toString(36).slice(2,10);
-    const po_number=`PO-${String(purchaseOrders.length+1).padStart(4,'0')}`;
+    // a batch creates several POs before the list re-renders, so keep counting from the last number used
+    const highest=Math.max(purchaseOrders.length,...purchaseOrders.map(x=>parseInt(String(x.po_number||'').replace(/\D/g,''),10)||0),poSeqRef.current);
+    poSeqRef.current=highest+1;
+    const po_number=`PO-${String(highest+1).padStart(4,'0')}`;
     let invoice_file=null;
     if(file){try{invoice_file=await uploadReceipt(po.project_id,file);}catch(e){alert(`The PO will be created, but the invoice file could not be stored: ${e.message}\n\nYou can retry from the PO card with “＋ Add” next to Invoice.`);}}
     const{data,error}=await sb.from('purchase_orders').insert({id,po_number,...po,...(invoice_file?{invoice_file}:{}),user_id:user.id}).select().single();
-    if(error){if(invoice_file)removeReceiptFile(invoice_file.path);alert(`Could not create purchase order: ${error.message}`);return;}
+    if(error){poSeqRef.current--;if(invoice_file)removeReceiptFile(invoice_file.path);alert(`Could not create purchase order: ${error.message}`);return false;}
     if(data){setPurchaseOrders(p=>[...p,data]);broadcastActivity('created a purchase order');}
+    return true;
   };
   const updatePO=async(id,upd)=>{
     const prev=purchaseOrders.find(po=>po.id===id);
@@ -24381,7 +24470,7 @@ function Workspace(){
           {/* {view==='dashboard'&&<GettingStarted projects={projects} budgetItems={budgetItems} scenes={scenes} scheduleDays={scheduleDays} advances={advances} purchaseOrders={purchaseOrdersCur} payees={payees} userId={user.id} onGo={v=>{if(!currentId&&projects[0])setCurrentId(projects[0].id);setView(v);}}/>} */}
           {(view==='overview'||(view==='dashboard'&&project))?(
             project?(
-              <ProductionDashboardView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} revenueItems={revenueItems.filter(r=>r.project_id===currentId)} collaborators={collaborators.filter(c=>c.project_id===currentId&&isSeatCollab(c))} onBack={()=>{setCurrentId(null);setView('productions');}} onStudioDashboard={()=>{setCurrentId(null);setView('dashboard');}} onOpenBudget={()=>setView('budgets')} onOpenRecon={()=>setView('recon')} onNavigate={v=>setView(v)} onInviteCollaborator={inviteCollaborator} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onOpenUploadScript={()=>{setBreakdownOpenUpload(true);setView('breakdown');}}/>
+              <ProductionDashboardView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} revenueItems={revenueItems.filter(r=>r.project_id===currentId)} collaborators={collaborators.filter(c=>c.project_id===currentId&&isSeatCollab(c))} onBack={()=>{setCurrentId(null);setView('productions');}} onStudioDashboard={()=>{setCurrentId(null);setView('dashboard');}} onOpenBudget={()=>setView('budgets')} onOpenRecon={()=>setView('recon')} onNavigate={v=>setView(v)} onInviteCollaborator={inviteCollaborator} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onOpenUploadScript={()=>{setBreakdownOpenUpload(true);setView('breakdown');}}/>
             ):(
               <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:14,padding:40,textAlign:'center'}}>
                 <div style={{fontFamily:'Inter,sans-serif',fontSize:16,fontWeight:600,color:T.cream,marginBottom:6}}>No production selected</div>
@@ -24395,13 +24484,13 @@ function Workspace(){
           {view==='productions'&&(
             <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payeesCur} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
           )}
-          {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
+          {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
           {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onRemoveDays={removeScheduleDays} onClearDays={clearScheduleDays} onUpdateScene={updateScene} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
           {view==='revenue'&&<RevenueView project={project} items={revenueItems} onAdd={addRevenueItem} onUpdate={updateRevenueItem} onRemove={removeRevenueItem} isOwner={!project?.user_id || project?.user_id===user.id}/>}
-          {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
-          {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrdersCur} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id} hods={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod').map(c=>({...c,department:currentDept(c.department||'')}))} myHodDepts={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod'&&c.user_id===user.id).map(c=>currentDept(c.department||'')).filter(Boolean)} onInviteHod={(email,department)=>inviteCollaborator(currentId,email,{role:'hod',department})} onRemoveHod={id=>removeCollaborator(id,currentId)}/>}
-          {view==='payments'&&<PaymentsView project={project} items={pBudget} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddPayee={addPayee} onAddPayment={addPayment} onRemovePayment={removePayment} onAttachReceipt={attachReceipt} onUpdatePayee={updatePayee} onUpdatePayment={updatePayment} onDeletePayee={deletePayee} isOwner={!project?.user_id || project?.user_id===user.id}/>}
+          {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
+          {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrdersCur} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id} hods={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod').map(c=>({...c,department:currentDept(c.department||'')}))} myHodDepts={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod'&&c.user_id===user.id).map(c=>currentDept(c.department||'')).filter(Boolean)} onInviteHod={(email,department)=>inviteCollaborator(currentId,email,{role:'hod',department})} onRemoveHod={id=>removeCollaborator(id,currentId)}/>}
+          {view==='payments'&&<PaymentsView project={project} items={pBudget} payees={payeesCur.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddPayee={addPayee} onAddPayment={addPayment} onRemovePayment={removePayment} onAttachReceipt={attachReceipt} onUpdatePayee={updatePayee} onUpdatePayment={updatePayment} onDeletePayee={deletePayee} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='po'&&<PurchaseOrdersView project={project} items={pBudget} purchaseOrders={purchaseOrdersCur} onCreatePO={addPO} onUpdatePO={updatePO} onDeletePO={deletePO} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='market'&&<MarketplaceView project={project} userId={user.id} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''} userEmail={user?.email||''} userRole={user?.user_metadata?.role||''}/>}
           {view==='ai'&&<AIView project={project} budgetItems={pBudget} advances={pAdvances}/>}
