@@ -23,12 +23,12 @@ const PAGES = {
   festivals: {
     title: 'Film Festival Directory',
     intro:
-      'Priority film festivals and markets across Africa and internationally — where they are, how to reach them and why they matter.',
+      'Priority film festivals and markets across Africa and internationally, where they are, how to reach them and why they matter.',
   },
   vendors: {
     title: 'Production Vendor Directory',
     intro:
-      'Production service providers, starting with Lagos and Nigeria — equipment, studios, post, VFX, fixers and more.',
+      'Production service providers, starting with Lagos and Nigeria, equipment, studios, post, VFX, fixers and more.',
   },
   tax: {
     title: 'Film Taxes & Incentives',
@@ -185,7 +185,7 @@ function FestivalsTab() {
       )}
 
       <p className="mt-4 text-[12px] text-palette-gray">
-        Dates and submission deadlines change every edition — always check the festival’s official channels.
+        Dates and submission deadlines change every edition, always check the festival’s official channels.
       </p>
     </>
   );
