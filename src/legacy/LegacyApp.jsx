@@ -105,7 +105,7 @@ const CURRENCIES=[
   {code:'ZAR',symbol:'R'},{code:'UGX',symbol:'USh'},{code:'TZS',symbol:'TSh'},
   {code:'XOF',symbol:'Fr'},{code:'ETB',symbol:'Br'},{code:'USD',symbol:'$'},{code:'GBP',symbol:'£'},
 ];
-const DEPTS=["A - Development", "B - Producers", "C - Directors", "D - Lead Cast", "E - Below the Line Cast", "F - Production Staff", "G - ADs & Continuity", "H - Camera Crew", "I - Camera Equipment", "J - Lighting Crew", "K - Lighting Equipment", "L - Grips Department", "M - Sound Department", "N - Set Design", "O - Set Special FX", "P - Set Dressing", "Q - Properties", "R - Picture Vehicles", "S - Wardrobe Department", "T - Makeup & Hair Department", "U - Set Operations, Accommodation, Catering & Per Diem", "V - Transportation, Fuel & Toll Fees", "W - Locations", "X - Location Crew & Fees", "Y - Publicity", "Z - Post Production", "AA - Production Office Expenses", "BB - Legal, Audit & Banking Fees", "CC - Insurance, Bond & Contingency"];
+const DEPTS=["A. Development", "B. Producers", "C. Directors", "D. Lead Cast", "E. Below the Line Cast", "F. Production Staff", "G. ADs & Continuity", "H. Camera Crew", "I. Camera Equipment", "J. Lighting Crew", "K. Lighting Equipment", "L. Grips Department", "M. Sound Department", "N. Set Design", "O. Set Special FX", "P. Set Dressing", "Q. Properties", "R. Picture Vehicles", "S. Wardrobe Department", "T. Makeup & Hair Department", "U. Set Operations, Accommodation, Catering & Per Diem", "V. Transportation, Fuel & Toll Fees", "W. Locations", "X. Location Crew & Fees", "Y. Publicity", "Z. Post Production", "AA. Production Office Expenses", "BB. Legal, Audit & Banking Fees", "CC. Insurance, Bond & Contingency"];
 const REVENUE_SOURCES=["Client fee","Funding","Grants","Investor contribution","Distribution","Sponsorship","Other"];
 const phaseForDept=dept=>PHASES.find(ph=>ph.depts.includes(dept))?.name||'—';
 /* The budget's three parts, as on a Nollywood top sheet (OBI AGU): A–D above the line, E–BB below
@@ -113,80 +113,85 @@ const phaseForDept=dept=>PHASES.find(ph=>ph.depts.includes(dept))?.name||'—';
 const PHASES=[
   {name:'Above the Line',depts:DEPTS.slice(0,4)},
   {name:'Below the Line',depts:DEPTS.slice(4,28)},
-  {name:'Insurance, Bond & Contingency',depts:['CC - Insurance, Bond & Contingency']},
+  {name:'Insurance, Bond & Contingency',depts:['CC. Insurance, Bond & Contingency']},
 ];
 
 /* Budgets saved before the A–CC structure use the old A–Z department names. Each old line is placed
    in its new department when it loads (by its department, then its description where an old
    department split in two), so nothing needs re-entering. New lines are saved with the new names. */
 const LEGACY_DEPT_MAP={
-  'A - Research & Development':'A - Development','B - Script & Story':'A - Development',
-  'C - Pre-Production Expenses':'F - Production Staff','D - Production Team':'F - Production Staff',
-  'E - Producer Team':'B - Producers','E - Creative Team':'C - Directors','F - Talents':'E - Below the Line Cast',
-  'G - Camera & Grip Team':'H - Camera Crew','H - Camera & Grip Equipment':'I - Camera Equipment',
-  'I - Light & Power Team':'J - Lighting Crew','J - Light & Power Equipment':'K - Lighting Equipment',
-  'K - Sound Team':'M - Sound Department','L - Sound Equipment':'M - Sound Department','M - Art Team':'N - Set Design',
-  'N - Set & Prop Expenses':'P - Set Dressing','O - Location':'W - Locations','P - Wardrobe':'S - Wardrobe Department',
-  'Q - Makeup & Hair':'T - Makeup & Hair Department','R - SFX & Stunts':'O - Set Special FX',
-  'S - Production Logistics':'V - Transportation, Fuel & Toll Fees','T - Hospitality & Welfare':'U - Set Operations, Accommodation, Catering & Per Diem',
-  'U - Overhead & General Expenses':'AA - Production Office Expenses','V - Production Support':'CC - Insurance, Bond & Contingency',
-  'W - Post-Production Team':'Z - Post Production','X - Post-Production Expenses':'Z - Post Production',
-  'Y - PR & Marketing':'Y - Publicity','Z - Sales & Distribution':'Z - Post Production',
+  'A - Research & Development':'A. Development','B - Script & Story':'A. Development',
+  'C - Pre-Production Expenses':'F. Production Staff','D - Production Team':'F. Production Staff',
+  'E - Producer Team':'B. Producers','E - Creative Team':'C. Directors','F - Talents':'E. Below the Line Cast',
+  'G - Camera & Grip Team':'H. Camera Crew','H - Camera & Grip Equipment':'I. Camera Equipment',
+  'I - Light & Power Team':'J. Lighting Crew','J - Light & Power Equipment':'K. Lighting Equipment',
+  'K - Sound Team':'M. Sound Department','L - Sound Equipment':'M. Sound Department','M - Art Team':'N. Set Design',
+  'N - Set & Prop Expenses':'P. Set Dressing','O - Location':'W. Locations','P - Wardrobe':'S. Wardrobe Department',
+  'Q - Makeup & Hair':'T. Makeup & Hair Department','R - SFX & Stunts':'O. Set Special FX',
+  'S - Production Logistics':'V. Transportation, Fuel & Toll Fees','T - Hospitality & Welfare':'U. Set Operations, Accommodation, Catering & Per Diem',
+  'U - Overhead & General Expenses':'AA. Production Office Expenses','V - Production Support':'CC. Insurance, Bond & Contingency',
+  'W - Post-Production Team':'Z. Post Production','X - Post-Production Expenses':'Z. Post Production',
+  'Y - PR & Marketing':'Y. Publicity','Z - Sales & Distribution':'Z. Post Production',
 };
 const currentDept=(dept='',description='')=>{
-  if(!dept||DEPTS.includes(dept)||!LEGACY_DEPT_MAP[dept])return dept;
+  if(!dept||DEPTS.includes(dept))return dept;
+  if(!LEGACY_DEPT_MAP[dept]){
+    // Department names are now written "A. Development"; lines saved as "A - Development" read the same.
+    const dotted=String(dept).replace(/^([A-Z]{1,2})\s+-\s+/,'$1. ');
+    return DEPTS.includes(dotted)?dotted:dept;
+  }
   const d=String(description).toLowerCase();
   const is=re=>re.test(d);
   switch(dept){
     case 'C - Pre-Production Expenses':
-      if(is(/casting|audition|rehears|table read|fitting/))return'E - Below the Line Cast';
-      if(is(/recce|scout|location/))return'X - Location Crew & Fees';
+      if(is(/casting|audition|rehears|table read|fitting/))return'E. Below the Line Cast';
+      if(is(/recce|scout|location/))return'X. Location Crew & Fees';
       break;
     case 'D - Production Team':
-      if(is(/producer|showrunner/))return'B - Producers';
-      if(is(/\b(1st|2nd|3rd)\b.*\bad\b|assistant director|\bad\b|continuity|script supervisor/))return'G - ADs & Continuity';
-      if(is(/location (manager|scout)|locations? crew/))return'X - Location Crew & Fees';
+      if(is(/producer|showrunner/))return'B. Producers';
+      if(is(/\b(1st|2nd|3rd)\b.*\bad\b|assistant director|\bad\b|continuity|script supervisor/))return'G. ADs & Continuity';
+      if(is(/location (manager|scout)|locations? crew/))return'X. Location Crew & Fees';
       break;
     case 'E - Creative Team':
-      if(is(/producer|showrunner/))return'B - Producers';
-      if(is(/assistant director|continuity|script supervisor/))return'G - ADs & Continuity';
-      if(is(/\bdop\b|director of photography|cinematograph/))return'H - Camera Crew';
+      if(is(/producer|showrunner/))return'B. Producers';
+      if(is(/assistant director|continuity|script supervisor/))return'G. ADs & Continuity';
+      if(is(/\bdop\b|director of photography|cinematograph/))return'H. Camera Crew';
       break;
     case 'F - Talents':
-      if(is(/^lead\b|lead cast|lead actor|series regular leads|lead talent|lead voice|main contributor|featured talent|headline/))return'D - Lead Cast';
+      if(is(/^lead\b|lead cast|lead actor|series regular leads|lead talent|lead voice|main contributor|featured talent|headline/))return'D. Lead Cast';
       break;
     case 'G - Camera & Grip Team':
-      if(is(/\bgrip/))return'L - Grips Department';
+      if(is(/\bgrip/))return'L. Grips Department';
       break;
     case 'H - Camera & Grip Equipment':
-      if(is(/grip kit|grip consumables|grip support|apple box|sandbag/))return'L - Grips Department';
+      if(is(/grip kit|grip consumables|grip support|apple box|sandbag/))return'L. Grips Department';
       break;
     case 'J - Light & Power Equipment':
-      if(is(/grip support|frames & rags|c-stand/))return'L - Grips Department';
+      if(is(/grip support|frames & rags|c-stand/))return'L. Grips Department';
       break;
     case 'N - Set & Prop Expenses':
-      if(is(/picture vehicle/))return'R - Picture Vehicles';
-      if(is(/\bprops?\b/))return'Q - Properties';
-      if(is(/construction|set build|standing set/))return'N - Set Design';
+      if(is(/picture vehicle/))return'R. Picture Vehicles';
+      if(is(/\bprops?\b/))return'Q. Properties';
+      if(is(/construction|set build|standing set/))return'N. Set Design';
       break;
     case 'M - Art Team':
-      if(is(/props/))return'Q - Properties';
+      if(is(/props/))return'Q. Properties';
       break;
     case 'O - Location':
-      if(is(/manager|scout|marshal|security/))return'X - Location Crew & Fees';
+      if(is(/manager|scout|marshal|security/))return'X. Location Crew & Fees';
       break;
     case 'S - Production Logistics':
-      if(is(/flight|hotel|accommodation/))return'U - Set Operations, Accommodation, Catering & Per Diem';
+      if(is(/flight|hotel|accommodation/))return'U. Set Operations, Accommodation, Catering & Per Diem';
       break;
     case 'U - Overhead & General Expenses':
-      if(is(/insurance/))return'CC - Insurance, Bond & Contingency';
-      if(is(/legal|audit|bank|lawyer/))return'BB - Legal, Audit & Banking Fees';
+      if(is(/insurance/))return'CC. Insurance, Bond & Contingency';
+      if(is(/legal|audit|bank|lawyer/))return'BB. Legal, Audit & Banking Fees';
       break;
     case 'V - Production Support':
-      if(is(/legal|audit|bank|lawyer|vat|withholding/))return'BB - Legal, Audit & Banking Fees';
+      if(is(/legal|audit|bank|lawyer|vat|withholding/))return'BB. Legal, Audit & Banking Fees';
       break;
     case 'Z - Sales & Distribution':
-      if(is(/festival|sales agent|distribution fee|premiere|marketing/))return'Y - Publicity';
+      if(is(/festival|sales agent|distribution fee|premiere|marketing/))return'Y. Publicity';
       break;
     default:
   }
@@ -199,30 +204,30 @@ const PROJ_TYPES=['Feature Film','Television Series / TV Show','Vertical Series 
 const PAY_METHODS=['Cash','Bank Transfer','OPay / PalmPay','M-Pesa','MTN Mobile Money','Airtel Money','Cheque','Other'];
 const EXPENSE_CATS_UNIVERSAL=['Transport','Feeding','Fuel','Communication','Accommodation','Labour'];
 const EXPENSE_CATS_BY_DEPT={
-  'A - Development':['Research materials','Reference footage','Script printing','Writer fees','Script consultation'],
-  'D - Lead Cast':['Cast per diem','Costume fitting','Talent transport'],
-  'E - Below the Line Cast':['Cast per diem','Casting expenses','Rehearsal space','Talent transport'],
-  'F - Production Staff':['Permits & licenses','Office supplies'],
-  'I - Camera Equipment':['Equipment rental','Media & storage','Batteries & consumables','Insurance'],
-  'K - Lighting Equipment':['Generator fuel','Equipment rental','Power & electrical supplies'],
-  'L - Grips Department':['Equipment rental','Grip consumables'],
-  'M - Sound Department':['Equipment rental','Batteries & consumables','Post-sync / ADR'],
-  'N - Set Design':['Set construction materials','Paint & hardware'],
-  'P - Set Dressing':['Set dressing','Furniture rental'],
-  'Q - Properties':['Props purchase','Props rental'],
-  'R - Picture Vehicles':['Vehicle hire','Fuel'],
-  'S - Wardrobe Department':['Fabric & materials','Tailoring','Costume rental','Alterations','Dry cleaning'],
-  'T - Makeup & Hair Department':['Makeup supplies','Hair supplies & wigs','SFX makeup materials'],
-  'O - Set Special FX':['Stunt equipment','SFX materials','Safety equipment'],
-  'U - Set Operations, Accommodation, Catering & Per Diem':['Catering','Medical & first aid','Water & refreshments','Accommodation','Per diem'],
-  'V - Transportation, Fuel & Toll Fees':['Vehicle hire','Fuel','Tolls','Equipment transport'],
-  'W - Locations':['Location fee','Location permit','Security deposit','Site preparation'],
-  'X - Location Crew & Fees':['Location manager fee','Community payouts','Security'],
-  'Y - Publicity':['Poster & key art design','Social media ads','Press kit printing','Festival submission fees'],
-  'Z - Post Production':['Editing software / license','Color grading','VFX','Sound mix','Data storage','DCP / delivery costs'],
-  'AA - Production Office Expenses':['Office supplies','Office rent','Internet & data'],
-  'BB - Legal, Audit & Banking Fees':['Legal fees','Audit fees','Bank charges'],
-  'CC - Insurance, Bond & Contingency':['Insurance premium','Completion bond'],
+  'A. Development':['Research materials','Reference footage','Script printing','Writer fees','Script consultation'],
+  'D. Lead Cast':['Cast per diem','Costume fitting','Talent transport'],
+  'E. Below the Line Cast':['Cast per diem','Casting expenses','Rehearsal space','Talent transport'],
+  'F. Production Staff':['Permits & licenses','Office supplies'],
+  'I. Camera Equipment':['Equipment rental','Media & storage','Batteries & consumables','Insurance'],
+  'K. Lighting Equipment':['Generator fuel','Equipment rental','Power & electrical supplies'],
+  'L. Grips Department':['Equipment rental','Grip consumables'],
+  'M. Sound Department':['Equipment rental','Batteries & consumables','Post-sync / ADR'],
+  'N. Set Design':['Set construction materials','Paint & hardware'],
+  'P. Set Dressing':['Set dressing','Furniture rental'],
+  'Q. Properties':['Props purchase','Props rental'],
+  'R. Picture Vehicles':['Vehicle hire','Fuel'],
+  'S. Wardrobe Department':['Fabric & materials','Tailoring','Costume rental','Alterations','Dry cleaning'],
+  'T. Makeup & Hair Department':['Makeup supplies','Hair supplies & wigs','SFX makeup materials'],
+  'O. Set Special FX':['Stunt equipment','SFX materials','Safety equipment'],
+  'U. Set Operations, Accommodation, Catering & Per Diem':['Catering','Medical & first aid','Water & refreshments','Accommodation','Per diem'],
+  'V. Transportation, Fuel & Toll Fees':['Vehicle hire','Fuel','Tolls','Equipment transport'],
+  'W. Locations':['Location fee','Location permit','Security deposit','Site preparation'],
+  'X. Location Crew & Fees':['Location manager fee','Community payouts','Security'],
+  'Y. Publicity':['Poster & key art design','Social media ads','Press kit printing','Festival submission fees'],
+  'Z. Post Production':['Editing software / license','Color grading','VFX','Sound mix','Data storage','DCP / delivery costs'],
+  'AA. Production Office Expenses':['Office supplies','Office rent','Internet & data'],
+  'BB. Legal, Audit & Banking Fees':['Legal fees','Audit fees','Bank charges'],
+  'CC. Insurance, Bond & Contingency':['Insurance premium','Completion bond'],
 };
 const expenseCatsForDept=dept=>{
   const specific=EXPENSE_CATS_BY_DEPT[dept]||[];
@@ -240,18 +245,18 @@ const fromNGN=(rate,code)=>{const f=ngnRateFactor(code);return f===1?(Number(rat
 /* ── Templates ── */
 const TEMPLATES=[
   // Feature film: A–Z structure from the OBI AGU feature budget (see budgetTemplates.js).
-  {id:'feature',label:'Feature Film — Full A-Z Budget',type:'Feature Film',items:withStartingRates(FEATURE_FILM_ITEMS,'Feature Film')},
+  {id:'feature',label:'Feature Film: Full A-Z Budget',type:'Feature Film',items:withStartingRates(FEATURE_FILM_ITEMS,'Feature Film')},
   {id:'television',label:'Television Series / TV Drama',type:'Television Series / TV Show',items:TELEVISION_ITEMS},
-  {id:'vertical',label:'Vertical Series / Microdrama — A-Z Budget',type:'Vertical Series / Microdrama',items:VERTICAL_ITEMS},
+  {id:'vertical',label:'Vertical Series / Microdrama: A-Z Budget',type:'Vertical Series / Microdrama',items:VERTICAL_ITEMS},
   // Short film: A–Z structure from the Elektra short-film budget (see budgetTemplates.js).
-  {id:'shortfilm',label:'Short Film — A-Z Budget',type:'Short Film',items:withStartingRates(SHORT_FILM_ITEMS,'Short Film')},
-  {id:'musicvideo',label:'Music Video — A-Z Budget (2-day shoot)',type:'Music Video',items:MUSIC_VIDEO_ITEMS},
-  {id:'documentary',label:'Documentary — A-Z Budget',type:'Documentary',items:DOCUMENTARY_ITEMS},
+  {id:'shortfilm',label:'Short Film: A-Z Budget',type:'Short Film',items:withStartingRates(SHORT_FILM_ITEMS,'Short Film')},
+  {id:'musicvideo',label:'Music Video: A-Z Budget (2-day shoot)',type:'Music Video',items:MUSIC_VIDEO_ITEMS},
+  {id:'documentary',label:'Documentary: A-Z Budget',type:'Documentary',items:DOCUMENTARY_ITEMS},
   // TV / online commercial: A–Z structure from the Bardar Brandy campaign budget (see budgetTemplates.js).
-  {id:'branded',label:'TV / Online Commercial — A-Z Budget',type:'Branded Content',items:withStartingRates(COMMERCIAL_ITEMS,'Branded Content')},
-  {id:'animation',label:'Animation — A-Z Budget (2D episode)',type:'Animation / Cartoon',items:ANIMATION_ITEMS},
-  {id:'creator',label:'Creator Content — A-Z Budget (4 episodes)',type:'Creator Content',items:CREATOR_ITEMS},
-  {id:'podcast',label:'Podcast — A-Z Budget (10-episode season)',type:'Podcast',items:PODCAST_ITEMS},
+  {id:'branded',label:'TV / Online Commercial: A-Z Budget',type:'Branded Content',items:withStartingRates(COMMERCIAL_ITEMS,'Branded Content')},
+  {id:'animation',label:'Animation: A-Z Budget (2D episode)',type:'Animation / Cartoon',items:ANIMATION_ITEMS},
+  {id:'creator',label:'Creator Content: A-Z Budget (4 episodes)',type:'Creator Content',items:CREATOR_ITEMS},
+  {id:'podcast',label:'Podcast: A-Z Budget (10-episode season)',type:'Podcast',items:PODCAST_ITEMS},
 ];
 
 /* ── Creators ── */
@@ -313,35 +318,35 @@ You must classify every budget line into exactly one of these department codes, 
 ${DEPTS.join('\n')}
 
 Classification rules, follow these closely:
-- Writers, script development, research, script consultants, copyright -> A - Development
-- Executive producer, producer, line producer, associate producer, showrunner -> B - Producers
-- Director, director's assistant, storyboard artist, choreographer -> C - Directors
-- Lead actors (the characters the story is about) -> D - Lead Cast
-- Supporting actors, day players, talking extras, background extras, casting, rehearsals, table reads -> E - Below the Line Cast
-- Production manager, unit manager, production coordinator, production accountant, production assistants -> F - Production Staff
-- 1st/2nd/3rd AD, script supervisor, continuity -> G - ADs & Continuity
-- DOP, camera operators, focus pullers, camera assistants, DIT, drone or steadicam operators -> H - Camera Crew
-- Cameras, lenses, monitors, camera consumables -> I - Camera Equipment
-- Gaffer, best boy electric, sparks, generator operator -> J - Lighting Crew
-- Lights, generators, power distribution, fuel for generators -> K - Lighting Equipment
-- Key grip, grips, dollies, cranes, grip kit -> L - Grips Department
-- Sound mixer, boom operator, microphones, recorders -> M - Sound Department
-- Production designer, art director, set construction -> N - Set Design
-- Stunts, stunt coordinator, SFX, pyrotechnics, armourer -> O - Set Special FX
-- Set dressing purchases and rentals, set dressers -> P - Set Dressing
-- Props master, props purchases and rentals -> Q - Properties
-- Picture vehicles seen on screen -> R - Picture Vehicles
-- Costume designer, wardrobe, costumes -> S - Wardrobe Department
-- Make-up and hair artists and supplies -> T - Makeup & Hair Department
-- Catering, craft services, water, accommodation, flights, per diems, medics, set security, toilets -> U - Set Operations, Accommodation, Catering & Per Diem
-- Production vehicles, buses, vans, drivers, fuel, tolls -> V - Transportation, Fuel & Toll Fees
-- Location fees, permits, community payouts -> W - Locations
-- Location manager, location scouts, location crew -> X - Location Crew & Fees
-- Posters, publicity, trailers, social media, press, premieres, festivals -> Y - Publicity
-- Editor, colourist, sound design and mix, VFX, music, deliverables, DCP -> Z - Post Production
-- Office rent, internet, stationery, courier -> AA - Production Office Expenses
-- Legal, audit, bank charges -> BB - Legal, Audit & Banking Fees
-- Insurance, completion bond -> CC - Insurance, Bond & Contingency
+- Writers, script development, research, script consultants, copyright -> A. Development
+- Executive producer, producer, line producer, associate producer, showrunner -> B. Producers
+- Director, director's assistant, storyboard artist, choreographer -> C. Directors
+- Lead actors (the characters the story is about) -> D. Lead Cast
+- Supporting actors, day players, talking extras, background extras, casting, rehearsals, table reads -> E. Below the Line Cast
+- Production manager, unit manager, production coordinator, production accountant, production assistants -> F. Production Staff
+- 1st/2nd/3rd AD, script supervisor, continuity -> G. ADs & Continuity
+- DOP, camera operators, focus pullers, camera assistants, DIT, drone or steadicam operators -> H. Camera Crew
+- Cameras, lenses, monitors, camera consumables -> I. Camera Equipment
+- Gaffer, best boy electric, sparks, generator operator -> J. Lighting Crew
+- Lights, generators, power distribution, fuel for generators -> K. Lighting Equipment
+- Key grip, grips, dollies, cranes, grip kit -> L. Grips Department
+- Sound mixer, boom operator, microphones, recorders -> M. Sound Department
+- Production designer, art director, set construction -> N. Set Design
+- Stunts, stunt coordinator, SFX, pyrotechnics, armourer -> O. Set Special FX
+- Set dressing purchases and rentals, set dressers -> P. Set Dressing
+- Props master, props purchases and rentals -> Q. Properties
+- Picture vehicles seen on screen -> R. Picture Vehicles
+- Costume designer, wardrobe, costumes -> S. Wardrobe Department
+- Make-up and hair artists and supplies -> T. Makeup & Hair Department
+- Catering, craft services, water, accommodation, flights, per diems, medics, set security, toilets -> U. Set Operations, Accommodation, Catering & Per Diem
+- Production vehicles, buses, vans, drivers, fuel, tolls -> V. Transportation, Fuel & Toll Fees
+- Location fees, permits, community payouts -> W. Locations
+- Location manager, location scouts, location crew -> X. Location Crew & Fees
+- Posters, publicity, trailers, social media, press, premieres, festivals -> Y. Publicity
+- Editor, colourist, sound design and mix, VFX, music, deliverables, DCP -> Z. Post Production
+- Office rent, internet, stationery, courier -> AA. Production Office Expenses
+- Legal, audit, bank charges -> BB. Legal, Audit & Banking Fees
+- Insurance, completion bond -> CC. Insurance, Bond & Contingency
 
 Do not add contingency or a production fee as lines: NKÒ adds them on the top sheet. If an item does not obviously fit, choose the single closest department from the list above. Never return a department that is not in this list, and never leave dept blank.`;
 const SCRIPT_SYS_ANIMATION=`You are a script budget AI for African ANIMATED productions specifically. Return ONLY valid JSON. No markdown. No code fences. No apostrophes in strings.
@@ -353,21 +358,21 @@ You must classify every budget line into exactly one of these department codes (
 ${DEPTS.join('\n')}
 
 Classification rules for animation, follow these closely:
-- Writer, story consultant, script development, concept and world research -> A - Development
-- Producer, line producer -> B - Producers
-- Animation director, storyboard artist -> C - Directors
-- Lead voice actors -> D - Lead Cast
-- Supporting voice actors, walla and crowd voices, voice casting -> E - Below the Line Cast
-- Production manager, production coordinator -> F - Production Staff
-- Character, background and art direction -> N - Set Design
-- Animation FX (fire, water, particles) -> O - Set Special FX
-- Voice recording engineer and studio -> M - Sound Department
-- Animators, clean-up, compositing, editor, composer, sound design and mix, render farm, workstations and software -> Z - Post Production
-- Studio meals and refreshments -> U - Set Operations, Accommodation, Catering & Per Diem
-- Studio rent, internet, cloud storage -> AA - Production Office Expenses
-- Legal, voice talent contracts, bank charges -> BB - Legal, Audit & Banking Fees
-- Insurance -> CC - Insurance, Bond & Contingency
-- Promo art, trailer, key art, social media, festivals -> Y - Publicity
+- Writer, story consultant, script development, concept and world research -> A. Development
+- Producer, line producer -> B. Producers
+- Animation director, storyboard artist -> C. Directors
+- Lead voice actors -> D. Lead Cast
+- Supporting voice actors, walla and crowd voices, voice casting -> E. Below the Line Cast
+- Production manager, production coordinator -> F. Production Staff
+- Character, background and art direction -> N. Set Design
+- Animation FX (fire, water, particles) -> O. Set Special FX
+- Voice recording engineer and studio -> M. Sound Department
+- Animators, clean-up, compositing, editor, composer, sound design and mix, render farm, workstations and software -> Z. Post Production
+- Studio meals and refreshments -> U. Set Operations, Accommodation, Catering & Per Diem
+- Studio rent, internet, cloud storage -> AA. Production Office Expenses
+- Legal, voice talent contracts, bank charges -> BB. Legal, Audit & Banking Fees
+- Insurance -> CC. Insurance, Bond & Contingency
+- Promo art, trailer, key art, social media, festivals -> Y. Publicity
 
 Do not add contingency or a production fee as lines: NKÒ adds them on the top sheet. Never return a department that is not in this list, and never leave dept blank.`;
 const SCRIPT_SYS=projectType=>projectType==='Animation / Cartoon'?SCRIPT_SYS_ANIMATION:SCRIPT_SYS_LIVE_ACTION;
@@ -397,7 +402,7 @@ const fmt=n=>Number(n||0).toLocaleString('en',{maximumFractionDigits:0});
 const callClaude=async(msgs,sys,maxTokens=8000)=>{
   const r=await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({system:sys,messages:msgs,max_tokens:maxTokens})});
   if(!r.ok){
-    if(r.status===504)throw new Error('The request took too long and timed out. This usually happens on very long scripts — try a shorter excerpt, or ask about increasing the server timeout.');
+    if(r.status===504)throw new Error('The request took too long and timed out. This usually happens on very long scripts, try a shorter excerpt, or ask about increasing the server timeout.');
     throw new Error(`API ${r.status}`);
   }
   const d=await r.json();
@@ -421,8 +426,8 @@ const budgetRatesFor=project=>{
   return base;
 };
 const saveBudgetRates=(project,rates)=>{try{localStorage.setItem(`nko_budget_rates_${project?.id}`,JSON.stringify(rates));}catch{}};
-const ATL_DEPT_SET=new Set(['A - Development','B - Producers','C - Directors','D - Lead Cast']);
-const CC_DEPT='CC - Insurance, Bond & Contingency';
+const ATL_DEPT_SET=new Set(['A. Development','B. Producers','C. Directors','D. Lead Cast']);
+const CC_DEPT='CC. Insurance, Bond & Contingency';
 const isContingencyLine=i=>/contingency/i.test(String(i?.description||''));
 const computeTopSheet=(items=[],rates=BUDGET_RATE_DEFAULTS)=>{
   let atl=0,btl=0,cc=0,contLines=0;
@@ -710,7 +715,7 @@ const suggestDays=({scenes,pagesPerDay,startDate,skipSundays})=>{
   });
   return out;
 };
-const openPrintable=html=>{const w=window.open('','_blank');if(!w){alert('Your browser blocked the new tab — allow pop-ups for NKÒ and try again.');return;}w.document.write(html);w.document.close();noticePrintable(html);};
+const openPrintable=html=>{const w=window.open('','_blank');if(!w){alert('Your browser blocked the new tab, allow pop-ups for NKÒ and try again.');return;}w.document.write(html);w.document.close();noticePrintable(html);};
 const PRINT_BAR=`<div class="np" style="background:#f3f1ec;padding:12px;text-align:center;border-bottom:1px solid #ccc"><button onclick="window.print()" style="background:#FEED61;border:none;padding:8px 24px;font-weight:700;cursor:pointer;border-radius:6px">Save as PDF</button><div style="color:#666;font-size:11px;margin-top:6px">Save the PDF, then share it on WhatsApp or email</div></div>`;
 
 /* ── Export colour: every PDF export opens with a Charcoal | White switch. The page is built in its own native
@@ -754,7 +759,7 @@ const scheduleStripPDF=(project,days,scenes,characters)=>{
   const bar=(bg,txt)=>`<div data-keep="1" style="background:${bg};color:#fff;text-align:center;font-weight:700;font-size:14px;padding:12px 8px;margin:10px 0 6px;page-break-inside:avoid">${txt}</div>`;
   let n=0,grand=0;const anyPg=sorted.some(s=>s.pages8>0);
   const body=days.map(d=>{
-    if(d.kind!=='shoot')return bar('#111',escapeHtml(d.title||(d.kind==='off'?'DAY OFF':'NOTE'))+(d.kind==='off'&&d.date?` — ${escapeHtml(stripDateBar(d.date))}`:''));
+    if(d.kind!=='shoot')return bar('#111',escapeHtml(d.title||(d.kind==='off'?'DAY OFF':'NOTE'))+(d.kind==='off'&&d.date?`: ${escapeHtml(stripDateBar(d.date))}`:''));
     n++;
     const list=(d.scene_ids||[]).map(id=>byId[id]).filter(Boolean);
     const tot=list.reduce((s,x)=>s+(Number(x.pages8)||0),0);grand+=tot;
@@ -762,17 +767,17 @@ const scheduleStripPDF=(project,days,scenes,characters)=>{
       const st=stripStyle(sc);const ids=(sc.cast||[]).map(c=>castIdx.idx[c]).filter(Boolean).sort((a,b)=>a-b);
       return`<table data-keep="1" style="width:100%;border-collapse:collapse;table-layout:fixed;background:${st.bg};color:${st.fg};border:1px solid #000;page-break-inside:avoid"><colgroup><col style="width:46px"/><col/><col style="width:72px"/><col style="width:34%"/></colgroup><tr>
         <td style="padding:5px 6px;font-size:12px;font-weight:700;vertical-align:top;text-align:center">${escapeHtml(sc.sceneNumber)}</td>
-        <td style="padding:5px 6px;font-size:11px;vertical-align:top"><div style="font-weight:700">${escapeHtml((sc.intExt||'').toUpperCase())} ${escapeHtml(sceneLoc(sc))} — ${escapeHtml(todLabel(sc))}</div><div style="margin-top:2px">${escapeHtml(sc.synopsis||'')}</div></td>
+        <td style="padding:5px 6px;font-size:11px;vertical-align:top"><div style="font-weight:700">${escapeHtml((sc.intExt||'').toUpperCase())} ${escapeHtml(sceneLoc(sc))} · ${escapeHtml(todLabel(sc))}</div><div style="margin-top:2px">${escapeHtml(sc.synopsis||'')}</div></td>
         <td style="padding:5px 6px;font-size:11px;vertical-align:top;white-space:nowrap">${sc.pages8>0?escapeHtml(fmtPages8(sc.pages8))+' pgs.':''}</td>
         <td style="padding:5px 6px;font-size:10px;vertical-align:top">CAST: ${ids.join(', ')||'—'}${bgText(sc)?`<br/>BG: ${escapeHtml(bgText(sc))}`:''}</td></tr></table>`;
     }).join('');
     return bar('#5A2E0E',escapeHtml(stripDateBar(d.date)))+(strips||'<div style="padding:10px;color:#777;font-size:11px">No scenes scheduled yet.</div>')+bar('#000',`End Day # ${n}${d.date?` ${escapeHtml(longDate(d.date))}`:''} ${anyPg?` -- Total Pages: ${tot?fmtPages8(tot):'0'}`:''}`);
   }).join('');
   const legend=castIdx.list.length?`<div style="margin-bottom:16px"><div style="font-weight:700;text-decoration:underline;font-size:12px;margin-bottom:4px">CAST MEMBERS</div><div style="columns:3;font-size:11px;line-height:1.55">${castIdx.list.map(c=>`<div>${c.id}. ${escapeHtml(c.name)}</div>`).join('')}</div></div>`:'';
-  openThemed(`<!DOCTYPE html><html><head><title>Stripboard — ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial,sans-serif;color:#111;background:#fff}</style></head><body>${PRINT_BAR}
-    <div style="max-width:760px;margin:0 auto;padding:18px"><div style="border:1px solid #000;padding:8px 10px;font-size:13px;margin-bottom:14px">${escapeHtml(brand.companyName?`${brand.companyName} — `:'')}${escapeHtml(project.name)} Stripboard</div>
+  openThemed(`<!DOCTYPE html><html><head><title>Stripboard: ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial,sans-serif;color:#111;background:#fff}</style></head><body>${PRINT_BAR}
+    <div style="max-width:760px;margin:0 auto;padding:18px"><div style="border:1px solid #000;padding:8px 10px;font-size:13px;margin-bottom:14px">${escapeHtml(brand.companyName?`${brand.companyName}: `:'')}${escapeHtml(project.name)} Stripboard</div>
     ${legend}${body}<div style="text-align:center;font-size:11px;margin-top:14px">${n} shoot day${n!==1?'s':''}${anyPg?` · ${fmtPages8(grand)==='—'?'0':fmtPages8(grand)} pages scheduled`:''}</div>
-    <div style="text-align:center;font-size:9px;color:#888;margin-top:10px">Generated by NKÒ — Budgets Tailored To Film</div></div></body></html>`,'white');
+    <div style="text-align:center;font-size:9px;color:#888;margin-top:10px">Generated by NKÒ · Budgets Tailored To Film</div></div></body></html>`,'white');
 };
 /* The call sheet: only what the crew needs on the day — no department-head directory. */
 const callSheetPDF=(project,day,dayNo,totalDays,scenes,characters)=>{
@@ -790,7 +795,7 @@ const callSheetPDF=(project,day,dayNo,totalDays,scenes,characters)=>{
   const sceneRows=list.map(sc=>`<tr>${td(escapeHtml(sc.sceneNumber),'font-weight:700')}${td(escapeHtml((sc.intExt||'').toUpperCase()))}${td(`${escapeHtml(sceneLoc(sc))}<div style="color:#666;font-size:10px">${escapeHtml(sc.synopsis||'')}</div>`)}${td(escapeHtml(todLabel(sc)))}${td((sc.cast||[]).map(c=>castIdx.idx[c]).filter(Boolean).sort((a,b)=>a-b).join(', ')||'—')}</tr>`).join('');
   const castRows=names.map(nm=>`<tr>${td(castIdx.idx[nm]||'')}${td(escapeHtml(nm))}${td(escapeHtml(calls[nm]||day.call_time||'—'),'font-weight:700')}</tr>`).join('');
   const bgRows=list.filter(sc=>bgText(sc)).map(sc=>`<tr>${td('Sc '+escapeHtml(sc.sceneNumber),'font-weight:700')}${td(escapeHtml(bgText(sc)))}</tr>`).join('');
-  openThemed(`<!DOCTYPE html><html><head><title>Call sheet — ${escapeHtml(project.name)}</title><style>@media print{.np{display:none}}body{margin:0;font-family:Arial,sans-serif;color:#111;background:#fff}table{width:100%;border-collapse:collapse}</style></head><body>${PRINT_BAR}
+  openThemed(`<!DOCTYPE html><html><head><title>Call sheet: ${escapeHtml(project.name)}</title><style>@media print{.np{display:none}}body{margin:0;font-family:Arial,sans-serif;color:#111;background:#fff}table{width:100%;border-collapse:collapse}</style></head><body>${PRINT_BAR}
     <div style="max-width:760px;margin:0 auto;padding:20px">
       <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:10px;margin-bottom:14px">
         <div><div style="font-size:11px;letter-spacing:2px;color:#666">${escapeHtml(brand.companyName||'')} CALL SHEET</div><div style="font-size:24px;font-weight:700;font-family:Georgia,serif">${escapeHtml(project.name)}</div></div>
@@ -802,7 +807,7 @@ const callSheetPDF=(project,day,dayNo,totalDays,scenes,characters)=>{
       ${castRows?`<div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;margin:18px 0 6px">Cast</div><table><tr>${th('#')}${th('Character')}${th('Call')}</tr>${castRows}</table>`:''}
       ${bgRows?`<div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;margin:18px 0 6px">Background and extras</div><table><tr>${th('Scene')}${th('Needed')}</tr>${bgRows}</table>`:''}
       ${day.notes?`<div style="font-size:11px;text-transform:uppercase;letter-spacing:1.5px;font-weight:700;margin:18px 0 6px">Notes</div><div style="font-size:12px;line-height:1.6;white-space:pre-wrap;border:1px solid #bbb;padding:10px">${escapeHtml(day.notes)}</div>`:''}
-      <div style="text-align:center;font-size:9px;color:#888;margin-top:22px">Generated by NKÒ — Budgets Tailored To Film</div>
+      <div style="text-align:center;font-size:9px;color:#888;margin-top:22px">Generated by NKÒ · Budgets Tailored To Film</div>
     </div></body></html>`,'white');
 };
 /* Excel export — real structured data (SheetJS), separate from the PDF export which is a formatted
@@ -822,9 +827,37 @@ const loadXLSX=()=>{
 };
 const budgetPreview=(items,project)=>{
   const rows=items.slice(0,10).map(i=>[i.dept,i.description||'',i.qty,i.unit,i.rate,i.currency,fmt(lTot(i))]);
-  return{title:`Budget — ${project.name}`,columns:['Department','Description','Qty','Unit','Rate','Currency','Total'],rows,totalCount:items.length};
+  return{title:`Budget: ${project.name}`,columns:['Department','Description','Qty','Unit','Rate','Currency','Total'],rows,totalCount:items.length};
 };
-const budgetExcel=async(items,project)=>{
+/* Production details printed on the budget's Summary: the studio and title live with the brand
+   settings, the rest with production info, so every export reads the same details. */
+const TS_FIELDS=[
+  ['companyName','Production company'],['productionTitle','Production title'],['producer','Producer'],
+  ['shootStart','Shoot starts','date'],['shootEnd','Wrap date','date'],
+  ['budgetVersion','Budget version'],['contact','Contact (email or phone)'],['preparedBy','Prepared by'],
+];
+const readJSONLS=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{};}catch{return{};}};
+const readTopSheetInfo=project=>{
+  if(!project?.id)return{};
+  const brand=readJSONLS(`nko_brand_${project.id}`),info=readJSONLS(`nko_info_${project.id}`);
+  return{...info,companyName:brand.companyName||'',productionTitle:brand.productionTitle||''};
+};
+const saveTopSheetInfo=(project,vals)=>{
+  if(!project?.id)return;
+  const{companyName,productionTitle,...rest}=vals;
+  try{
+    localStorage.setItem(`nko_brand_${project.id}`,JSON.stringify({...readJSONLS(`nko_brand_${project.id}`),companyName:companyName||'',productionTitle:productionTitle||''}));
+    localStorage.setItem(`nko_info_${project.id}`,JSON.stringify({...readJSONLS(`nko_info_${project.id}`),...rest}));
+  }catch{}
+};
+const fmtTsDate=d=>{if(!d)return'';const x=new Date(d);return isNaN(x)?String(d):x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});};
+const topSheetInfoRows=(project,v=readTopSheetInfo(project))=>[
+  ['Production company',v.companyName],['Production title',v.productionTitle||project?.name],['Producer',v.producer],
+  ['Shoot dates',v.shootStart&&`${fmtTsDate(v.shootStart)}${v.shootEnd?` to ${fmtTsDate(v.shootEnd)}`:''}`],
+  ['Budget version',v.budgetVersion],['Contact',v.contact],['Currency',project?.base_currency],['Prepared by',v.preparedBy],
+].filter(([,x])=>x);
+
+const budgetExcel=async(items,project,extra={})=>{
   const XLSX=await loadXLSX();
   const wb=XLSX.utils.book_new();
   const brand=JSON.parse(localStorage.getItem(`nko_brand_${project.id}`)||'{}');
@@ -837,44 +870,33 @@ const budgetExcel=async(items,project)=>{
   const fmtT=t=>Object.entries(t).map(([c,a])=>`${fmt(a)} ${c}`).join(' · ')||'—';
   const grandUSD=items.reduce((s,i)=>s+toUSD(lTot(i),i.currency),0);
 
-  // ---- Top Sheet ----
-  const top=[
-    ['PRODUCTION BUDGET — TOP SHEET'],
-    [brand.productionTitle||project.name||''],
-    [project.type||'',project.base_currency||''],
-    [],
-  ];
-  const infoRows=[
-    ['Company',brand.companyName],
-    ['Producer',info.producer],['Line Producer',info.lineProducer],['Executive Producer',info.execProducer],['Prepared By',info.preparedBy],
-    ['Pre-production',info.prepStart&&`${info.prepStart} → ${info.prepEnd||''}`],
-    ['Shoot',info.shootStart&&`${info.shootStart} → ${info.shootEnd||''}`],
-    ['Post-production',info.postStart&&`${info.postStart} → ${info.postEnd||''}`],
-  ].filter(([,v])=>v);
-  if(infoRows.length){infoRows.forEach(([k,v])=>top.push([k,v]));top.push([]);}
-  top.push(['Account','Department','Total','Total (USD equiv.)']);
-  phaseTotals.forEach(({ph,t})=>{
-    top.push([ph.name,'','','']);
-    ph.depts.forEach(d=>{
-      const di=items.filter(i=>i.dept===d);if(!di.length)return;
-      const dt={};di.forEach(i=>{dt[i.currency]=(dt[i.currency]||0)+lTot(i);});
-      const dUSD=di.reduce((s,i)=>s+toUSD(lTot(i),i.currency),0);
-      top.push(['',d,fmtT(dt),`$${fmt(dUSD)}`]);
-    });
-    const phaseUSD=items.filter(i=>ph.depts.includes(i.dept)).reduce((s,i)=>s+toUSD(lTot(i),i.currency),0);
-    top.push(['',`${ph.name} Subtotal`,fmtT(t),`$${fmt(phaseUSD)}`]);
-    top.push([]);
-  });
-  // Top sheet close, as on a Nollywood budget: A&B total, CC, contingency, production fee, grand total excl. VAT.
+  // ---- Summary: production details, totals and every department on one sheet ----
   const ts=computeTopSheet(items,budgetRatesFor(project));
   const cur0=project.base_currency||'NGN';
-  [['TOTAL ABOVE & BELOW THE LINE',ts.ab],['CC. INSURANCE, BOND & CONTINGENCY',ts.cc],
-   [ts.contingencyFromLines?'Contingency (budget line)':`Contingency (at ${ts.contPct}%)`,ts.contingency],
-   [`Production Fee (at ${ts.feePct}%)`,ts.fee]].forEach(([k,v])=>top.push(['',k,`${fmt(v)} ${cur0}`,`$${fmt(toUSD(v,cur0))}`]));
-  top.push(['','GRAND TOTAL — EXCLUDING VAT',`${fmt(ts.grand)} ${cur0}`,`$${fmt(toUSD(ts.grand,cur0))}`]);
+  const actualBy={};(extra.deptRows||[]).forEach(r=>{actualBy[r.dept]=Number(r.actual)||0;});
+  const inBase=(a,c)=>c===cur0?a:toUSD(a,c)/(RATES_TO_USD[cur0]||1);
+  const top=[['PRODUCTION BUDGET: SUMMARY'],[brand.productionTitle||project.name||''],[]];
+  topSheetInfoRows(project).forEach(([k,v])=>top.push([k,v]));
+  top.push([]);
+  const spent=Object.values(actualBy).reduce((a,b)=>a+b,0);
+  const totB=extra.totalBudget??ts.grand,totS=extra.totalSpend??spent;
+  [['Total budget',totB],['Actual spend',totS],['Remaining',extra.remaining??(totB-totS)],
+   [ts.contingencyFromLines?'Contingency (budget line)':`Contingency (at ${ts.contPct}%)`,extra.contingency??ts.contingency],
+   [`Production fee (at ${ts.feePct}%)`,ts.fee],['GRAND TOTAL, EXCLUDING VAT',ts.grand]].forEach(([k,v])=>top.push([k,Math.round(v)]));
+  top.push([]);
+  top.push(['Account','Department','Lines',`Allocated (${cur0})`,`Actual (${cur0})`,`Remaining (${cur0})`]);
+  PHASES.forEach(ph=>{
+    const rows=ph.depts.map(d=>{const di=items.filter(i=>i.dept===d);return{d,di,alloc:di.reduce((a,i)=>a+inBase(lTot(i),i.currency),0),act:actualBy[d]||0};}).filter(r=>r.di.length||r.act);
+    if(!rows.length)return;
+    top.push([ph.name.toUpperCase()]);
+    rows.forEach(r=>{const m=String(r.d).match(/^([A-Z]{1,2})\.\s*(.*)$/);top.push([m?m[1]:'',m?m[2]:r.d,r.di.length,Math.round(r.alloc),Math.round(r.act),Math.round(r.alloc-r.act)]);});
+    const sa=rows.reduce((a,r)=>a+r.alloc,0),sx=rows.reduce((a,r)=>a+r.act,0);
+    top.push(['',`${ph.name} subtotal`,rows.reduce((a,r)=>a+r.di.length,0),Math.round(sa),Math.round(sx),Math.round(sa-sx)]);
+    top.push([]);
+  });
   const topWs=XLSX.utils.aoa_to_sheet(top);
-  topWs['!cols']=[{wch:24},{wch:32},{wch:22},{wch:18}];
-  XLSX.utils.book_append_sheet(wb,topWs,'Top Sheet');
+  topWs['!cols']=[{wch:28},{wch:40},{wch:8},{wch:18},{wch:16},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,topWs,'Summary');
 
   // ---- Detail (department blocks, matches PDF layout, USD equivalent per line) ----
   const det=[];
@@ -893,13 +915,13 @@ const budgetExcel=async(items,project)=>{
   });
   const detWs=XLSX.utils.aoa_to_sheet(det);
   detWs['!cols']=[{wch:40},{wch:8},{wch:10},{wch:12},{wch:10},{wch:14},{wch:14}];
-  XLSX.utils.book_append_sheet(wb,detWs,'Detail');
+  XLSX.utils.book_append_sheet(wb,detWs,'Budget lines');
 
   saveWorkbook(XLSX,wb,`${(project.name||'Budget').replace(/[^a-z0-9]/gi,'_')}_Budget.xlsx`,'Budget spreadsheet');
 };
 const breakdownPreview=(scenes,project)=>{
   const rows=scenes.slice(0,10).map(s=>[s.sceneNumber||'',s.heading||'',s.dayNight||'',(s.cast||[]).join(', '),(s.vehicles||[]).join(', ')||'—']);
-  return{title:`Breakdown — ${project.name} (Cast by tier & Picture Vehicles sections precede this)`,columns:['Scene #','Heading','Day/Night','Cast','Vehicles'],rows,totalCount:scenes.length};
+  return{title:`Breakdown: ${project.name} (Cast by tier & Picture Vehicles sections precede this)`,columns:['Scene #','Heading','Day/Night','Cast','Vehicles'],rows,totalCount:scenes.length};
 };
 const breakdownExcel=async(scenes,project,characters=[])=>{
   const XLSX=await loadXLSX();
@@ -915,7 +937,7 @@ const breakdownExcel=async(scenes,project,characters=[])=>{
   const dayCount=scenes.filter(s=>s.dayNight==='DAY').length,nightCount=scenes.filter(s=>s.dayNight==='NIGHT').length;
 
   // ---- Top Sheet ----
-  const top=[['SCRIPT BREAKDOWN — TOP SHEET'],[brand.productionTitle||project.name||''],[project.type||''],[],
+  const top=[['SCRIPT BREAKDOWN: TOP SHEET'],[brand.productionTitle||project.name||''],[project.type||''],[],
     ['Summary','Count'],
     ['Total Scenes',scenes.length],
     ['Interior / Exterior',`${intCount} INT · ${extCount} EXT`],
@@ -1055,7 +1077,7 @@ const recoverBudget=raw=>{
   return{
     title:titleMatch?titleMatch[1]:'Script budget',
     budget:items,
-    summary:summaryMatch?summaryMatch[1]:`Recovered ${items.length} line item${items.length!==1?'s':''} — the response was cut off, so some later lines may be missing. Re-run on a shorter script excerpt for a complete budget.`,
+    summary:summaryMatch?summaryMatch[1]:`Recovered ${items.length} line item${items.length!==1?'s':''}. The response was cut off, so some later lines may be missing. Re-run on a shorter script excerpt for a complete budget.`,
     truncated:true,
   };
 };
@@ -1066,48 +1088,48 @@ const useIsMobile=(bp=640)=>{const[m,setM]=useState(()=>window.innerWidth<bp);us
    (e.g. filing cast members under Production Team). Checked before trusting the AI's own dept value. */
 const forceDeptOverride=(desc='')=>{
   const t=desc.toLowerCase();
-  if(/^lead\s*[-—]|\blead (cast|actor|actress)\b/.test(t))return'D - Lead Cast';
-  if(/\bcast\b|\bextras?\b|\bactor\b|\bactress\b|\bperformer\b/.test(t))return'E - Below the Line Cast';
-  if(/^supporting\s*[-—]|^support\s*[-—]|^background\s*[-—]|^talking extra/.test(t))return'E - Below the Line Cast';
-  if(/\bwrestl|\britual performer/.test(t))return'E - Below the Line Cast';
-  if(/\bcostume\b|\bwardrobe\b|\btailor\b|\bdry clean/.test(t))return'S - Wardrobe Department';
-  if(/\bmakeup\b|\bmake-up\b|\bhair styl|\bbody paint/.test(t))return'T - Makeup & Hair Department';
-  if(/\bstunt\b|\bpyro|\bfight choreo|\bsfx makeup|\bprop fabrication/.test(t))return'O - Set Special FX';
-  if(/^picture vehicle/.test(t))return'R - Picture Vehicles';
+  if(/^lead\s*[-—:]|\blead (cast|actor|actress)\b/.test(t))return'D. Lead Cast';
+  if(/\bcast\b|\bextras?\b|\bactor\b|\bactress\b|\bperformer\b/.test(t))return'E. Below the Line Cast';
+  if(/^supporting\s*[-—:]|^support\s*[-—:]|^background\s*[-—:]|^talking extra/.test(t))return'E. Below the Line Cast';
+  if(/\bwrestl|\britual performer/.test(t))return'E. Below the Line Cast';
+  if(/\bcostume\b|\bwardrobe\b|\btailor\b|\bdry clean/.test(t))return'S. Wardrobe Department';
+  if(/\bmakeup\b|\bmake-up\b|\bhair styl|\bbody paint/.test(t))return'T. Makeup & Hair Department';
+  if(/\bstunt\b|\bpyro|\bfight choreo|\bsfx makeup|\bprop fabrication/.test(t))return'O. Set Special FX';
+  if(/^picture vehicle/.test(t))return'R. Picture Vehicles';
   return null;
 };
 const smartDeptFallback=(desc='',rawDept='')=>{
   const t=`${desc} ${rawDept}`.toLowerCase();
   const has=(...words)=>words.some(w=>t.includes(w));
-  if(has('lead actor','lead cast','lead role'))return'D - Lead Cast';
-  if(has('actor','cast','talent','extra','performer','supporting','ritual','wrestl','casting','rehearsal'))return'E - Below the Line Cast';
-  if(has('costume','wardrobe','tailor','stylist','dry clean'))return'S - Wardrobe Department';
-  if(has('makeup','make-up','hair','wig','body paint'))return'T - Makeup & Hair Department';
-  if(has('stunt','sfx','special effect','pyro','fight choreo','armour','weapon prop','python prop','mask'))return'O - Set Special FX';
+  if(has('lead actor','lead cast','lead role'))return'D. Lead Cast';
+  if(has('actor','cast','talent','extra','performer','supporting','ritual','wrestl','casting','rehearsal'))return'E. Below the Line Cast';
+  if(has('costume','wardrobe','tailor','stylist','dry clean'))return'S. Wardrobe Department';
+  if(has('makeup','make-up','hair','wig','body paint'))return'T. Makeup & Hair Department';
+  if(has('stunt','sfx','special effect','pyro','fight choreo','armour','weapon prop','python prop','mask'))return'O. Set Special FX';
   // Producers and directors are above the line; ADs and continuity are their own department below it.
-  if(has('executive producer','line producer','associate producer','co-producer','showrunner')||/\bproducers?\b/.test(t))return'B - Producers';
-  if(has('1st ad','2nd ad','3rd ad','assistant director','script supervisor','continuity'))return'G - ADs & Continuity';
-  if(has('director of photography','dop','cinematographer','camera operator','focus puller','1st ac','2nd ac','drone operator','steadicam','dit'))return'H - Camera Crew';
-  if(has('director','dialect','language coach','storyboard'))return'C - Directors';
-  if(has('grip','dolly','apple box'))return'L - Grips Department';
-  if(has('camera','lens','tripod','crane','gimbal'))return'I - Camera Equipment';
-  if(has('gaffer','electric','lighting tech','best boy','sparks'))return'J - Lighting Crew';
-  if(has('light','generator','genny'))return'K - Lighting Equipment';
-  if(has('sound recordist','boom','mixer','sound engineer','mic','recorder'))return'M - Sound Department';
-  if(has('production designer','art director','set construction','set build','carpenter'))return'N - Set Design';
-  if(has('set dressing','set dresser','furniture'))return'P - Set Dressing';
-  if(has('props'))return'Q - Properties';
-  if(has('picture vehicle'))return'R - Picture Vehicles';
-  if(has('location manager','location scout','community'))return'X - Location Crew & Fees';
-  if(has('location','permit'))return'W - Locations';
-  if(has('catering','feeding','food','accommodation','welfare','medic','water','per diem','hotel','flight'))return'U - Set Operations, Accommodation, Catering & Per Diem';
-  if(has('transport','fuel','toll','bus','van','driver','vehicle'))return'V - Transportation, Fuel & Toll Fees';
-  if(has('editor','colorist','colourist','vfx','sound design','composer','post','subtitle','dcp','deliverable'))return'Z - Post Production';
-  if(has('poster','publicity','marketing','press','social media','festival','premiere','trailer'))return'Y - Publicity';
-  if(has('legal','lawyer','audit','bank'))return'BB - Legal, Audit & Banking Fees';
-  if(has('insurance','bond','contingency'))return'CC - Insurance, Bond & Contingency';
-  if(has('office','internet','stationery','courier'))return'AA - Production Office Expenses';
-  return'F - Production Staff';
+  if(has('executive producer','line producer','associate producer','co-producer','showrunner')||/\bproducers?\b/.test(t))return'B. Producers';
+  if(has('1st ad','2nd ad','3rd ad','assistant director','script supervisor','continuity'))return'G. ADs & Continuity';
+  if(has('director of photography','dop','cinematographer','camera operator','focus puller','1st ac','2nd ac','drone operator','steadicam','dit'))return'H. Camera Crew';
+  if(has('director','dialect','language coach','storyboard'))return'C. Directors';
+  if(has('grip','dolly','apple box'))return'L. Grips Department';
+  if(has('camera','lens','tripod','crane','gimbal'))return'I. Camera Equipment';
+  if(has('gaffer','electric','lighting tech','best boy','sparks'))return'J. Lighting Crew';
+  if(has('light','generator','genny'))return'K. Lighting Equipment';
+  if(has('sound recordist','boom','mixer','sound engineer','mic','recorder'))return'M. Sound Department';
+  if(has('production designer','art director','set construction','set build','carpenter'))return'N. Set Design';
+  if(has('set dressing','set dresser','furniture'))return'P. Set Dressing';
+  if(has('props'))return'Q. Properties';
+  if(has('picture vehicle'))return'R. Picture Vehicles';
+  if(has('location manager','location scout','community'))return'X. Location Crew & Fees';
+  if(has('location','permit'))return'W. Locations';
+  if(has('catering','feeding','food','accommodation','welfare','medic','water','per diem','hotel','flight'))return'U. Set Operations, Accommodation, Catering & Per Diem';
+  if(has('transport','fuel','toll','bus','van','driver','vehicle'))return'V. Transportation, Fuel & Toll Fees';
+  if(has('editor','colorist','colourist','vfx','sound design','composer','post','subtitle','dcp','deliverable'))return'Z. Post Production';
+  if(has('poster','publicity','marketing','press','social media','festival','premiere','trailer'))return'Y. Publicity';
+  if(has('legal','lawyer','audit','bank'))return'BB. Legal, Audit & Banking Fees';
+  if(has('insurance','bond','contingency'))return'CC. Insurance, Bond & Contingency';
+  if(has('office','internet','stationery','courier'))return'AA. Production Office Expenses';
+  return'F. Production Staff';
 };
 
 /* ── Atoms ── */
@@ -1156,7 +1178,7 @@ function ExportPreviewModal({title,columns,rows,totalCount,onClose,onDownload}){
       <div style={{background:T.ink,border:`1px solid ${T.line}`,borderRadius:12,maxWidth:760,width:'100%',maxHeight:'85vh',display:'flex',flexDirection:'column',overflow:'hidden'}}>
         <div style={{padding:'16px 20px 10px'}}>
           <div style={{display:'flex',justifyContent:'space-between',alignItems:'baseline'}}>
-            <div style={{fontFamily:'Inter,sans-serif',fontSize:16,color:T.cream}}>Export preview — {title}</div>
+            <div style={{fontFamily:'Inter,sans-serif',fontSize:16,color:T.cream}}>Export preview: {title}</div>
             <button onClick={onClose} style={{background:'none',border:'none',color:T.dim,fontSize:18,cursor:'pointer'}}>✕</button>
           </div>
           <div style={{color:T.dim,fontSize:12,marginTop:2}}>What you'll get in the .xlsx, before downloading</div>
@@ -1168,7 +1190,7 @@ function ExportPreviewModal({title,columns,rows,totalCount,onClose,onDownload}){
           </table>
           {!rows.length&&<div style={{color:T.dim,fontSize:12,padding:'20px 0'}}>Nothing to export yet.</div>}
         </div>
-        <div style={{padding:'8px 20px',color:T.dim,fontSize:11,textAlign:'right'}}>{totalCount>rows.length?`Showing ${rows.length} of ${totalCount} rows — full list downloads`:`${totalCount} row${totalCount===1?'':'s'}`}</div>
+        <div style={{padding:'8px 20px',color:T.dim,fontSize:11,textAlign:'right'}}>{totalCount>rows.length?`Showing ${rows.length} of ${totalCount} rows: full list downloads`:`${totalCount} row${totalCount===1?'':'s'}`}</div>
         <div style={{display:'flex',gap:8,padding:'12px 20px',borderTop:`1px solid ${T.line}`}}>
           <Btn variant="ghost" onClick={onClose}>← Edit in app first</Btn>
           <Btn variant="sage" onClick={()=>{onDownload();onClose();}}>⬇️ Download .xlsx</Btn>
@@ -1210,13 +1232,13 @@ function FeedbackButton({user,view,mobile}){
           <button onClick={()=>setOpen(false)} style={{background:'none',border:'none',color:T.dim,fontSize:18,cursor:'pointer'}}>✕</button>
         </div>
         {state==='sent'?(
-          <div style={{color:T.sage,fontSize:13,padding:'16px 0',textAlign:'center'}}>✓ Thanks — got it.</div>
+          <div style={{color:T.sage,fontSize:13,padding:'16px 0',textAlign:'center'}}>✓ Thanks, got it.</div>
         ):(<>
           <div style={{display:'flex',gap:6,marginBottom:10}}>
             {['Idea','Bug','Other'].map(c=><button key={c} onClick={()=>setCategory(c)} style={{flex:1,background:category===c?T.gold:T.panel,color:category===c?T.ink:T.cream,border:`1px solid ${category===c?T.gold:T.line}`,borderRadius:6,padding:'6px 0',fontSize:12,cursor:'pointer',fontWeight:600}}>{c}</button>)}
           </div>
-          <textarea value={message} onChange={e=>setMessage(e.target.value)} placeholder="What's on your mind — a bug, an idea, anything." rows={4} style={{width:'100%',background:T.panel,color:T.cream,border:`1px solid ${T.line}`,borderRadius:6,padding:'8px 10px',fontSize:13,fontFamily:'Inter,sans-serif',resize:'vertical',marginBottom:10}}/>
-          {state==='error'&&<div style={{color:T.coral,fontSize:12,marginBottom:8}}>Could not send — check your connection and try again.</div>}
+          <textarea value={message} onChange={e=>setMessage(e.target.value)} placeholder="What's on your mind, a bug, an idea, anything." rows={4} style={{width:'100%',background:T.panel,color:T.cream,border:`1px solid ${T.line}`,borderRadius:6,padding:'8px 10px',fontSize:13,fontFamily:'Inter,sans-serif',resize:'vertical',marginBottom:10}}/>
+          {state==='error'&&<div style={{color:T.coral,fontSize:12,marginBottom:8}}>Could not send: check your connection and try again.</div>}
           <Btn variant="sage" onClick={submit} disabled={state==='sending'||!message.trim()}>{state==='sending'?'Sending…':'Send'}</Btn>
         </>)}
       </div>
@@ -1522,8 +1544,8 @@ const decodeHtml=str=>{try{const t=document.createElement('textarea');t.innerHTM
 // A printable opened: "Call sheet — Lagos Nights — Day 2" → "Call sheet ready" · "Lagos Nights — Day 2 · opened in a new tab…"
 const noticePrintable=html=>{
   const title=decodeHtml((/<title>([^<]*)<\/title>/i.exec(html)||[])[1]||'Document').trim();
-  const[docKind,...rest]=title.split(' — ');
-  notify({kind:'document',title:`${docKind||'Document'} ready`,message:`${rest.length?rest.join(' — ')+' · ':''}opened in a new tab to print or save as PDF.`});
+  const[docKind,...rest]=title.split(': ');
+  notify({kind:'document',title:`${docKind||'Document'} ready`,message:`${rest.length?rest.join(': ')+' · ':''}opened in a new tab to print or save as PDF.`});
 };
 const saveWorkbook=(XLSX,wb,file,label)=>{XLSX.writeFile(wb,file);notify({kind:'document',title:`${label} ready`,message:`${file} downloaded.`});};
 const timeAgo=at=>{
@@ -1789,7 +1811,7 @@ const SHORTCUTS=[
   ['Ctrl + D','Delete the line you’re on or pointing at'],
   ['Ctrl + S','Save (NKÒ already saves automatically)'],
   ['Ctrl + K or /','Jump to search'],
-  ['Ctrl + C / V / X / A','Copy, paste, cut, select all — inside any box'],
+  ['Ctrl + C / V / X / A','Copy, paste, cut, select all, inside any box'],
   ['Esc','Close a pop-up'],
   ['?','Show or hide this list'],
 ];
@@ -2951,7 +2973,7 @@ function DashboardView({projects=[],budgetItems=[],advances=[],reconEntries=[],p
     })),
     ...activeAdvances.slice(0, 3).map(adv => ({
       id: `adv-${adv.id}`,
-      activity: `Cash advance — ${adv.recipient || adv.purpose || 'Crew'}`,
+      activity: `Cash advance: ${adv.recipient || adv.purpose || 'Crew'}`,
       production: projectNameById[adv.project_id] || 'Production',
       status: adv.status === 'reconciled' ? 'Reconciled' : 'Open',
       statusColor: adv.status === 'reconciled' ? T.sage : '#FFB347',
@@ -3132,7 +3154,7 @@ function DashboardView({projects=[],budgetItems=[],advances=[],reconEntries=[],p
                     }
                     const effectiveScenes = pScenes.length > 0 ? pScenes : (isLagosDark ? LAGOS_AFTER_DARK_SCENES : []);
                     const pScriptScene = effectiveScenes.find(s => s.script_name || s.data?.script_name);
-                    const scriptTitle = p.script_name || pScriptScene?.script_name || pScriptScene?.data?.script_name || (effectiveScenes.length > 0 ? (isLagosDark ? 'Lagos After Dark — Shooting Draft.fdx' : `${p.name} Script`) : null);
+                    const scriptTitle = p.script_name || pScriptScene?.script_name || pScriptScene?.data?.script_name || (effectiveScenes.length > 0 ? (isLagosDark ? 'Lagos After Dark: Shooting Draft.fdx' : `${p.name} Script`) : null);
                     const pCast = [...new Set(effectiveScenes.flatMap(s => s.cast || []))].filter(Boolean);
                     const pLocs = [...new Set(effectiveScenes.map(s => sceneLoc(s)).filter(Boolean))];
 
@@ -3287,7 +3309,7 @@ function DashboardView({projects=[],budgetItems=[],advances=[],reconEntries=[],p
             }
             const effectiveScenes = pScenes.length > 0 ? pScenes : (isLagosDark ? LAGOS_AFTER_DARK_SCENES : []);
             const pScriptScene = effectiveScenes.find(s => s.script_name || s.data?.script_name);
-            const scriptTitle = p.script_name || pScriptScene?.script_name || pScriptScene?.data?.script_name || (effectiveScenes.length > 0 ? (isLagosDark ? 'Lagos After Dark — Shooting Draft.fdx' : `${p.name} Script`) : null);
+            const scriptTitle = p.script_name || pScriptScene?.script_name || pScriptScene?.data?.script_name || (effectiveScenes.length > 0 ? (isLagosDark ? 'Lagos After Dark: Shooting Draft.fdx' : `${p.name} Script`) : null);
             const pCast = [...new Set(effectiveScenes.flatMap(s => s.cast || []))].filter(Boolean);
             const pLocs = [...new Set(effectiveScenes.map(s => sceneLoc(s)).filter(Boolean))];
 
@@ -3446,7 +3468,7 @@ function DashboardView({projects=[],budgetItems=[],advances=[],reconEntries=[],p
                       <button
                         onClick={e=>{
                           e.stopPropagation();
-                          const email=window.prompt(`Invite collaborator (${count + 1} of 4) by email — they'll need an NKÒ account already:`);
+                          const email=window.prompt(`Invite collaborator (${count + 1} of 4) by email, they'll need an NKÒ account already:`);
                           if(email)onInviteCollaborator(p.id,email);
                         }}
                         style={{background:'none',border:'none',color:'#8E8E93',fontSize:11.5,fontWeight:500,cursor:'pointer',padding:0,fontFamily:'Inter,sans-serif'}}
@@ -3468,7 +3490,7 @@ function DashboardView({projects=[],budgetItems=[],advances=[],reconEntries=[],p
                       <button
                         onClick={e=>{
                           e.stopPropagation();
-                          const email=window.prompt(`Invite collaborator (${count + 1} of 4) by email — they'll need an NKÒ account already:`);
+                          const email=window.prompt(`Invite collaborator (${count + 1} of 4) by email, they'll need an NKÒ account already:`);
                           if(email)onInviteCollaborator(p.id,email);
                         }}
                         style={{background:'none',border:'none',color:T.goldDim,fontSize:11,cursor:'pointer',fontWeight:700,padding:0}}
@@ -3662,7 +3684,7 @@ function ProductionsView({projects=[],budgetItems=[],advances=[],reconEntries=[]
   const openOrToggle=id=>{if(selecting)toggleSel(id);else onSelect(id);};
   const inviteTo=p=>{
     const count=(collaborators||[]).filter(c=>matchesProject(c.project_id,p.id,p.name)).length;
-    const email=window.prompt(`Invite collaborator (${count+1} of 4) by email — they'll need an NKÒ account already:`);
+    const email=window.prompt(`Invite collaborator (${count+1} of 4) by email, they'll need an NKÒ account already:`);
     if(email)onInviteCollaborator(p.id,email);
   };
 
@@ -3958,7 +3980,7 @@ function ProductionDashboardView({project,items=[],advances=[],reconEntries=[],p
   }
   const effectiveScenes = scenes && scenes.length > 0 ? scenes : (cachedScenes.length > 0 ? cachedScenes : (isLagosDark ? LAGOS_AFTER_DARK_SCENES : []));
   const pScriptScene = (effectiveScenes || []).find(s => s.script_name || s.data?.script_name);
-  const resolvedScriptName = project?.script_name || pScriptScene?.script_name || pScriptScene?.data?.script_name || (effectiveScenes.length > 0 ? (isLagosDark ? 'Lagos After Dark — Shooting Draft.fdx' : `${project?.name} Script`) : null);
+  const resolvedScriptName = project?.script_name || pScriptScene?.script_name || pScriptScene?.data?.script_name || (effectiveScenes.length > 0 ? (isLagosDark ? 'Lagos After Dark: Shooting Draft.fdx' : `${project?.name} Script`) : null);
   const uniqueCast = [...new Set(effectiveScenes.flatMap(s => s.cast || []))].filter(Boolean);
   const uniqueLocs = [...new Set(effectiveScenes.map(s => sceneLoc(s)).filter(Boolean))];
   const uniqueVehsCount = new Set(effectiveScenes.flatMap(s => (s.pictureVehicles || []).map(v => v.name || v).concat(s.vehicles || []))).size;
@@ -4250,7 +4272,7 @@ function ProductionDashboardView({project,items=[],advances=[],reconEntries=[],p
               whileTap={{scale:0.98}}
               transition={{duration:DURATION.fast,ease:EASE_OUT}}
               onClick={()=>{
-                const email = window.prompt("Invite collaborator by email — they'll need an NKÒ account already:");
+                const email = window.prompt("Invite collaborator by email, they'll need an NKÒ account already:");
                 if(email) onInviteCollaborator(project.id, email);
               }}
               style={{background:'#111113',border:'1px solid #242428',color:'#E5E5E0',borderRadius:10,padding:'9px 14px',fontSize:12,fontWeight:600,fontFamily:'Inter,sans-serif',cursor:'pointer',display:'inline-flex',alignItems:'center',gap:6}}
@@ -4373,7 +4395,7 @@ function ProductionDashboardView({project,items=[],advances=[],reconEntries=[],p
           <span className="nko-live-dot" />
           <div style={{flex:1,minWidth:0}}>
             <strong>Producer is currently working on this project</strong>
-            {liveActivityText && <span style={{color:T.cream,marginLeft:8,fontSize:12}}>— {liveActivityText}</span>}
+            {liveActivityText && <span style={{color:T.cream,marginLeft:8,fontSize:12}}>· {liveActivityText}</span>}
           </div>
           <span style={{fontSize:10,color:T.dim,textTransform:'uppercase',letterSpacing:'0.05em',background:'rgba(255,255,255,0.06)',padding:'2px 8px',borderRadius:6}}>Live</span>
         </div>
@@ -4383,7 +4405,7 @@ function ProductionDashboardView({project,items=[],advances=[],reconEntries=[],p
           <span className="nko-live-dot-gold" />
           <div style={{flex:1,minWidth:0}}>
             <strong>{otherActiveCount} collaborator{otherActiveCount>1?'s':''} active on this project</strong>
-            {liveActivityText && <span style={{color:T.cream,marginLeft:8,fontSize:12}}>— {liveActivityText}</span>}
+            {liveActivityText && <span style={{color:T.cream,marginLeft:8,fontSize:12}}>· {liveActivityText}</span>}
           </div>
           <span style={{fontSize:10,color:T.dim,textTransform:'uppercase',letterSpacing:'0.05em',background:'rgba(255,255,255,0.06)',padding:'2px 8px',borderRadius:6}}>Live</span>
         </div>
@@ -4803,7 +4825,7 @@ function ProductionDashboardView({project,items=[],advances=[],reconEntries=[],p
                 onClick={()=>{
                   if(mod.id==='collaborators'){
                     if(isOwner && typeof onInviteCollaborator==='function'){
-                      const email = window.prompt("Invite collaborator by email — they'll need an NKÒ account already:");
+                      const email = window.prompt("Invite collaborator by email, they'll need an NKÒ account already:");
                       if(email) onInviteCollaborator(project.id, email);
                     }
                     return;
@@ -4834,7 +4856,7 @@ function ProductionDashboardView({project,items=[],advances=[],reconEntries=[],p
 /* ── Budgets ── */
 function DeptSection({dept,items,onAdd,onUpdate,onRemove,project,scenes,characters,onSaveCharacter}){
   const[open,setOpen]=useState(true);const mob=useIsMobile();
-  const isTalent=dept==='D - Lead Cast'||dept==='E - Below the Line Cast';
+  const isTalent=dept==='D. Lead Cast'||dept==='E. Below the Line Cast';
   const tiers=isTalent&&project?getCastTiers(project,scenes||[],characters||[]):null;
   const[tierEdit,setTierEdit]=useState(null);
   const matchedCast=desc=>{
@@ -5012,7 +5034,7 @@ function ProductionInfoPanel({project}){
   return(
     <div style={{background:T.panel,border:`1px solid ${saved?T.sage:T.line}`,borderRadius:10,marginBottom:12,overflow:'hidden'}}>
       <button onClick={()=>setOpen(!open)} style={{width:'100%',background:'none',border:'none',cursor:'pointer',padding:'12px 16px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <span style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream}}>📋 {t('productionInfo')} <span style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>— producer credits & phase dates</span></span>
+        <span style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream}}>📋 {t('productionInfo')} <span style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>· producer credits & phase dates</span></span>
         <div style={{display:'flex',gap:8,alignItems:'center'}}>{saved&&<span style={{fontSize:11,color:T.sage,fontFamily:'Inter,sans-serif',fontWeight:700}}>Set ✓</span>}<span style={{fontSize:10,color:T.goldDim}}>{open?'▼':'▶'}</span></div>
       </button>
       {open&&<div style={{borderTop:`1px solid ${T.line}`,padding:16}}>
@@ -5051,7 +5073,7 @@ function ScriptResultModal({result,currency,onApply,onClose}){
     <div style={{position:'fixed',inset:0,background:'rgba(20,20,20,.92)',display:'flex',alignItems:'center',justifyContent:'center',padding:20,zIndex:100}}>
       <div style={{background:T.panel,border:`1px solid ${T.gold}`,borderRadius:12,padding:24,width:'100%',maxWidth:480,maxHeight:'80vh',overflow:'auto'}}>
         <div style={{fontFamily:'Inter,sans-serif',fontSize:18,color:T.cream,marginBottom:4}}>{result.title||'Script budget'}</div>
-        {result.truncated&&<div style={{background:'rgba(224,107,82,.12)',border:`1px solid ${T.coral}`,borderRadius:8,padding:'8px 12px',fontSize:11,color:T.coral,fontFamily:'Inter,sans-serif',marginBottom:10}}>⚠️ Response was cut off — showing {result.budget.length} recovered line item{result.budget.length!==1?'s':''}. Review before applying, or re-run on a shorter excerpt for a complete budget.</div>}
+        {result.truncated&&<div style={{background:'rgba(224,107,82,.12)',border:`1px solid ${T.coral}`,borderRadius:8,padding:'8px 12px',fontSize:11,color:T.coral,fontFamily:'Inter,sans-serif',marginBottom:10}}>⚠️ Response was cut off, showing {result.budget.length} recovered line item{result.budget.length!==1?'s':''}. Review before applying, or re-run on a shorter excerpt for a complete budget.</div>}
         {result.summary&&<div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:16}}>{result.summary}</div>}
         <div style={{marginBottom:16}}>{(result.budget||[]).slice(0,12).map((item,i)=><div key={i} style={{display:'flex',justifyContent:'space-between',padding:'5px 0',borderBottom:`1px solid ${T.line}`,fontSize:12,fontFamily:'Inter,sans-serif'}}><span style={{color:T.cream}}>{item.description}</span><span style={{color:T.gold,fontFamily:'IBM Plex Mono,monospace'}}>{sym(currency)}{fmt(item.rate*item.qty)}</span></div>)}</div>
         <div style={{display:'flex',gap:8}}><Btn onClick={onApply}>Apply to budget</Btn><Btn variant="ghost" onClick={onClose}>Discard</Btn></div>
@@ -5097,7 +5119,7 @@ function InvoiceUploader({project,onCreatePO}){
         <input ref={fr} type="file" accept=".pdf,image/*" style={{display:'none'}} onChange={e=>{const f=e.target.files[0];if(f)process(f);}}/>
         <div style={{fontSize:24,marginBottom:8}}>🧾</div>
         <div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,marginBottom:4}}>Drop an invoice or receipt</div>
-        <div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:10}}>PDF, or a photo of a paper invoice — NKÒ reads it, drafts a PO, and keeps the original on file</div>
+        <div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:10}}>PDF, or a photo of a paper invoice, NKÒ reads it, drafts a PO, and keeps the original on file</div>
         <Btn variant="ghost" size="sm">Choose file</Btn>
         {err&&<div style={{color:T.coral,fontSize:12,marginTop:10}}>{err}</div>}
       </div>}
@@ -5105,7 +5127,7 @@ function InvoiceUploader({project,onCreatePO}){
         <div style={{color:T.gold,fontFamily:'Inter,sans-serif',fontSize:13}}>{state==='reading'?'Reading file…':'Extracting invoice details…'}</div>
       </div>}
       {state==='done'&&draft&&<div style={{background:T.panel,border:`1px solid ${T.gold}`,borderRadius:10,padding:18}}>
-        <div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:10}}>Confirm before creating PO — check these against the actual invoice</div>
+        <div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:10}}>Confirm before creating PO, check these against the actual invoice</div>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginBottom:8}}>
           <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Vendor</div><Inp value={draft.vendor} onChange={e=>setDraft(d=>({...d,vendor:e.target.value}))}/></div>
           <div><div style={{fontSize:10,color:T.dim,marginBottom:3}}>Department</div><Sel value={draft.dept} onChange={e=>setDraft(d=>({...d,dept:e.target.value}))} style={{width:'100%'}}>{DEPTS.map(d=><option key={d} value={d}>{d}</option>)}</Sel></div>
@@ -5226,9 +5248,9 @@ function ScriptUploader({project,onApplyBudget}){
     <>
       <div onClick={()=>(state==='idle'||state==='error')&&fr.current.click()} style={{border:`2px dashed ${state==='analyzing'?T.gold:T.line}`,borderRadius:10,padding:24,textAlign:'center',background:T.hi,cursor:(state==='idle'||state==='error')?'pointer':'default',marginBottom:18}}>
         <input ref={fr} type="file" accept=".pdf,.txt,.fdx" style={{display:'none'}} onChange={e=>{const f=e.target.files[0];if(f)process(f);}}/>
-        {state==='idle'&&<><div style={{fontSize:24,marginBottom:8}}>📄</div><div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,marginBottom:4}}>{t('uploadScript')}</div><div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:10}}>PDF, TXT or FDX — NKÒ reads it and builds your budget</div>{notif==='granted'&&<div style={{fontSize:11,color:T.sage,fontFamily:'Inter,sans-serif',marginBottom:8}}>🔔 Safe to switch apps during analysis</div>}{notif==='default'&&<div style={{fontSize:11,color:T.goldDim,fontFamily:'Inter,sans-serif',marginBottom:8}}>💡 Allow notifications to switch apps freely</div>}<Btn variant="ghost" size="sm">{t('chooseFile')}</Btn></>}
+        {state==='idle'&&<><div style={{fontSize:24,marginBottom:8}}>📄</div><div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,marginBottom:4}}>{t('uploadScript')}</div><div style={{fontSize:12,color:T.dim,fontFamily:'Inter,sans-serif',marginBottom:10}}>PDF, TXT or FDX, NKÒ reads it and builds your budget</div>{notif==='granted'&&<div style={{fontSize:11,color:T.sage,fontFamily:'Inter,sans-serif',marginBottom:8}}>🔔 Safe to switch apps during analysis</div>}{notif==='default'&&<div style={{fontSize:11,color:T.goldDim,fontFamily:'Inter,sans-serif',marginBottom:8}}>💡 Allow notifications to switch apps freely</div>}<Btn variant="ghost" size="sm">{t('chooseFile')}</Btn></>}
         {state==='reading'&&<><div style={{fontSize:24,marginBottom:8}}>📖</div><div style={{color:T.cream,fontFamily:'Inter,sans-serif'}}>Reading script…</div></>}
-        {state==='analyzing'&&<><div style={{fontSize:24,marginBottom:8}}>🤖</div><div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,marginBottom:4}}>Analyzing…</div><div style={{fontSize:12,color:T.sage,fontFamily:'Inter,sans-serif'}}>🔔 Safe to switch apps — your budget breakdown will be waiting when you return</div></>}
+        {state==='analyzing'&&<><div style={{fontSize:24,marginBottom:8}}>🤖</div><div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream,marginBottom:4}}>Analyzing…</div><div style={{fontSize:12,color:T.sage,fontFamily:'Inter,sans-serif'}}>🔔 Safe to switch apps, your budget breakdown will be waiting when you return</div></>}
         {state==='done'&&<><div style={{fontSize:24,marginBottom:8}}>✅</div><div style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.sage}}>Analysis complete</div></>}
         {state==='error'&&<><div style={{fontSize:24,marginBottom:8}}>⚠️</div><div style={{fontSize:12,color:T.coral,fontFamily:'Inter,sans-serif',marginBottom:8}}>{err}</div><Btn variant="ghost" size="sm" onClick={e=>{e.stopPropagation();setState('idle');setErr('');}}>Try again</Btn></>}
       </div>
@@ -5266,9 +5288,9 @@ const budgetPDF=(items,project,advances,reconEntries)=>{
   const ts=computeTopSheet(items,budgetRatesFor(project));
   const pcur=project.base_currency||'NGN';
   const grandLine=items.length?`${sym(pcur)}${fmt(ts.grand)}`:'';
-  const topSheetRows=[['Total Above the Line Costs',ts.atl],['Total Below the Line Costs',ts.btl],['Total Above & Below the Line',ts.ab],['CC. Insurance, Bond & Contingency',ts.cc],[ts.contingencyFromLines?'Contingency (budget line)':`Contingency (at ${ts.contPct}%)`,ts.contingency],[`Production Fee (at ${ts.feePct}%)`,ts.fee],['Grand Total — Excluding VAT',ts.grand]]
+  const topSheetRows=[['Total Above the Line Costs',ts.atl],['Total Below the Line Costs',ts.btl],['Total Above & Below the Line',ts.ab],['CC. Insurance, Bond & Contingency',ts.cc],[ts.contingencyFromLines?'Contingency (budget line)':`Contingency (at ${ts.contPct}%)`,ts.contingency],[`Production Fee (at ${ts.feePct}%)`,ts.fee],['Grand Total: Excluding VAT',ts.grand]]
     .map(([k,v],idx,arr)=>`<tr${idx===arr.length-1?' style="font-weight:700;color:#FEED61"':''}><td style="padding:6px 10px;font-size:11.5px;border-bottom:1px solid #3A3A3A">${escapeHtml(k)}</td><td style="padding:6px 10px;font-size:11.5px;text-align:right;font-family:monospace;border-bottom:1px solid #3A3A3A">${sym(pcur)}${fmt(v)}</td></tr>`).join('');
-  const html=`<!DOCTYPE html><html><head><title>Budget — ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial;background:#141414}</style></head><body>
+  const html=`<!DOCTYPE html><html><head><title>Budget: ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial;background:#141414}</style></head><body>
     <div class="np" style="background:#141414;padding:12px;text-align:center;border-bottom:1px solid #3A3A3A"><button onclick="window.print()" style="background:#FEED61;border:none;padding:8px 24px;font-weight:700;cursor:pointer;border-radius:6px">Save as PDF</button><div style="color:#9A9080;font-size:11px;margin-top:6px">Save the PDF, then share via WhatsApp or email</div></div>
     <div style="max-width:700px;margin:0 auto;padding:26px;background:#141414">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #FEED61;padding-bottom:14px;margin-bottom:8px">
@@ -5278,13 +5300,13 @@ const budgetPDF=(items,project,advances,reconEntries)=>{
       </div>
       ${infoBlock}
       <div style="background:#1C1C1E;border:1px solid #3A3A3A;border-radius:8px;padding:14px;text-align:center;margin-bottom:20px">
-        <div style="font-size:9px;color:#9A9080;text-transform:uppercase;letter-spacing:1.5px">Grand Total — Excluding VAT</div>
+        <div style="font-size:9px;color:#9A9080;text-transform:uppercase;letter-spacing:1.5px">Grand Total: Excluding VAT</div>
         <div style="font-size:26px;font-weight:700;font-family:monospace;color:#FEED61;margin-top:3px">${grandLine||'—'}</div>
       </div>
       <table style="width:100%;border-collapse:collapse;border:1px solid #3A3A3A;margin-bottom:20px;color:#F0E8D0">${topSheetRows}</table>
       <div style="display:flex;gap:8px;margin-bottom:20px">${phaseSummary}</div>
       ${deptBlocks}
-      <div style="text-align:center;font-size:10px;color:#5A5A5A;margin-top:18px">Generated by NKÒ — Budgets Tailored To Film · nko-nko.vercel.app</div>
+      <div style="text-align:center;font-size:10px;color:#5A5A5A;margin-top:18px">Generated by NKÒ · Budgets Tailored To Film · nko-nko.vercel.app</div>
     </div></body></html>`;
   openThemed(html,'dark');
 };
@@ -5310,7 +5332,7 @@ function TemplatePickerModal({open,onClose,onApply,project,existingLineCount=0})
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  const deptShortName = d => String(d || '').replace(/^[A-Z]+\s*-\s*/i, '').trim() || d;
+  const deptShortName = d => String(d || '').replace(/^[A-Z]+\s*[-.]\s*/i, '').trim() || d;
 
   const fmtCompact = (val, cur = baseCur) => {
     const n = Number(val || 0);
@@ -5605,16 +5627,24 @@ function ExportBudgetModal({open,onClose,initialFormat='pdf',project,items=[],de
   const mob = useIsMobile();
   const [format, setFormat] = useState(initialFormat || 'pdf');
   const [theme, setTheme] = useState('charcoal');
-  const [excelSheet, setExcelSheet] = useState('lines');
+  const [excelSheet, setExcelSheet] = useState('summary');
   const [exporting, setExporting] = useState(false);
+  const [tsInfo, setTsInfo] = useState({});
+  const [tsOpen, setTsOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setFormat(initialFormat === 'excel' ? 'excel' : 'pdf');
     setTheme('charcoal');
-    setExcelSheet('lines');
+    setExcelSheet('summary');
     setExporting(false);
+    const cur = readTopSheetInfo(project);
+    setTsInfo(cur);
+    setTsOpen(!['companyName','producer','shootStart'].some(k => cur[k]));
   }, [open, initialFormat]);
+  const setTs = (k, v) => setTsInfo(prev => { const next = { ...prev, [k]: v }; saveTopSheetInfo(project, next); return next; });
+  const tsRows = topSheetInfoRows(project, tsInfo);
+  const tsFilled = TS_FIELDS.filter(([k]) => tsInfo[k]).length;
 
   useEffect(() => {
     if (!open) return;
@@ -5623,7 +5653,7 @@ function ExportBudgetModal({open,onClose,initialFormat='pdf',project,items=[],de
     return () => window.removeEventListener('keydown', onKey);
   }, [open, exporting, onClose]);
 
-  const deptShortName = d => String(d || '').replace(/^[A-Z]+\s*-\s*/i, '').trim() || d;
+  const deptShortName = d => String(d || '').replace(/^[A-Z]+\s*[-.]\s*/i, '').trim() || d;
   const capUnit = u => u ? String(u).charAt(0).toUpperCase() + String(u).slice(1) : '';
   const phaseLabelForDept = d => {
     const found = PHASES.find(ph => ph.depts.includes(d))?.name || 'Production';
@@ -5762,7 +5792,7 @@ function ExportBudgetModal({open,onClose,initialFormat='pdf',project,items=[],de
                       >
                         <FileSpreadsheet size={15} style={{color:format==='excel'?'#F5C451':'#8E8A82',marginBottom:8,display:'block'}}/>
                         <div style={{fontSize:13,fontWeight:600,color:'#F5F5F0'}}>Excel</div>
-                        <div style={{fontSize:11,color:'#847F77',marginTop:3}}>3 sheets, editable</div>
+                        <div style={{fontSize:11,color:'#847F77',marginTop:3}}>2 sheets, editable</div>
                       </button>
                     </div>
                   </div>
@@ -5832,13 +5862,31 @@ function ExportBudgetModal({open,onClose,initialFormat='pdf',project,items=[],de
                     )}
                   </AnimatePresence>
 
+                  {/* Production details */}
+                  <div style={{border:'1px solid #232327',borderRadius:10,padding:12,background:'#0C0C0D'}}>
+                    <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}>
+                      <div>
+                        <div style={{fontSize:12,fontWeight:600,color:'#E5E5E0'}}>Production details</div>
+                        <div style={{fontSize:11,color:tsFilled?'#847F77':'#E0A84F',marginTop:2}}>{tsFilled?`${tsFilled} of ${TS_FIELDS.length} filled · saved automatically`:'Producer and studio not added yet'}</div>
+                      </div>
+                      <button type="button" onClick={()=>setTsOpen(o=>!o)} style={{background:'none',border:'1px solid #3A3A3E',borderRadius:8,color:'#F5C451',fontSize:11.5,fontWeight:600,padding:'5px 10px',cursor:'pointer',fontFamily:'Inter,sans-serif',whiteSpace:'nowrap'}}>{tsOpen?'Done':'Edit'}</button>
+                    </div>
+                    {tsOpen&&<div style={{display:'flex',flexDirection:'column',gap:8,marginTop:12}}>
+                      {TS_FIELDS.map(([k,label,type])=>(
+                        <label key={k} style={{display:'block'}}>
+                          <span style={{display:'block',fontSize:10.5,color:'#847F77',marginBottom:3}}>{label}</span>
+                          <input type={type||'text'} value={tsInfo[k]||''} placeholder={k==='productionTitle'?project?.name:k==='budgetVersion'?'e.g. Draft 2, Locked':''} onChange={e=>setTs(k,e.target.value)} style={{width:'100%',boxSizing:'border-box',background:'#141416',border:'1px solid #2A2A2F',borderRadius:7,padding:'7px 9px',color:'#F5F5F0',fontSize:12,fontFamily:'Inter,sans-serif',colorScheme:'dark'}}/>
+                        </label>
+                      ))}
+                    </div>}
+                  </div>
                   {/* Included */}
                   <div>
                     <div style={{fontSize:12,fontWeight:600,color:'#E5E5E0',marginBottom:8}}>Included</div>
                     <div style={{display:'flex',flexDirection:'column',gap:7,fontSize:12,color:'#847F77'}}>
-                      <span>Summary and contingency</span>
+                      <span>Production details: company, producer, shoot dates</span>
+                      <span>Summary, contingency and phase totals</span>
                       <span>Department breakdown with actuals</span>
-                      <span>Phase totals</span>
                       <span>Every budget line</span>
                     </div>
                   </div>
@@ -5954,8 +6002,6 @@ function ExportBudgetModal({open,onClose,initialFormat='pdf',project,items=[],de
                       >
                         {(() => {
                           const sheetCols = excelSheet === 'summary'
-                            ? { grid: '26px 1.6fr 1.2fr', letters: ['A','B'] }
-                            : excelSheet === 'depts'
                             ? { grid: '26px 1.6fr 0.6fr 1fr 1fr 1fr', letters: ['A','B','C','D','E'] }
                             : { grid: '26px 1.15fr 1.9fr 0.62fr 0.65fr 0.92fr 0.96fr 0.96fr', letters: ['A','B','C','D','E','F','G'] };
                           return (
@@ -5974,38 +6020,39 @@ function ExportBudgetModal({open,onClose,initialFormat='pdf',project,items=[],de
                                   <div style={{maxHeight:390,overflowY:'auto'}}>
                                     {excelSheet === 'summary' ? (
                                       [
-                                        ['Metric', `Amount (${baseCur})`],
-                                        ['Total Budget', fmt(totalBudget)],
-                                        ['Actual Spend', fmt(totalSpend)],
-                                        ['Remaining', fmt(remaining)],
-                                        ['Contingency', fmt(contingency)],
-                                      ].map((row, idx) => (
-                                        <div key={idx} style={{display:'grid',gridTemplateColumns:sheetCols.grid,borderBottom:'1px solid #E6E4DE',fontSize:9.5,background:idx===0?'#FAF9F6':'#FFFFFF',fontWeight:idx===0?700:400}}>
-                                          <span style={{padding:'5.5px 4px',textAlign:'center',color:'#8C877E',background:'#F4F3EE',borderRight:'1px solid #DDDAD3',fontWeight:500}}>{idx+1}</span>
-                                          <span style={{padding:'5.5px 8px',borderRight:'1px solid #E6E4DE',color:'#111111'}}>{row[0]}</span>
-                                          <span style={{padding:'5.5px 8px',textAlign:'right',...numStyle,color:'#111111'}}>{row[1]}</span>
-                                        </div>
-                                      ))
-                                    ) : excelSheet === 'depts' ? (
-                                      [
-                                        {dept:'Department',lines:'Lines',allocated:`Allocated (${baseCur})`,actual:`Actual (${baseCur})`,rem:`Remaining (${baseCur})`},
-                                        ...deptRows.slice(0, 14).map(r => ({
-                                          dept:deptShortName(r.dept),
-                                          lines:r.lines,
-                                          allocated:fmt(r.allocated),
-                                          actual:fmt(r.actual),
-                                          rem:fmt(r.allocated-r.actual),
-                                        })),
-                                      ].map((r, idx) => (
-                                        <div key={idx} style={{display:'grid',gridTemplateColumns:sheetCols.grid,borderBottom:'1px solid #E6E4DE',fontSize:9,background:idx===0?'#FAF9F6':'#FFFFFF',fontWeight:idx===0?700:400}}>
-                                          <span style={{padding:'5.5px 4px',textAlign:'center',color:'#8C877E',background:'#F4F3EE',borderRight:'1px solid #DDDAD3',fontWeight:500}}>{idx+1}</span>
-                                          <span style={{padding:'5.5px 7px',borderRight:'1px solid #E6E4DE',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',color:'#111111'}}>{r.dept}</span>
-                                          <span style={{padding:'5.5px 7px',borderRight:'1px solid #E6E4DE',textAlign:'right',...numStyle,color:'#111111'}}>{r.lines}</span>
-                                          <span style={{padding:'5.5px 7px',borderRight:'1px solid #E6E4DE',textAlign:'right',...numStyle,color:'#111111'}}>{r.allocated}</span>
-                                          <span style={{padding:'5.5px 7px',borderRight:'1px solid #E6E4DE',textAlign:'right',...numStyle,color:'#111111'}}>{r.actual}</span>
-                                          <span style={{padding:'5.5px 7px',textAlign:'right',...numStyle,color:'#111111'}}>{r.rem}</span>
-                                        </div>
-                                      ))
+                                        {k:'PRODUCTION BUDGET: SUMMARY',kind:'title'},
+                                        {k:tsInfo.productionTitle||project?.name||'',kind:'title'},
+                                        {kind:'gap'},
+                                        ...(tsRows.length>2?tsRows.filter(([k])=>k!=='Production title').map(([k,v])=>({k,v,kind:'info'})):[{kind:'missing'}]),
+                                        {kind:'gap'},
+                                        {k:'Total budget',v:fmt(totalBudget),kind:'info'},
+                                        {k:'Actual spend',v:fmt(totalSpend),kind:'info'},
+                                        {k:'Remaining',v:fmt(remaining),kind:'info'},
+                                        {k:'Contingency',v:fmt(contingency),kind:'info'},
+                                        {kind:'gap'},
+                                        {kind:'head',cells:['Department','Lines',`Allocated (${baseCur})`,`Actual (${baseCur})`,`Remaining (${baseCur})`]},
+                                        ...deptRows.map(r=>({kind:'dept',cells:[deptShortName(r.dept),r.lines,fmt(r.allocated),fmt(r.actual),fmt(r.allocated-r.actual)]})),
+                                      ].map((r, idx) => {
+                                        const rowNo=<span style={{padding:'5.5px 4px',textAlign:'center',color:'#8C877E',background:'#F4F3EE',borderRight:'1px solid #DDDAD3',fontWeight:500}}>{idx+1}</span>;
+                                        const cell={padding:'5.5px 7px',borderRight:'1px solid #E6E4DE',color:'#111111',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'};
+                                        if(r.kind==='dept'||r.kind==='head') return (
+                                          <div key={idx} style={{display:'grid',gridTemplateColumns:sheetCols.grid,borderBottom:'1px solid #E6E4DE',fontSize:9,background:r.kind==='head'?'#FAF9F6':'#FFFFFF',fontWeight:r.kind==='head'?700:400}}>
+                                            {rowNo}
+                                            {r.cells.map((c,ci)=><span key={ci} style={{...cell,textAlign:ci===0?'left':'right',...(ci>0?numStyle:{}),color:'#111111'}}>{c}</span>)}
+                                          </div>
+                                        );
+                                        return (
+                                          <div key={idx} style={{display:'grid',gridTemplateColumns:sheetCols.grid,borderBottom:'1px solid #E6E4DE',fontSize:9.5,background:'#FFFFFF',fontWeight:r.kind==='title'?700:400}}>
+                                            {rowNo}
+                                            {r.kind==='missing'
+                                              ? <span style={{...cell,gridColumn:'2 / span 5',color:'#A9862F',cursor:'pointer',borderRight:'none'}} onClick={()=>setTsOpen(true)}>+ Add the production company, producer and shoot dates</span>
+                                              : r.kind==='title'
+                                              ? <span style={{...cell,gridColumn:'2 / span 5',borderRight:'none'}}>{r.k}</span>
+                                              : <><span style={{...cell,color:r.kind==='info'?'#5A5650':'#111111'}}>{r.k||''}</span>
+                                                 <span style={{...cell,gridColumn:'3 / span 4',fontWeight:r.kind==='info'?600:400,borderRight:'none'}}>{r.v||''}</span></>}
+                                          </div>
+                                        );
+                                      })
                                     ) : (
                                       <>
                                         <div style={{display:'grid',gridTemplateColumns:sheetCols.grid,borderBottom:'1px solid #DDDAD3',fontSize:9,background:'#FAF9F6',fontWeight:700,color:'#111111'}}>
@@ -6045,7 +6092,7 @@ function ExportBudgetModal({open,onClose,initialFormat='pdf',project,items=[],de
 
                               {/* Bottom Sheet Tab Switcher */}
                               <div style={{display:'flex',alignItems:'center',gap:2,background:'#F4F3EE',borderTop:'1px solid #DDDAD3',padding:'0 8px'}}>
-                                {[['summary','Summary'],['depts','Departments'],['lines','Budget lines']].map(([id, label]) => {
+                                {[['summary','Summary'],['lines','Budget lines']].map(([id, label]) => {
                                   const act = excelSheet === id;
                                   return (
                                     <button
@@ -6122,7 +6169,7 @@ function AddBudgetLineModal({open,onClose,onAdd,baseCur='NGN',items=[]}){
   const [phase, setPhase] = useState('Production');
   const [saving, setSaving] = useState(false);
 
-  const deptShortName = d => String(d || '').replace(/^[A-Z]+\s*-\s*/i, '').trim() || d;
+  const deptShortName = d => String(d || '').replace(/^[A-Z]+\s*[-.]\s*/i, '').trim() || d;
   const phaseForSelectedDept = d => {
     const found = PHASES.find(ph => ph.depts.includes(d))?.name || 'Production';
     if (/pre/i.test(found)) return 'Pre-production';
@@ -6514,10 +6561,10 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
   const ATL_CODES = new Set(['A','B','C','D']);
   const CONT_CODES = new Set(['CC']);
   const deptCode = d => {
-    const m = String(d || '').match(/^([A-Z]+)\s*-/i);
+    const m = String(d || '').match(/^([A-Z]+)\s*[-.]/i);
     return m ? m[1].toUpperCase() : String(d || '?').slice(0, 1).toUpperCase();
   };
-  const deptShortName = d => String(d || '').replace(/^[A-Z]+\s*-\s*/i, '').trim() || d;
+  const deptShortName = d => String(d || '').replace(/^[A-Z]+\s*[-.]\s*/i, '').trim() || d;
   const deptSectionFor = d => {
     if (ATL_DEPT_SET.has(d)) return 'atl';
     if (d === CC_DEPT) return 'cont';
@@ -6877,7 +6924,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                 {scriptSaving?'Saving':'Analyzing'} script &ldquo;{scriptStatus.fileName||'script'}&rdquo;…
               </div>
               <div style={{color:'#A1A1AA',fontSize:11,marginTop:1,fontFamily:'Inter,sans-serif'}}>
-                {scriptSaving?'Saving scenes, cast and the budget to this production…':'Reading scenes, speaking cast and production elements. You can keep working — you will be notified when it is done.'}
+                {scriptSaving?'Saving scenes, cast and the budget to this production…':'Reading scenes, speaking cast and production elements. You can keep working, you will be notified when it is done.'}
               </div>
             </div>
           </div>
@@ -6998,7 +7045,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
           <span className="nko-live-dot" />
           <div style={{flex:1,minWidth:0}}>
             <strong>Producer is currently working on this project</strong>
-            {liveActivityText && <span style={{color:T.cream,marginLeft:8,fontSize:12}}>— {liveActivityText}</span>}
+            {liveActivityText && <span style={{color:T.cream,marginLeft:8,fontSize:12}}>· {liveActivityText}</span>}
           </div>
           <span style={{fontSize:10,color:T.dim,textTransform:'uppercase',letterSpacing:'0.05em',background:'rgba(255,255,255,0.06)',padding:'2px 8px',borderRadius:6}}>Live updates on</span>
         </div>
@@ -7008,7 +7055,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
           <span className="nko-live-dot-gold" />
           <div style={{flex:1,minWidth:0}}>
             <strong>{otherActiveCount} collaborator{otherActiveCount>1?'s':''} active on this project</strong>
-            {liveActivityText && <span style={{color:T.cream,marginLeft:8,fontSize:12}}>— {liveActivityText}</span>}
+            {liveActivityText && <span style={{color:T.cream,marginLeft:8,fontSize:12}}>· {liveActivityText}</span>}
           </div>
           <span style={{fontSize:10,color:T.dim,textTransform:'uppercase',letterSpacing:'0.05em',background:'rgba(255,255,255,0.06)',padding:'2px 8px',borderRadius:6}}>Live</span>
         </div>
@@ -7109,7 +7156,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
           budgetDocs(pItems,project,advances,reconEntries,PHASES);
           notify({kind:'document',title:'Budget document ready',message:`${(project?.name||'Production').replace(/[^a-zA-Z0-9_-]/g,'_')}_Budget.doc downloaded.`});
         }}
-        onExcel={()=>budgetExcel(pItems,project)}
+        onExcel={()=>budgetExcel(pItems,project,{deptRows:deptBreakdownRows,totalBudget:totalBudgetInBase,totalSpend:totalSpendInBase,remaining:headroomInBase,contingency:autoContingency})}
       />
 
       <AddBudgetLineModal
@@ -8125,7 +8172,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                     <div style={{height:1,background:'#1B1B1F',margin:'2px 0'}}/>
 
                     <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:12.5,fontWeight:700}}>
-                      <span style={{color:'#F5F5F0'}}>Grand Total — Excluding VAT</span>
+                      <span style={{color:'#F5F5F0'}}>Grand Total: Excluding VAT</span>
                       <span style={{...numStyle,color:'#F5C451'}}>{sym(baseCur)}{fmt(totalBudgetInBase)}</span>
                     </div>
 
@@ -8200,7 +8247,7 @@ function BudgetsView({project,items,advances,reconEntries,payees=[],purchaseOrde
                   </div>
                 ))}
                 <div style={{display:'flex',justifyContent:'space-between',padding:'12px 0 2px',fontSize:14,fontWeight:700}}>
-                  <span style={{color:'#F5F5F0'}}>Grand Total — Excluding VAT ({baseCur})</span>
+                  <span style={{color:'#F5F5F0'}}>Grand Total: Excluding VAT ({baseCur})</span>
                   <span style={{...numStyle,color:'#F5C451'}}>{sym(baseCur)}{fmt(totalBudgetInBase)}</span>
                 </div>
               </div>
@@ -8421,15 +8468,15 @@ function AdvanceCard({advance,entries,onUpdate,onAddEntry,onRemoveEntry,onUpdate
         <Inp placeholder="Receipt / voucher ref (optional)" value={eRef} onChange={e=>setERef(e.target.value)}/>
         <div style={{display:'flex',gap:8}}><Btn size="sm" onClick={save}>Save</Btn><Btn size="sm" variant="ghost" onClick={()=>setShow(false)}>Cancel</Btn></div>
       </div>}
-      {advance.status!=='reconciled'&&!show&&<div style={{padding:'8px 16px 12px',display:'flex',gap:14,flexWrap:'wrap'}}><button onClick={()=>setShow(true)} style={{color:T.gold,fontSize:12,fontWeight:700,cursor:'pointer',background:'none',border:'none',fontFamily:'Inter,sans-serif'}}>{tr('logExpense')}</button><button onClick={()=>{const extra=window.prompt(`Top up this advance — how much extra ${advance.currency} was given to ${advance.recipient}?`);if(extra&&Number(extra)>0)onTopUp(advance.id,Number(extra));}} style={{color:T.sapphire,fontSize:12,fontWeight:700,cursor:'pointer',background:'none',border:'none',fontFamily:'Inter,sans-serif'}}>{tr('topUp')}</button>{bal>=0&&<button onClick={()=>onUpdate(advance.id,{status:'reconciled'})} style={{color:T.sage,fontSize:12,fontWeight:700,cursor:'pointer',background:'none',border:'none',fontFamily:'Inter,sans-serif'}}>{tr('reconcileBtn')}</button>}</div>}
-      {advance.status!=='reconciled'&&!show&&bal<0&&<div style={{padding:'0 16px 12px',fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>Overspent — top up with new cash received, or remove a logged expense with the × button above.</div>}
+      {advance.status!=='reconciled'&&!show&&<div style={{padding:'8px 16px 12px',display:'flex',gap:14,flexWrap:'wrap'}}><button onClick={()=>setShow(true)} style={{color:T.gold,fontSize:12,fontWeight:700,cursor:'pointer',background:'none',border:'none',fontFamily:'Inter,sans-serif'}}>{tr('logExpense')}</button><button onClick={()=>{const extra=window.prompt(`Top up this advance, how much extra ${advance.currency} was given to ${advance.recipient}?`);if(extra&&Number(extra)>0)onTopUp(advance.id,Number(extra));}} style={{color:T.sapphire,fontSize:12,fontWeight:700,cursor:'pointer',background:'none',border:'none',fontFamily:'Inter,sans-serif'}}>{tr('topUp')}</button>{bal>=0&&<button onClick={()=>onUpdate(advance.id,{status:'reconciled'})} style={{color:T.sage,fontSize:12,fontWeight:700,cursor:'pointer',background:'none',border:'none',fontFamily:'Inter,sans-serif'}}>{tr('reconcileBtn')}</button>}</div>}
+      {advance.status!=='reconciled'&&!show&&bal<0&&<div style={{padding:'0 16px 12px',fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>Overspent: top up with new cash received, or remove a logged expense with the × button above.</div>}
       {isOwner&&!show&&<div style={{padding:'0 16px 12px',borderTop:advance.status==='reconciled'?`1px solid ${T.line}`:'none',paddingTop:advance.status==='reconciled'?10:0}}><button onClick={requestDelete} style={{color:T.coral,fontSize:11,fontWeight:700,cursor:'pointer',background:'none',border:'none',fontFamily:'Inter,sans-serif',padding:0}}>Delete advance</button></div>}
     </div>
   );
 }
 /* ── Cost Report — budget vs actual by phase, using dept tag on advances ── */
 /* ── People slots: crew & cast lines in the Budget become slots on the Payments tab ── */
-const PEOPLE_DEPTS=new Set(['B - Producers','C - Directors','D - Lead Cast','E - Below the Line Cast','F - Production Staff','G - ADs & Continuity','H - Camera Crew','J - Lighting Crew','L - Grips Department','M - Sound Department','X - Location Crew & Fees','Z - Post Production']);
+const PEOPLE_DEPTS=new Set(['B. Producers','C. Directors','D. Lead Cast','E. Below the Line Cast','F. Production Staff','G. ADs & Continuity','H. Camera Crew','J. Lighting Crew','L. Grips Department','M. Sound Department','X. Location Crew & Fees','Z. Post Production']);
 const isPeopleLine=i=>{
   if(!String(i.description||'').trim())return false;
   if(i.unit==='person')return true;
@@ -8442,7 +8489,7 @@ const personSlots=items=>{
   (items||[]).filter(isPeopleLine).forEach(i=>{
     const headcount=i.unit==='person'?Math.max(1,Math.round(Number(i.qty)||1)):1;
     const budget=i.unit==='person'?(Number(i.rate)||0):lTot(i);
-    for(let k=0;k<headcount;k++)out.push({item:i,k,of:headcount,budget,kind:(i.dept==='D - Lead Cast'||i.dept==='E - Below the Line Cast')?'cast':'crew'});
+    for(let k=0;k<headcount;k++)out.push({item:i,k,of:headcount,budget,kind:(i.dept==='D. Lead Cast'||i.dept==='E. Below the Line Cast')?'cast':'crew'});
   });
   return out;
 };
@@ -8483,8 +8530,8 @@ function CostReportPanel({project,items,advances,reconEntries,paidPOs=[],payeePa
         <StatCard label={tr('actualSpentLbl')} value={fmtCur(spentByCur)} sub={project.base_currency}/>
         <StatCard label={tr('remainingLbl')} value={fmtCur(remainingByCur)} sub={remainUSD<0?tr('statOverBudget'):tr('statUnderBudget')} accent={remainUSD<0?T.coral:T.sage}/>
       </div>
-      {untaggedPayUSD>0&&<div style={{fontSize:11,color:T.goldDim,fontFamily:'Inter,sans-serif',marginBottom:12,background:'rgba(254,237,97,.08)',border:`1px solid ${T.goldDim}`,borderRadius:8,padding:'8px 12px'}}>≈ ${fmt(untaggedPayUSD)} paid to people with no department set — they count toward Actual spend, but not any phase. Set a department on the payee.</div>}
-      {untaggedSpentUSD>0&&<div style={{fontSize:11,color:T.goldDim,fontFamily:'Inter,sans-serif',marginBottom:12,background:'rgba(254,237,97,.08)',border:`1px solid ${T.goldDim}`,borderRadius:8,padding:'8px 12px'}}>≈ ${fmt(untaggedSpentUSD)} spent on advances with no department set — tag them when issuing an advance for an accurate phase breakdown.</div>}
+      {untaggedPayUSD>0&&<div style={{fontSize:11,color:T.goldDim,fontFamily:'Inter,sans-serif',marginBottom:12,background:'rgba(254,237,97,.08)',border:`1px solid ${T.goldDim}`,borderRadius:8,padding:'8px 12px'}}>≈ ${fmt(untaggedPayUSD)} paid to people with no department set, they count toward Actual spend, but not any phase. Set a department on the payee.</div>}
+      {untaggedSpentUSD>0&&<div style={{fontSize:11,color:T.goldDim,fontFamily:'Inter,sans-serif',marginBottom:12,background:'rgba(254,237,97,.08)',border:`1px solid ${T.goldDim}`,borderRadius:8,padding:'8px 12px'}}>≈ ${fmt(untaggedSpentUSD)} spent on advances with no department set, tag them when issuing an advance for an accurate phase breakdown.</div>}
       <div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.06em',marginBottom:10,fontFamily:'Inter,sans-serif'}}>{tr('byPhase')}</div>
       <div style={{display:'flex',flexDirection:'column',gap:8}}>
         {PHASES.map(ph=>{
@@ -8601,8 +8648,8 @@ function ReconView({project,items,advances,reconEntries,purchaseOrders,payees=[]
   const activeDepts=[...new Set([...pAdv.map(a=>a.dept),...pPOsPaid.map(po=>po.dept),...payList.map(x=>x.dept)].filter(Boolean))];
   return(
     <div>
-      <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>{tr('reconHeader')} — {project.name}</div><div style={{fontSize:14,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Everything spent — cash advances, paid purchase orders and payments to crew and cast, one feed per department.</div><div style={{marginTop:14}}><FS/></div></div>
-      {isHodView&&<div style={{background:'rgba(212,175,55,.08)',border:`1px solid ${T.gold}`,borderRadius:10,padding:'12px 16px',marginBottom:16,fontFamily:'Inter,sans-serif',fontSize:13,color:T.cream}}>You're signed in as <strong>Head of Department</strong> for {myHodDepts.map(hodLabel).join(', ')}. Issue advances, log expenses and upload receipts for your department here — the producer sees every entry live.</div>}
+      <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>{tr('reconHeader')}: {project.name}</div><div style={{fontSize:14,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Everything spent: cash advances, paid purchase orders and payments to crew and cast, one feed per department.</div><div style={{marginTop:14}}><FS/></div></div>
+      {isHodView&&<div style={{background:'rgba(212,175,55,.08)',border:`1px solid ${T.gold}`,borderRadius:10,padding:'12px 16px',marginBottom:16,fontFamily:'Inter,sans-serif',fontSize:13,color:T.cream}}>You're signed in as <strong>Head of Department</strong> for {myHodDepts.map(hodLabel).join(', ')}. Issue advances, log expenses and upload receipts for your department here, the producer sees every entry live.</div>}
       {isOwner&&<HodPanel hods={hods} onInvite={onInviteHod} onRemove={onRemoveHod}/>}
       {!isHodView&&<CostReportPanel project={project} items={items} advances={pAdv} reconEntries={reconEntries} paidPOs={pPOsPaid} payeePays={payList}/>}
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:20}}>
@@ -8640,7 +8687,7 @@ const receiptPDF=(payee,payment,project)=>{
   const brand=JSON.parse(localStorage.getItem(`nko_brand_${project.id}`)||'{}');
   const logoHtml=brand.logo?`<img src="${brand.logo}" style="height:42px;object-fit:contain"/>`:'';
   const ref=`NKO-${project.id.slice(0,4).toUpperCase()}-${Date.now().toString().slice(-6)}`;
-  const html=`<!DOCTYPE html><html><head><title>Receipt — ${payee.name}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial;background:#141414}</style></head><body>
+  const html=`<!DOCTYPE html><html><head><title>Receipt: ${payee.name}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial;background:#141414}</style></head><body>
     <div class="np" style="background:#141414;padding:12px;text-align:center;border-bottom:1px solid #3A3A3A">
       <button onclick="window.print()" style="background:#FEED61;border:none;padding:8px 24px;font-weight:700;cursor:pointer;border-radius:6px">Save as PDF</button>
       <div style="color:#9A9080;font-size:11px;margin-top:6px">Save the PDF, then attach it in WhatsApp or email</div>
@@ -8660,7 +8707,7 @@ const receiptPDF=(payee,payment,project)=>{
         ${[['Paid to',payee.name],['Role',payee.role||'—'],['Production',project.name],['Payment method',payment.method],['Date',payment.date],['Reference',ref]].map(([k,v])=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #3A3A3A"><span style="font-size:12px;color:#9A9080">${k}</span><span style="font-size:12px;color:#F0E8D0;font-weight:600;text-align:right">${v}</span></div>`).join('')}
       </div>
       <div style="padding:12px 22px 20px;text-align:center">
-        <div style="font-size:10px;color:#5A5A5A">Generated by NKÒ — Budgets Tailored To Film</div>
+        <div style="font-size:10px;color:#5A5A5A">Generated by NKÒ · Budgets Tailored To Film</div>
         <div style="font-size:10px;color:#3A3A3A;margin-top:2px">nko-nko.vercel.app</div>
       </div>
     </div>
@@ -8674,20 +8721,20 @@ const poRegisterPDF=(pos,project)=>{
   const logoHtml=(brand.logo&&/^data:image\//.test(brand.logo))?`<img src="${brand.logo}" style="height:40px;object-fit:contain"/>`:'';
   const th=(t,r)=>`<th style="padding:7px 10px;font-size:9px;color:#8C852E;text-transform:uppercase;letter-spacing:1px;text-align:${r?'right':'left'};border-bottom:1px solid #3A3A3A;background:#1C1C1E">${t}</th>`;
   const td=(t,r,x)=>`<td style="padding:7px 10px;font-size:11px;color:#F0E8D0;border-bottom:1px solid #3A3A3A;text-align:${r?'right':'left'};vertical-align:top;${x||''}">${t}</td>`;
-  const doc=(f,l)=>f?.path?`<span style="color:#52B07A">✓ ${l}</span>`:`<span style="color:#9A9080">— ${l}</span>`;
+  const doc=(f,l)=>f?.path?`<span style="color:#52B07A">✓ ${l}</span>`:`<span style="color:#9A9080">✗ ${l}</span>`;
   const rows=pos.slice().sort((a,b)=>String(a.po_number||'').localeCompare(String(b.po_number||''))).map(po=>`<tr style="page-break-inside:avoid">${td(escapeHtml(po.po_number||''),0,'white-space:nowrap;font-family:monospace')}${td(`${escapeHtml(po.vendor||'Vendor')}<div style="color:#9A9080;font-size:10px;margin-top:1px">${escapeHtml(po.description||'')}</div>`)}${td(escapeHtml(po.dept||'—'))}${td(escapeHtml(po.status||''))}${td(`${doc(po.invoice_file,'Invoice')}<br>${doc(po.receipt_file,'Receipt')}`)}${td(`${sym(po.currency)}${fmt(po.amount)}`,1,'font-family:monospace;white-space:nowrap')}</tr>`).join('');
   const tot={};pos.forEach(po=>{tot[po.currency]=(tot[po.currency]||0)+(Number(po.amount)||0);});
   const totTxt=Object.keys(tot).map(c=>`${sym(c)}${fmt(tot[c])}`).join(' · ');
-  const html=`<!DOCTYPE html><html><head><title>PO Register — ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial;background:#141414}</style></head><body>
+  const html=`<!DOCTYPE html><html><head><title>PO Register: ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial;background:#141414}</style></head><body>
     <div class="np" style="background:#141414;padding:12px;text-align:center;border-bottom:1px solid #3A3A3A"><button onclick="window.print()" style="background:#FEED61;border:none;padding:8px 24px;font-weight:700;cursor:pointer;border-radius:6px">Save as PDF</button></div>
     <div style="max-width:760px;margin:0 auto;padding:22px 26px 10px;background:#141414">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #FEED61;padding-bottom:14px;margin-bottom:18px">
         <div><div style="font-size:22px;font-weight:700;font-family:Georgia;color:#F0E8D0">${escapeHtml(brand.companyName||'NKÒ')}</div>
-        <div style="font-size:11px;color:#8C852E;text-transform:uppercase;letter-spacing:1.5px">Purchase Order Register — ${escapeHtml(project.name)}</div>
+        <div style="font-size:11px;color:#8C852E;text-transform:uppercase;letter-spacing:1.5px">Purchase Order Register: ${escapeHtml(project.name)}</div>
         <div style="font-size:10px;color:#9A9080;margin-top:3px">Prepared ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})} · ${pos.length} purchase order${pos.length!==1?'s':''} · ${totTxt}</div></div>${logoHtml}
       </div>
       <table style="width:100%;border-collapse:collapse;background:#141414;border:1px solid #3A3A3A"><tr>${th('PO')}${th('Vendor')}${th('Dept')}${th('Status')}${th('Documents')}${th('Amount',1)}</tr>${rows}</table>
-      <div style="text-align:center;font-size:10px;color:#5A5A5A;margin-top:14px">Generated by NKÒ — Budgets Tailored To Film · Invoices and receipts are kept in the app and can be opened from each PO</div>
+      <div style="text-align:center;font-size:10px;color:#5A5A5A;margin-top:14px">Generated by NKÒ · Budgets Tailored To Film · Invoices and receipts are kept in the app and can be opened from each PO</div>
     </div>
   </body></html>`;
   openThemed(html,'dark');
@@ -8747,7 +8794,7 @@ const reconReportPDF=(advances,reconEntries,project,items=[],paidPOs=[],payeePay
         const cat=e.description?.match(/^\[([^\]]+)\]/)?.[1]||'';const desc=(e.description||'').replace(/^\[[^\]]+\]\s*/,'');
         return{date:e.date||'',src:'ADVANCE',po:0,main:desc||cat,sub:[cat&&desc?cat:'',advOf(e.advance_id)?.recipient||''].filter(Boolean).join(' · '),amount:e.amount,currency:curOf(e.advance_id)};}),
       ...payeePays.filter(x=>(x.dept||'')===d).map(x=>({date:String(x.date||'').slice(0,10),src:'PAYMENT',po:1,main:x.name||'Payee',sub:[x.role||'',x.method||'',x.receipt?.path?'Receipt ✓ on file':'No receipt'].filter(Boolean).join(' · '),amount:x.amount,currency:x.currency})),
-      ...paidPOs.filter(po=>(po.dept||'')===d).map(po=>({date:String(po.created_at||'').slice(0,10),src:po.po_number||'PO',po:1,main:po.vendor||'Vendor',sub:[po.description||'',`Invoice ${po.invoice_file?.path?'✓ on file':'— none'} · Receipt ${po.receipt_file?.path?'✓ on file':'— none'}`].filter(Boolean).join(' · '),amount:po.amount,currency:po.currency})),
+      ...paidPOs.filter(po=>(po.dept||'')===d).map(po=>({date:String(po.created_at||'').slice(0,10),src:po.po_number||'PO',po:1,main:po.vendor||'Vendor',sub:[po.description||'',`Invoice ${po.invoice_file?.path?'✓ on file':'· none'} · Receipt ${po.receipt_file?.path?'✓ on file':'· none'}`].filter(Boolean).join(' · '),amount:po.amount,currency:po.currency})),
     ].sort((x,y)=>String(x.date).localeCompare(String(y.date)));
     const spent={},bud={};rows.forEach(r=>add(spent,r.currency,r.amount));items.filter(i=>(i.dept||'')===d).forEach(i=>add(bud,i.currency,lTot(i)));
     const cs=[...new Set([...Object.keys(spent),...Object.keys(bud)])];
@@ -8772,7 +8819,7 @@ const reconReportPDF=(advances,reconEntries,project,items=[],paidPOs=[],payeePay
   const advTable=advRows?`<div style="font-size:11px;color:#8C852E;text-transform:uppercase;letter-spacing:1.5px;margin:6px 0 8px">Cash advances</div>
     <table style="width:100%;border-collapse:collapse;background:#141414;border:1px solid #3A3A3A"><tr>${th('Recipient')}${th('Department')}${th('Purpose')}${th('Issued')}${th('Funds',1)}${th('Spent',1)}${th('Balance',1)}${th('Status')}</tr>${advRows}</table>`:'';
   const nothing=!advances.length&&!paidPOs.length&&!payeePays.length;
-  const html=`<!DOCTYPE html><html><head><title>Recon Report — ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial;background:#141414}</style></head><body>
+  const html=`<!DOCTYPE html><html><head><title>Recon Report: ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;font-family:Arial;background:#141414}</style></head><body>
     <div class="np" style="background:#141414;padding:12px;text-align:center;border-bottom:1px solid #3A3A3A">
       <button onclick="window.print()" style="background:#FEED61;border:none;padding:8px 24px;font-weight:700;cursor:pointer;border-radius:6px">Save as PDF</button>
       <div style="color:#9A9080;font-size:11px;margin-top:6px">Save the PDF, then attach it in WhatsApp or email</div>
@@ -8780,12 +8827,12 @@ const reconReportPDF=(advances,reconEntries,project,items=[],paidPOs=[],payeePay
     <div style="max-width:760px;margin:0 auto;padding:22px 26px 10px;background:#141414">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:3px solid #FEED61;padding-bottom:14px;margin-bottom:18px">
         <div><div style="font-size:22px;font-weight:700;font-family:Georgia;color:#F0E8D0">${escapeHtml(brand.companyName||'NKÒ')}</div>
-        <div style="font-size:11px;color:#8C852E;text-transform:uppercase;letter-spacing:1.5px">Reconciliation Report — ${escapeHtml(project.name)}</div>
+        <div style="font-size:11px;color:#8C852E;text-transform:uppercase;letter-spacing:1.5px">Reconciliation Report: ${escapeHtml(project.name)}</div>
         <div style="font-size:10px;color:#9A9080;margin-top:3px">Prepared ${new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})} · Cash advances, paid purchase orders and crew &amp; cast payments</div></div>
         ${logoHtml}
       </div>
       ${nothing?'<div style="color:#9A9080;font-size:12px">Nothing has been spent or issued yet.</div>':`${summary}${phaseTable}<div style="font-size:11px;color:#8C852E;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px">By department</div>${deptBlocks}${advTable}`}
-      <div style="text-align:center;font-size:10px;color:#5A5A5A;margin-top:10px;page-break-inside:avoid">Generated by NKÒ — Budgets Tailored To Film · nko-nko.vercel.app</div>
+      <div style="text-align:center;font-size:10px;color:#5A5A5A;margin-top:10px;page-break-inside:avoid">Generated by NKÒ · Budgets Tailored To Film · nko-nko.vercel.app</div>
     </div>
   </body></html>`;
   openThemed(html,'dark');
@@ -8850,7 +8897,7 @@ function PurchaseOrdersView({project,items,purchaseOrders,onCreatePO,onUpdatePO,
   };
   return(
     <div>
-      <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>Purchase Orders — {project.name}</div><div style={{fontSize:13,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Drop in an invoice — NKÒ detects the department and plots it against what's left there.</div></div>
+      <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>Purchase Orders: {project.name}</div><div style={{fontSize:13,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Drop in an invoice, NKÒ detects the department and plots it against what's left there.</div></div>
       <input ref={addRcptRef} type="file" accept={RECEIPT_ACCEPT} style={{display:'none'}} onChange={onAddRcptPicked}/>
       <InvoiceUploader project={project} onCreatePO={(draft,file)=>onCreatePO({...draft,project_id:project.id},file)}/>
       {deptsByRecency.length>0&&<div style={{marginBottom:20}}>
@@ -8879,7 +8926,7 @@ function PurchaseOrdersView({project,items,purchaseOrders,onCreatePO,onUpdatePO,
         <div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.06em'}}>All Purchase Orders ({pPOs.length})</div>
         {pPOs.length>0&&(isOwner?<Btn size="sm" variant="outline" onClick={()=>{try{poRegisterPDF(pPOs,project);}catch(e){alert(`Could not build the PDF: ${e.message}`);}}}>📄 Export PO register</Btn>:<span style={{fontSize:11,color:T.faint,fontFamily:'Inter,sans-serif'}}>Only the production admin can export</span>)}
       </div>
-      {pPOs.length===0?<div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:32,textAlign:'center'}}><div style={{color:T.dim,fontFamily:'Inter,sans-serif'}}>No purchase orders yet — drop in an invoice above to create your first one.</div></div>:
+      {pPOs.length===0?<div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,padding:32,textAlign:'center'}}><div style={{color:T.dim,fontFamily:'Inter,sans-serif'}}>No purchase orders yet, drop in an invoice above to create your first one.</div></div>:
       pPOs.slice().reverse().map(po=>(
         <div key={po.id} style={{background:T.panel,border:`1px solid ${justPaid[po.id]?T.sage:payFor===po.id?T.gold:T.line}`,borderRadius:10,padding:14,marginBottom:8,display:'flex',justifyContent:'space-between',alignItems:'center',gap:10,flexWrap:'wrap'}}>
           <div>
@@ -8929,7 +8976,7 @@ function RevenueView({project,items,onAdd,onUpdate,onRemove,isOwner}){
   };
   return(
     <div>
-      <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>Revenue — {project.name}</div><div style={{fontSize:14,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>What this production is expected to earn, and what's actually come in.</div><div style={{marginTop:14}}><FS/></div></div>
+      <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>Revenue: {project.name}</div><div style={{fontSize:14,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>What this production is expected to earn, and what's actually come in.</div><div style={{marginTop:14}}><FS/></div></div>
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:20}}>
         <StatCard label="Expected revenue" value={`${sym(project.base_currency)}${fmt(expected)}`} sub="total projected"/>
         <StatCard label="Received" value={`${sym(project.base_currency)}${fmt(received)}`} sub="actually in" accent={T.sage}/>
@@ -9128,7 +9175,7 @@ function PaymentsView({project,items=[],payees,onAddPayee,onAddPayment,onRemoveP
             </div>
             <label style={{display:'block',border:`1px dashed ${lFile?T.sage:T.line}`,borderRadius:8,padding:'10px 12px',cursor:'pointer',fontSize:12,color:lFile?T.sage:T.dim,fontFamily:'Inter,sans-serif',wordBreak:'break-all'}}>
               <input type="file" accept={RECEIPT_ACCEPT} style={{display:'none'}} onChange={e=>setLFile(e.target.files[0]||null)}/>
-              {lFile?`📎 ${lFile.name}`:'📎 Attach receipt — photo, transfer screenshot or PDF'}
+              {lFile?`📎 ${lFile.name}`:'📎 Attach receipt: photo, transfer screenshot or PDF'}
             </label>
             <div style={{fontSize:10,color:T.faint,fontFamily:'Inter,sans-serif'}}>You can attach it later, but this payment will show as "No receipt" until you do.</div>
             <div style={{display:'flex',gap:8}}><Btn size="sm" disabled={busy} onClick={()=>submitLog(p)}>{busy?'Saving…':'Save payment'}</Btn><Btn size="sm" variant="ghost" disabled={busy} onClick={()=>setLogFor(null)}>Cancel</Btn></div>
@@ -9139,7 +9186,7 @@ function PaymentsView({project,items=[],payees,onAddPayee,onAddPayment,onRemoveP
   return(
     <div>
       <input ref={attachRef} type="file" accept={RECEIPT_ACCEPT} style={{display:'none'}} onChange={onAttachPicked}/>
-      <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>{tr('paymentsHeader')} — {project.name}</div><div style={{fontSize:13,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Everyone here comes straight from your budget. Nothing is typed twice.</div><div style={{marginTop:14}}><FS/></div></div>
+      <div style={{marginBottom:20}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>{tr('paymentsHeader')}: {project.name}</div><div style={{fontSize:13,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Everyone here comes straight from your budget. Nothing is typed twice.</div><div style={{marginTop:14}}><FS/></div></div>
       {missingTotal>0&&<div style={{background:'rgba(254,237,97,.07)',border:`1px solid ${T.goldDim}`,borderRadius:10,padding:'10px 14px',marginBottom:14,fontSize:12,color:T.cream,fontFamily:'Inter,sans-serif'}}>⚠ {missingTotal} logged payment{missingTotal!==1?'s have':' has'} no receipt attached. Tap <b>No receipt · Attach</b> on each one to add it.</div>}
       <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))',gap:10,marginBottom:18}}>
         <StatCard label="Budgeted (people)" value={money(budM)} sub="crew & cast"/>
@@ -9220,7 +9267,7 @@ function AIView({project,budgetItems,advances}){
 
   return(
     <div style={{display:'flex',flexDirection:'column',height:'calc(100vh - 130px)'}}>
-      <div style={{marginBottom:18}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>{tr('aiBuilderHeader')}</div><div style={{fontSize:14,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Production finance co-pilot — calibrated for African markets.</div><div style={{marginTop:14}}><FS/></div></div>
+      <div style={{marginBottom:18}}><div style={{fontFamily:'Inter,sans-serif',fontSize:26,color:T.cream}}>{tr('aiBuilderHeader')}</div><div style={{fontSize:14,color:T.dim,marginTop:4,fontFamily:'Inter,sans-serif'}}>Production finance co-pilot: calibrated for African markets.</div><div style={{marginTop:14}}><FS/></div></div>
       <div style={{flex:1,overflowY:'auto',marginBottom:12}}>
         {msgs.length===0&&<div style={{marginBottom:20}}><div style={{fontSize:10,color:T.dim,fontWeight:700,textTransform:'uppercase',letterSpacing:'0.12em',marginBottom:10,fontFamily:'Inter,sans-serif'}}>Quick prompts</div><div style={{display:'flex',flexWrap:'wrap',gap:8}}>{QUICK.map(q=><button key={q} onClick={()=>send(q)} style={{background:T.hi,border:`1px solid ${T.line}`,borderRadius:20,padding:'6px 14px',fontSize:12,color:T.cream,cursor:'pointer',fontFamily:'Inter,sans-serif'}}>{q}</button>)}</div></div>}
         <div style={{display:'flex',flexDirection:'column',gap:10}}>
@@ -9272,7 +9319,7 @@ function PageLengthTool({scenes,onUpdateScene}){
       let n=0;
       for(const sc of out){const old=scenes.find(x=>x.id===sc.id);if(sc.pages8&&sc.pages8!==old?.pages8&&old?.pages8Source!=='manual'){await onUpdateScene(sc.id,{pages8:sc.pages8,pages8Source:sc.pages8Source});n++;}}
       const missed=scenes.length-out.filter(x=>x.pages8).length;
-      alert(n===0?'No reliable page lengths could be read from that file, so none were added. That is fine — page lengths are optional, and you can type them in on any scene.':`${n} scene${n!==1?'s':''} updated with page lengths.${missed?` ${missed} could not be matched — set ${missed!==1?'those':'that one'} by hand, or leave them blank.`:''}`);
+      alert(n===0?'No reliable page lengths could be read from that file, so none were added. That is fine, page lengths are optional, and you can type them in on any scene.':`${n} scene${n!==1?'s':''} updated with page lengths.${missed?` ${missed} could not be matched, set ${missed!==1?'those':'that one'} by hand, or leave them blank.`:''}`);
     }catch(e){alert(`Could not read page lengths: ${e.message}`);}
     setBusy(false);
   };
@@ -9327,23 +9374,23 @@ function SceneCard({scene,onDelete,onUpdate,index}){
         </div>
         <Inp placeholder="Heading e.g. INT. MARKET - DAY" value={draft.heading||''} onChange={e=>d('heading',e.target.value)}/>
         <Inp placeholder="Synopsis" value={draft.synopsis||''} onChange={e=>d('synopsis',e.target.value)}/>
-        <Inp placeholder="Page length in eighths — 8/8 is one full page, 6/8 is three-quarters (e.g. 7/8, 2, 1 2/8)" value={draft.pagesText??(draft.pages8?fmtPages8(draft.pages8):'')} onChange={e=>d('pagesText',e.target.value)}/>
+        <Inp placeholder="Page length in eighths, 8/8 is one full page, 6/8 is three-quarters (e.g. 7/8, 2, 1 2/8)" value={draft.pagesText??(draft.pages8?fmtPages8(draft.pages8):'')} onChange={e=>d('pagesText',e.target.value)}/>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
           <Inp placeholder="Location" value={draft.location||''} onChange={e=>d('location',e.target.value)}/>
-          <Inp placeholder="Time of day — e.g. Morning (9AM)" value={draft.timeNotes||''} onChange={e=>d('timeNotes',e.target.value)}/>
+          <Inp placeholder="Time of day: e.g. Morning (9AM)" value={draft.timeNotes||''} onChange={e=>d('timeNotes',e.target.value)}/>
         </div>
-        <Inp placeholder="Cast — comma separated" value={draft.cast||''} onChange={e=>d('cast',e.target.value)}/>
-        <Inp placeholder="Talking extras — comma separated names/labels (e.g. Vendor, Guard 1)" value={draft.talkingExtras||''} onChange={e=>d('talkingExtras',e.target.value)}/>
+        <Inp placeholder="Cast: comma separated" value={draft.cast||''} onChange={e=>d('cast',e.target.value)}/>
+        <Inp placeholder="Talking extras: comma separated names/labels (e.g. Vendor, Guard 1)" value={draft.talkingExtras||''} onChange={e=>d('talkingExtras',e.target.value)}/>
         <Inp type="number" min="0" placeholder="Background actors (silent headcount)" value={draft.backgroundActors??''} onChange={e=>d('backgroundActors',e.target.value===''?0:Number(e.target.value))}/>
-        <Inp placeholder="Props — comma separated" value={draft.props||''} onChange={e=>d('props',e.target.value)}/>
+        <Inp placeholder="Props: comma separated" value={draft.props||''} onChange={e=>d('props',e.target.value)}/>
         <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
-          <Inp placeholder="Vehicles — comma separated" value={draft.vehicles||''} onChange={e=>d('vehicles',e.target.value)}/>
-          <Inp placeholder="Wardrobe — comma separated" value={draft.wardrobe||''} onChange={e=>d('wardrobe',e.target.value)}/>
+          <Inp placeholder="Vehicles: comma separated" value={draft.vehicles||''} onChange={e=>d('vehicles',e.target.value)}/>
+          <Inp placeholder="Wardrobe: comma separated" value={draft.wardrobe||''} onChange={e=>d('wardrobe',e.target.value)}/>
           <Inp placeholder="Hair & make-up" value={draft.hairMakeup||''} onChange={e=>d('hairMakeup',e.target.value)}/>
           <Inp placeholder="Special equipment" value={draft.specialEquip||''} onChange={e=>d('specialEquip',e.target.value)}/>
           <Inp placeholder="Stunts / SFX / VFX" value={draft.vfxSfx||''} onChange={e=>d('vfxSfx',e.target.value)}/>
           <Inp placeholder="Sound" value={draft.sound||''} onChange={e=>d('sound',e.target.value)}/>
-          <Inp placeholder="Language notes — e.g. Yoruba dialogue (subtitled)" value={draft.languageNotes||''} onChange={e=>d('languageNotes',e.target.value)}/>
+          <Inp placeholder="Language notes: e.g. Yoruba dialogue (subtitled)" value={draft.languageNotes||''} onChange={e=>d('languageNotes',e.target.value)}/>
         </div>
         <Inp placeholder="Notes" value={draft.notes||''} onChange={e=>d('notes',e.target.value)}/>
         <div style={{display:'flex',gap:8}}>
@@ -9426,7 +9473,7 @@ const shareBreakdown=(scenesIn,project,charactersIn=[])=>{
       <table style="width:100%;border-collapse:collapse;border:1px solid #3A3A3A;border-top:none">${rows}</table>
     </div>`;
   }).join('');
-  const html=`<!DOCTYPE html><html><head><title>Breakdown — ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;background:#141414}</style></head><body>
+  const html=`<!DOCTYPE html><html><head><title>Breakdown: ${escapeHtml(project.name)}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact}@media print{.np{display:none}}body{margin:0;background:#141414}</style></head><body>
     <div class="np" style="background:#141414;padding:12px 18px;text-align:center;font-family:Arial;border-bottom:1px solid #3A3A3A">
       <button onclick="window.print()" style="background:#FEED61;border:none;padding:8px 22px;font-size:13px;font-weight:700;cursor:pointer;border-radius:6px">Print / Save as PDF</button>
       <span style="color:#9A9080;font-size:11px;margin-left:10px">${scenes.length} scene${scenes.length!==1?'s':''} · ${escapeHtml(project.name)}</span>
@@ -9585,7 +9632,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter,ru
       if(!summaryData.characterCount){
         toast.error(
           'No characters found in this file',
-          `"${f.name}" doesn't look like a screenplay — no character names were found, so the cast is empty. Upload the script itself (PDF, Final Draft, Fountain or text), not a budget or other document.`
+          `"${f.name}" doesn't look like a screenplay, no character names were found, so the cast is empty. Upload the script itself (PDF, Final Draft, Fountain or text), not a budget or other document.`
         );
       }
       setState('done');
@@ -9671,7 +9718,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter,ru
               </button>
             </div>
 
-            {state==='analyzing'&&<div style={{background:'rgba(82,176,122,0.1)',border:'1px solid rgba(82,176,122,0.35)',borderRadius:10,padding:'10px 14px',marginBottom:12}}><div style={{fontSize:12,color:'#4CAF7A',fontFamily:'Inter,sans-serif'}}>{runInBackground?'You can close this window — the budget page shows the progress and you will be notified when the upload is done.':(notif==='granted'?tr('notifOn'):tr('keepScreenOpen'))}</div></div>}
+            {state==='analyzing'&&<div style={{background:'rgba(82,176,122,0.1)',border:'1px solid rgba(82,176,122,0.35)',borderRadius:10,padding:'10px 14px',marginBottom:12}}><div style={{fontSize:12,color:'#4CAF7A',fontFamily:'Inter,sans-serif'}}>{runInBackground?'You can close this window, the budget page shows the progress and you will be notified when the upload is done.':(notif==='granted'?tr('notifOn'):tr('keepScreenOpen'))}</div></div>}
 
             {state==='done'&&parsedSummary?(
               <div style={{textAlign:'left'}}>
@@ -9684,7 +9731,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter,ru
                   </div>
                   <div style={{minWidth:0,flex:1}} role="status" aria-live="polite">
                     <div style={{fontSize:14,fontWeight:700,color:'#F0E8D0'}}>{runInBackground&&saving?'Analyzing…':'Script uploaded successfully!'}</div>
-                    {runInBackground&&saving&&<div style={{fontSize:12,color:'#F5C451',marginTop:3,lineHeight:1.45}}>Script is being uploaded — you can close this window. You'll be notified when it is uploaded fully!</div>}
+                    {runInBackground&&saving&&<div style={{fontSize:12,color:'#F5C451',marginTop:3,lineHeight:1.45}}>Script is being uploaded, you can close this window. You'll be notified when it is uploaded fully!</div>}
                     <div style={{fontSize:11.5,color:'#A1A1AA',marginTop:2,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',fontFamily:'IBM Plex Mono,monospace'}}>
                       {parsedSummary.scriptName} · {fileInfo?.size||'Complete'}
                     </div>
@@ -9746,7 +9793,7 @@ function BreakdownUploader({open=true,onClose,project,onApply,onSaveCharacter,ru
                       boxShadow:'0 6px 20px rgba(245,166,35,0.32)',
                     }}
                   >
-                    <span>{runInBackground&&saving?"Close window — you'll be notified":`View Breakdown (${parsedSummary.sceneCount} scenes)`}</span>
+                    <span>{runInBackground&&saving?"Close window, you'll be notified":`View Breakdown (${parsedSummary.sceneCount} scenes)`}</span>
                     <ArrowRight size={15}/>
                   </motion.button>
                   <button
@@ -9862,7 +9909,7 @@ function ProductionElementsPanel({scenes}){
   return(
     <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,marginBottom:12,overflow:'hidden'}}>
       <button onClick={()=>setOpen(!open)} style={{width:'100%',background:'none',border:'none',cursor:'pointer',padding:'12px 16px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <span style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream}}>🧾 {tr('productionElements')} <span style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>— every cast, prop, vehicle, costume & equipment item across the script</span></span>
+        <span style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream}}>🧾 {tr('productionElements')} <span style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>· every cast, prop, vehicle, costume & equipment item across the script</span></span>
         <span style={{fontSize:10,color:T.goldDim}}>{open?'▼':'▶'}</span>
       </button>
       {open&&<div style={{borderTop:`1px solid ${T.line}`,padding:'14px 16px 4px'}}>
@@ -9937,7 +9984,7 @@ function CastTierLegend({project,pScenes,characters,onSaveCharacter}){
           <div style={{display:'flex',flexWrap:'wrap',gap:10}}>
             {byTier[ti].map(name=>{num++;const myNum=num;const guessed=isGuessed(name);return(
               <div key={name} style={{position:'relative'}}>
-                <button onClick={()=>setEditing(editing===name?null:name)} style={{background:'none',border:'none',cursor:'pointer',fontSize:12,color:T.cream,fontFamily:'Inter,sans-serif',padding:0}} title={guessed?'Not yet confirmed — click to set':'Set by script analysis or producer'}>
+                <button onClick={()=>setEditing(editing===name?null:name)} style={{background:'none',border:'none',cursor:'pointer',fontSize:12,color:T.cream,fontFamily:'Inter,sans-serif',padding:0}} title={guessed?'Not yet confirmed: click to set':'Set by script analysis or producer'}>
                   <b style={{color:T.gold}}>{myNum}</b> {name}{guessed&&<span style={{color:T.dim,fontSize:10}}> ?</span>}
                 </button>
                 {editing===name&&<div style={{position:'absolute',top:'110%',left:0,background:T.ink,border:`1px solid ${T.line}`,borderRadius:6,zIndex:30,minWidth:150,boxShadow:'0 4px 12px rgba(0,0,0,.5)'}}>
@@ -9949,7 +9996,7 @@ function CastTierLegend({project,pScenes,characters,onSaveCharacter}){
         </div>
       ))}
       {byTier.flat().length===0&&<div style={{fontSize:12,color:T.dim}}>No cast found in scenes yet.</div>}
-      <div style={{fontSize:10,color:T.dim,fontStyle:'italic',marginTop:8}}>Tier comes from script analysis where available (marked <b>?</b> if not yet confirmed) — click a name to set or correct it. This is shared with Budget and Breakdown.</div>
+      <div style={{fontSize:10,color:T.dim,fontStyle:'italic',marginTop:8}}>Tier comes from script analysis where available (marked <b>?</b> if not yet confirmed), click a name to set or correct it. This is shared with Budget and Breakdown.</div>
     </div>
   );
 }
@@ -9968,7 +10015,7 @@ function CastSummaryPanel({project,scenes,characters,onSaveCharacter}){
   return(
     <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,marginBottom:12,overflow:'hidden'}}>
       <button onClick={()=>setOpen(!open)} style={{width:'100%',background:'none',border:'none',cursor:'pointer',padding:'12px 16px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <span style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream}}>👤 {tr('castSceneBreakdown')} <span style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>— {Object.keys(rows).length} character{Object.keys(rows).length!==1?'s':''}</span></span>
+        <span style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream}}>👤 {tr('castSceneBreakdown')} <span style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>· {Object.keys(rows).length} character{Object.keys(rows).length!==1?'s':''}</span></span>
         <span style={{fontSize:10,color:T.goldDim}}>{open?'▼':'▶'}</span>
       </button>
       {open&&<div style={{borderTop:`1px solid ${T.line}`,padding:'4px 16px 8px'}}>
@@ -10011,7 +10058,7 @@ function LocationsSummaryPanel({scenes}){
   return(
     <div style={{background:T.panel,border:`1px solid ${T.line}`,borderRadius:10,marginBottom:12,overflow:'hidden'}}>
       <button onClick={()=>setOpen(!open)} style={{width:'100%',background:'none',border:'none',cursor:'pointer',padding:'12px 16px',display:'flex',alignItems:'center',justifyContent:'space-between'}}>
-        <span style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream}}>📍 {tr('locationsSummary')} <span style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>— {rows.length} location{rows.length!==1?'s':''}, grouped by scene count</span></span>
+        <span style={{fontFamily:'Inter,sans-serif',fontSize:15,color:T.cream}}>📍 {tr('locationsSummary')} <span style={{fontSize:11,color:T.dim,fontFamily:'Inter,sans-serif'}}>· {rows.length} location{rows.length!==1?'s':''}, grouped by scene count</span></span>
         <span style={{fontSize:10,color:T.goldDim}}>{open?'▼':'▶'}</span>
       </button>
       {open&&<div style={{borderTop:`1px solid ${T.line}`,padding:'4px 16px 14px'}}>
@@ -10537,7 +10584,7 @@ function GenerateScheduleModal({open,onClose,sorted,unscheduled,castList,charact
 
                                 {!hasRanges&&(
                                   <div style={{fontSize:10.5,color:'#71717A',marginTop:5}}>
-                                    No dates recorded — treated as available and flagged for review.
+                                    No dates recorded: treated as available and flagged for review.
                                   </div>
                                 )}
                               </div>
@@ -11852,7 +11899,7 @@ function CsDocument({th,project,draft,dayNo,totalDays,day,version,status,ordered
               </div>
               {i===0&&(
                 <div style={{borderTop:`1px solid ${th.line}`,marginTop:10,paddingTop:8}}>
-                  {kv('Nearest hospital',[draft.hospital,draft.hospitalAddress].filter(Boolean).join(' — '))}
+                  {kv('Nearest hospital',[draft.hospital,draft.hospitalAddress].filter(Boolean).join(', '))}
                   {kv('Emergency',draft.emergencyContact)}
                 </div>
               )}
@@ -11960,7 +12007,7 @@ function CsDocument({th,project,draft,dayNo,totalDays,day,version,status,ordered
         <div style={section}>
           {heading('Safety & notes')}
           {safety.map(([k,v])=>block(k,v))}
-          {channels.length>0&&block('Walkie-talkie channels',channels.map(c=>[c.channel,c.use].filter(Boolean).join(' — ')).join('\n'))}
+          {channels.length>0&&block('Walkie-talkie channels',channels.map(c=>[c.channel,c.use].filter(Boolean).join(': ')).join('\n'))}
           {safetyNotes.length>0&&block('Additional safety notes',safetyNotes.map(n=>`• ${n}`).join('\n'))}
           {String(draft.announcements).trim()&&block('Production announcements',draft.announcements)}
           {deptNotes.map(dep=>block(dep==='Other'?'Other notices':`${dep} notes`,draft.deptNotes[dep]))}
@@ -12397,7 +12444,7 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
     const html=docRef.current?.outerHTML;
     if(!html){alert('The call sheet is not ready to print yet.');return;}
     const th=CS_THEMES[themeId];
-    openPrintable(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Call sheet — ${escapeHtml(draft.title||project.name)} — Day ${dayNo}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}@page{margin:10mm}@media print{.np{display:none}}body{margin:0;background:${th.bg}}</style></head><body>${PRINT_BAR}<div style="max-width:980px;margin:0 auto;padding:16px">${html}</div></body></html>`);
+    openPrintable(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Call sheet: ${escapeHtml(draft.title||project.name)}: Day ${dayNo}</title><style>*{-webkit-print-color-adjust:exact;print-color-adjust:exact;box-sizing:border-box}@page{margin:10mm}@media print{.np{display:none}}body{margin:0;background:${th.bg}}</style></head><body>${PRINT_BAR}<div style="max-width:980px;margin:0 auto;padding:16px">${html}</div></body></html>`);
   };
   const refreshFromSchedule=()=>setDraft(p=>({...p,order:dayList.map(s=>s.id),sceneTimes:Object.fromEntries(dayList.map(s=>[s.id,''])),sceneNotes:p.sceneNotes}));
   const move=(id,dir)=>setDraft(p=>{const o=[...p.order];const i=o.indexOf(id);const j=i+dir;if(i<0||j<0||j>=o.length)return p;[o[i],o[j]]=[o[j],o[i]];return{...p,order:o};});
@@ -12845,7 +12892,7 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
               <div style={{fontSize:18,fontWeight:600,color:T.cream}}>Locations &amp; Safety</div>
               <div style={{fontSize:12.5,color:'#8A8985',marginTop:3,marginBottom:22}}>Where the unit is working and what to do in an emergency.</div>
               <CsHeading title="Location" desc="Taken from the breakdown. Edits here only change this call sheet; update the breakdown to keep them for later days."/>
-              {draft.locations.length===0&&<div style={{fontSize:13,color:'#71717A',marginBottom:10}}>No location yet — add scenes to this day in the schedule.</div>}
+              {draft.locations.length===0&&<div style={{fontSize:13,color:'#71717A',marginBottom:10}}>No location yet: add scenes to this day in the schedule.</div>}
               {draft.locations.map((l,i)=>{
                 const upd=patch=>set('locations',draft.locations.map((x,j)=>j===i?{...x,...patch}:x));
                 return(
@@ -12931,7 +12978,7 @@ function CallSheetEditor({project,day,days,scenes,characters,onBack,onUpdateDay,
               <div style={{border:'1px solid rgba(245,196,81,0.45)',background:'rgba(245,196,81,0.04)',borderRadius:12,padding:mob?'16px':'20px 22px'}}>
                 <div style={{display:'flex',alignItems:'center',gap:9,fontSize:15,fontWeight:600,color:T.cream}}><Megaphone size={17} style={{color:'#F5C451'}}/>Daily production message</div>
                 <div style={{fontSize:12.5,color:'#8A8985',marginTop:4,marginBottom:14}}>Printed prominently near the top of the call sheet.</div>
-                <textarea aria-label="Daily production message" style={{...csInput,minHeight:120,resize:'vertical'}} placeholder="e.g. Night exteriors today — bring warm layers. Thank you for a great first week." value={draft.message} onChange={e=>set('message',e.target.value)}/>
+                <textarea aria-label="Daily production message" style={{...csInput,minHeight:120,resize:'vertical'}} placeholder="e.g. Night exteriors today, bring warm layers. Thank you for a great first week." value={draft.message} onChange={e=>set('message',e.target.value)}/>
               </div>
               {csDivider}
               <CsHeading title="Notes and instructions"/>
@@ -13130,7 +13177,7 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
       conflicts.push({
         id:`heavy-${d.id}`,
         title:`Day ${n} exceeds page target`,
-        detail:`${fmtPages8(tot)} pages scheduled on Day ${n}${d.date?` (${shortDate(d.date)})`:''} — target is ${ppd} pages/day.`,
+        detail:`${fmtPages8(tot)} pages scheduled on Day ${n}${d.date?` (${shortDate(d.date)})`:''}: target is ${ppd} pages/day.`,
         dayId:d.id,
       });
     }
@@ -14070,7 +14117,7 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
 
       {/* Subtle status helper line */}
       <div style={{fontSize:11,color:'#71717A',marginBottom:16}}>
-        {editMode?'Editing enabled — reorder scenes, change page lengths, or move scenes between shoot days.':'Choose Edit Schedule to rearrange scenes or assign unscheduled scenes.'}
+        {editMode?'Editing enabled: reorder scenes, change page lengths, or move scenes between shoot days.':'Choose Edit Schedule to rearrange scenes or assign unscheduled scenes.'}
       </div>
 
       {/* Bottom 2-Column Panels: Unscheduled scenes & Schedule conflicts */}
@@ -14123,7 +14170,7 @@ function SchedulesView({project,scenes,characters,days,onAddDays,onUpdateDay,onR
                       </div>
                       {!loc&&(
                         <div style={{fontSize:10.5,color:'#C96D56',marginTop:2}}>
-                          Incomplete breakdown — missing location
+                          Incomplete breakdown: missing location
                         </div>
                       )}
                       {editMode&&(
@@ -14235,7 +14282,7 @@ function ScriptInsights({scenes,characters,onUpdateScene}){
           <StatCard label="Cast" value={castIdx.list.length} sub={`${castIdx.list.filter(c=>c.tier==='lead').length} lead`}/>
           <StatCard label="Night / evening" value={`${Math.round(nightN/sorted.length*100)}%`} sub={`${nightN} of ${sorted.length} scenes`}/>
         </div>
-        {total>0&&<div style={{background:T.hi,border:`1px solid ${T.line}`,borderRadius:8,padding:'8px 12px',marginBottom:12,fontSize:12,color:T.cream,fontFamily:'Inter,sans-serif',lineHeight:1.6}}>At <b>5 pages a day</b> this is about <b>{d5} shoot days</b> ({d6} at 6 pages a day, {d4} at 4). Real days vary with location moves, night work and large casts — use it as a starting point for the schedule and budget.</div>}
+        {total>0&&<div style={{background:T.hi,border:`1px solid ${T.line}`,borderRadius:8,padding:'8px 12px',marginBottom:12,fontSize:12,color:T.cream,fontFamily:'Inter,sans-serif',lineHeight:1.6}}>At <b>5 pages a day</b> this is about <b>{d5} shoot days</b> ({d6} at 6 pages a day, {d4} at 4). Real days vary with location moves, night work and large casts, use it as a starting point for the schedule and budget.</div>}
         <div style={{display:'flex',gap:6,overflowX:'auto',paddingBottom:6,marginBottom:6}}>{tabBtn('locations','Locations')}{tabBtn('cast','Cast')}{tabBtn('elements','Elements')}{tabBtn('checks','Checks')}</div>
         {tab==='locations'&&<div>{locs.map(l=><div key={l.name}>{row(l.name,`${l.pages?fmtPages8(l.pages):'—'} pgs`,`${l.nums.length} scene${l.nums.length!==1?'s':''} · INT ${l.int} / EXT ${l.ext} · day ${l.day} / night-evening ${l.night} · sc ${sc4(l.nums)}`)}</div>)}</div>}
         {tab==='cast'&&<div>{castIdx.list.map(c=><div key={c.id}>{row(`${c.id}. ${c.name}`,`${fmtPages8(castPages(c.name))==='—'?'—':fmtPages8(castPages(c.name))+' pgs'}`,`${c.tier||'tier not set'} · ${c.scenes} scene${c.scenes!==1?'s':''} · first appears sc ${(sorted.find(sc=>(sc.cast||[]).includes(c.name))||{}).sceneNumber}`)}</div>)}
@@ -14243,13 +14290,13 @@ function ScriptInsights({scenes,characters,onUpdateScene}){
         {tab==='elements'&&<div>
           {[['props','Props'],['vehicles','Vehicles'],['wardrobe','Wardrobe'],['specialEquip','Special equipment']].map(([k,label])=>{const e=elems(k);return<div key={k} style={{marginBottom:12}}><div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'.06em',margin:'8px 0 2px'}}>{label} ({e.length})</div>{e.length===0?<div style={{fontSize:11,color:T.faint}}>None found in the script.</div>:e.map(([it,nums])=><div key={it}>{row(it,`${nums.length}×`,`sc ${sc4(nums)}`)}</div>)}</div>;})}
           <div style={{fontSize:10,color:T.goldDim,fontWeight:700,textTransform:'uppercase',letterSpacing:'.06em',margin:'8px 0 2px'}}>Extras</div>
-          {peak?row('Biggest crowd',`${peak.n}`,`Scene ${peak.sc} — plan for at least this many background actors on the day`):<div style={{fontSize:11,color:T.faint}}>No background crowds found.</div>}
+          {peak?row('Biggest crowd',`${peak.n}`,`Scene ${peak.sc}: plan for at least this many background actors on the day`):<div style={{fontSize:11,color:T.faint}}>No background crowds found.</div>}
           {Object.entries(tx).map(([it,nums])=><div key={it}>{row(`${it} (talking)`,`${nums.length}×`,`sc ${sc4(nums)}`)}</div>)}
         </div>}
         {tab==='checks'&&<div style={{fontFamily:'Inter,sans-serif'}}>
           {issues===0?<div style={{color:T.sage,fontSize:13,padding:'8px 0'}}>✓ Every scene has a page length, a location, INT/EXT and cast.</div>:<>
             {noPages.length>0&&<div style={{padding:'8px 0',borderBottom:`1px solid ${T.line}`}}><div style={{color:T.cream,fontSize:13}}>{noPages.length} scene{noPages.length!==1?'s have':' has'} no page length</div><div style={{color:T.dim,fontSize:10,margin:'2px 0 8px'}}>Scenes: {sc4(noPages.map(s=>s.sceneNumber))}. The schedule's day totals will be short until these are set.</div><PageLengthTool scenes={sorted} onUpdateScene={onUpdateScene}/></div>}
-            {noCast.length>0&&<div style={{padding:'8px 0',borderBottom:`1px solid ${T.line}`}}><div style={{color:T.cream,fontSize:13}}>{noCast.length} scene{noCast.length!==1?'s have':' has'} no cast listed</div><div style={{color:T.dim,fontSize:10,marginTop:2}}>Scenes: {sc4(noCast.map(s=>s.sceneNumber))}. Check these — an empty scene won't appear on any call sheet.</div></div>}
+            {noCast.length>0&&<div style={{padding:'8px 0',borderBottom:`1px solid ${T.line}`}}><div style={{color:T.cream,fontSize:13}}>{noCast.length} scene{noCast.length!==1?'s have':' has'} no cast listed</div><div style={{color:T.dim,fontSize:10,marginTop:2}}>Scenes: {sc4(noCast.map(s=>s.sceneNumber))}. Check these: an empty scene won't appear on any call sheet.</div></div>}
             {noLoc.length>0&&<div style={{padding:'8px 0',borderBottom:`1px solid ${T.line}`}}><div style={{color:T.cream,fontSize:13}}>{noLoc.length} scene{noLoc.length!==1?'s have':' has'} no location</div><div style={{color:T.dim,fontSize:10,marginTop:2}}>Scenes: {sc4(noLoc.map(s=>s.sceneNumber))}.</div></div>}
             {noIE.length>0&&<div style={{padding:'8px 0'}}><div style={{color:T.cream,fontSize:13}}>{noIE.length} scene{noIE.length!==1?'s have':' has'} no INT/EXT</div><div style={{color:T.dim,fontSize:10,marginTop:2}}>Scenes: {sc4(noIE.map(s=>s.sceneNumber))}. Strip colours on the schedule depend on this.</div></div>}
           </>}
@@ -15420,7 +15467,7 @@ const DEFAULT_LOCATIONS = [
     accessInstructions: 'Permit from Lagos Island LGA. Shoot before 10:00.',
     parking: 'Unit base at Tinubu Square.',
     notes: 'Market association permit approved. Filming during trading hours.',
-    nearestHospital: 'Lagos Island General Hospital — 5 minutes',
+    nearestHospital: 'Lagos Island General Hospital, 5 minutes',
     emergencyContact: 'Alhaji Musa (+234 803 222 6060)',
   },
   {
@@ -15438,7 +15485,7 @@ const DEFAULT_LOCATIONS = [
     accessInstructions: 'Lagos State Ministry of Transportation night closure permit.',
     parking: 'Oworonshoki staging layby.',
     notes: 'Closed lane permit approved for night shoot.',
-    nearestHospital: 'Gbagada General Hospital — 8 minutes',
+    nearestHospital: 'Gbagada General Hospital, 8 minutes',
     emergencyContact: 'LASTMA Liaison (+234 802 333 4455)',
   },
   {
@@ -15456,7 +15503,7 @@ const DEFAULT_LOCATIONS = [
     accessInstructions: 'VIP lounge access from 02:00 to 07:00.',
     parking: 'Secured valet basement parking on Adeola Odeku.',
     notes: 'VIP club and penthouse access granted.',
-    nearestHospital: 'St. Nicholas Hospital, VI — 4 minutes',
+    nearestHospital: 'St. Nicholas Hospital, VI, 4 minutes',
     emergencyContact: 'Club Eclipse Security (+234 809 555 6677)',
   },
   {
@@ -15474,7 +15521,7 @@ const DEFAULT_LOCATIONS = [
     accessInstructions: 'Building resident association permission and courtyard access.',
     parking: 'Tenancy perimeter slots.',
     notes: 'Courtyard and interior shooting rights secured.',
-    nearestHospital: 'Lagos Island Maternity & General — 6 minutes',
+    nearestHospital: 'Lagos Island Maternity & General, 6 minutes',
     emergencyContact: 'Facility Manager (+234 803 444 7788)',
   },
 ];
@@ -16459,7 +16506,7 @@ function LocationModal({ open, onClose, location, onSave, onDelete, allSets = []
       setLocationNotes(location.locationNotes || location.notes || '');
       setNearestHospital(
         location.nearestHospital ||
-        (location.name?.toLowerCase().includes('balogun') ? 'Lagos Island General Hospital — 5 minutes' : '')
+        (location.name?.toLowerCase().includes('balogun') ? 'Lagos Island General Hospital, 5 minutes' : '')
       );
       setEmergencyContact(location.emergencyContact || '');
       setCustomSetInput('');
@@ -17181,7 +17228,7 @@ function LocationModal({ open, onClose, location, onSave, onDelete, allSets = []
                       </div>
                       <input
                         type="text"
-                        placeholder="Lagos Island General Hospital — 5 minutes"
+                        placeholder="Lagos Island General Hospital, 5 minutes"
                         value={nearestHospital}
                         onChange={e => setNearestHospital(e.target.value)}
                         style={{
@@ -18443,7 +18490,7 @@ function PictureVehicleModal({ open, onClose, vehicle, onSave, onDelete, allScen
                     lineHeight: 1.4,
                   }}
                 >
-                  Vehicles seen on camera – not unit transport.
+                  Vehicles seen on camera, not unit transport.
                 </div>
               </div>
               <button
@@ -19370,7 +19417,7 @@ function deriveLocationsFromScenes(scenesList = [], existingLocations = [], isLa
       accessInstructions: prev?.accessInstructions || 'Location shooting permit required.',
       parking: prev?.parking || 'Designated production unit parking.',
       notes: prev?.notes || `Script set covering ${data.scenes.length} scene${data.scenes.length === 1 ? '' : 's'}.`,
-      nearestHospital: prev?.nearestHospital || 'Nearest General Hospital — 10 minutes',
+      nearestHospital: prev?.nearestHospital || 'Nearest General Hospital, 10 minutes',
       emergencyContact: prev?.emergencyContact || 'Unit Production Manager',
     };
   });
@@ -20272,13 +20319,13 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
       {/* Source script indicator */}
       <div style={{display:'flex',alignItems:'center',gap:6,color:'#8A8985',fontSize:12,fontFamily:'Inter,sans-serif',marginBottom:16}}>
         <FileText size={13} style={{color:'#8A8985'}}/>
-        <span>From <span style={{color:uploadBanner?'#F5C451':'#D4D4D8',fontWeight:uploadBanner?600:500}}>{uploadBanner?.fileName || project.script_name || `${project.name} — Shooting Draft.fdx`}</span></span>
+        <span>From <span style={{color:uploadBanner?'#F5C451':'#D4D4D8',fontWeight:uploadBanner?600:500}}>{uploadBanner?.fileName || project.script_name || `${project.name}: Shooting Draft.fdx`}</span></span>
       </div>
 
       {dupeCount>0&&<div style={{background:'rgba(224,107,82,.1)',border:`1px solid ${T.coral}`,borderRadius:10,padding:'12px 16px',marginBottom:16,display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}>
         <div>
           <div style={{color:T.coral,fontSize:12,fontWeight:700}}>{dupeCount} duplicate scene{dupeCount!==1?'s':''} found</div>
-          <div style={{color:T.dim,fontSize:11,fontFamily:'Inter,sans-serif',marginTop:2}}>Likely from applying a breakdown twice. Cleanup keeps the first copy of each scene number and removes the rest — nothing else is touched.</div>
+          <div style={{color:T.dim,fontSize:11,fontFamily:'Inter,sans-serif',marginTop:2}}>Likely from applying a breakdown twice. Cleanup keeps the first copy of each scene number and removes the rest, nothing else is touched.</div>
         </div>
         <Btn size="sm" variant="outline" onClick={()=>{if(window.confirm(`Remove ${dupeCount} duplicate scene${dupeCount!==1?'s':''}? This keeps one copy of each scene number and can't be undone.`))onDedupeScenes(project.id);}}>Clean up duplicates</Btn>
       </div>}
@@ -20437,7 +20484,7 @@ function BreakdownView({project,scenes,characters,onSaveCharacter,onSaveCharacte
                             )}
                           </div>
                           <div style={{fontSize:11,color:'#8A8985',marginTop:4,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
-                            {sceneLoc(sc)||'—'} <span style={{color:'#52525B'}}>—</span> {charSummary}
+                            {sceneLoc(sc)||'—'} <span style={{color:'#52525B'}}>·</span> {charSummary}
                           </div>
                         </div>
                         <div style={{display:'flex',flexDirection:'column',gap:4,flexShrink:0}}>
@@ -22443,7 +22490,7 @@ function VendorProfilePage({vendor,onBack,userId,userName,userEmail,userRole,pro
       try{
         const text=enquiryText();
         const html=`<p><strong>New enquiry from the NKÒ Marketplace</strong></p><p>From: ${marketEsc(enqTrim.name)} &lt;${marketEsc(enqTrim.email)}&gt;${project?.name?`<br>Production: ${marketEsc(project.name)}`:''}<br>Shoot dates: ${marketEsc(datesText)}</p><p><strong>What they need</strong><br>${marketEsc(enqTrim.message).replace(/\n/g,'<br>')}</p><p>Reply to this email to answer ${marketEsc(enqTrim.name)} directly.</p>`;
-        const r=await fetch('/api/send-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:v.email,replyTo:enqTrim.email,subject:`New enquiry from ${enqTrim.name}${project?.name?` — ${project.name}`:''}`,html,text})});
+        const r=await fetch('/api/send-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({to:v.email,replyTo:enqTrim.email,subject:`New enquiry from ${enqTrim.name}${project?.name?`: ${project.name}`:''}`,html,text})});
         emailed=r.ok;
       }catch{emailed=false;}
     }
@@ -23057,6 +23104,7 @@ function Workspace(){
   const project=projects.find(p=>p.id===currentId)||null;
   // Lines saved under the old A–Z names show in their A–CC department (see currentDept).
   const purchaseOrdersCur=purchaseOrders.map(withCurrentDept);
+  const payeesCur=payees.map(withCurrentDept);
   const pBudget=budgetItems.filter(i=>i.project_id===currentId).map(withCurrentDept);
   const pAdvances=advances.filter(a=>a.project_id===currentId).map(withCurrentDept);
 
@@ -23292,7 +23340,7 @@ function Workspace(){
   const TRIAL_LIMIT=2;
   const createProject=async d=>{
     if(TRIAL_WALL_ENABLED&&trialCount>=TRIAL_LIMIT){
-      toast.error('Production limit reached', `You've used your ${TRIAL_LIMIT} free productions on NKÒ. To start another one, reach out to us — we'll get you set up.`);
+      toast.error('Production limit reached', `You've used your ${TRIAL_LIMIT} free productions on NKÒ. To start another one, reach out to us, we'll get you set up.`);
       return false;
     }
     const{data,error}=await sb.from('projects').insert({...d,user_id:user.id}).select().single();
@@ -23328,13 +23376,13 @@ function Workspace(){
     const cleanEmail = email.trim().toLowerCase();
     const existing = collaborators.filter(c=>c.project_id===projectId);
     if(!asHod && existing.filter(isSeatCollab).length >= MAX_COLLABORATORS){
-      alert(`This production already has the maximum of ${MAX_COLLABORATORS} invited collaborators. Heads of department don't count — add them from the Recon page.`);
+      alert(`This production already has the maximum of ${MAX_COLLABORATORS} invited collaborators. Heads of department don't count: add them from the Recon page.`);
       return;
     }
     const{data:resolvedId,error:rErr}=await sb.rpc('resolve_user_by_email',{lookup_email:cleanEmail});
     if(rErr){alert(`Could not look up that email: ${rErr.message}`);return;}
-    if(!resolvedId){alert(`${cleanEmail} doesn't have an NKÒ account yet — ask them to sign up first, then try again.`);return;}
-    if(resolvedId===user.id){alert("That's your own account — invite someone else to collaborate.");return;}
+    if(!resolvedId){alert(`${cleanEmail} doesn't have an NKÒ account yet, ask them to sign up first, then try again.`);return;}
+    if(resolvedId===user.id){alert("That's your own account, invite someone else to collaborate.");return;}
     if(existing.some(c=>c.user_id===resolvedId)){
       alert(`${cleanEmail} is already on this production.`);
       return;
@@ -23357,9 +23405,9 @@ function Workspace(){
       setCollaborators(p=>[...p.filter(c=>c.id!==data.id), dataWithEmail]);
       fetch('/api/send-email',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
         to:cleanEmail,
-        subject:asHod?`You're Head of ${String(opts.department||'your department').replace(/^[A-Z]+\s*[-.]\s*/,'')} on ${proj?.name||'a production'} — NKÒ`:`You've been added to ${proj?.name||'a production'} on NKÒ`,
+        subject:asHod?`You're Head of ${String(opts.department||'your department').replace(/^[A-Z]+\s*[-.]\s*/,'')} on ${proj?.name||'a production'} · NKÒ`:`You've been added to ${proj?.name||'a production'} on NKÒ`,
         html:asHod
-          ?`<p>${user.email} added you as Head of Department for <strong>${opts.department||'your department'}</strong> on <strong>${proj?.name||'a production'}</strong> on NKÒ.</p><p>Log in to record your department's spending — cash advances, expenses and receipts — straight into the production's recon: <a href="${window.location.origin}/app">${window.location.origin}/app</a></p>`
+          ?`<p>${user.email} added you as Head of Department for <strong>${opts.department||'your department'}</strong> on <strong>${proj?.name||'a production'}</strong> on NKÒ.</p><p>Log in to record your department's spending: cash advances, expenses and receipts, straight into the production's recon: <a href="${window.location.origin}/app">${window.location.origin}/app</a></p>`
           :`<p>${user.email} added you as a collaborator on <strong>${proj?.name||'a production'}</strong> on NKÒ.</p><p>Log in to NKÒ to see it: <a href="${window.location.origin}/app">${window.location.origin}/app</a></p>`,
       })}).catch(()=>{});
     }
@@ -24161,7 +24209,7 @@ function Workspace(){
     const base=scheduleDays.filter(d=>d.project_id===currentId).reduce((m,d)=>Math.max(m,d.position??0),-1);
     const payload=rows.map((r,i)=>({id:Math.random().toString(36).slice(2,10),project_id:currentId,user_id:user.id,position:base+1+i,kind:'shoot',scene_ids:[],cast_calls:{},...r}));
     const{data,error}=await sb.from('schedule_days').insert(payload).select();
-    if(error){alert(`Could not save the schedule: ${error.message}${/schedule_days/i.test(error.message)?' — run add_schedule_days.sql in Supabase first.':''}`);return false;}
+    if(error){alert(`Could not save the schedule: ${error.message}${/schedule_days/i.test(error.message)?'. Run add_schedule_days.sql in Supabase first.':''}`);return false;}
     setScheduleDays(p=>[...p,...data]);return true;
   };
   const updateScheduleDay=async(id,upd)=>{
@@ -24342,17 +24390,17 @@ function Workspace(){
               </div>
             )
           ):(
-            view==='dashboard'&&<DashboardView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
+            view==='dashboard'&&<DashboardView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payeesCur} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email}/>
           )}
           {view==='productions'&&(
-            <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payees} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
+            <ProductionsView projects={projects} budgetItems={budgetItems} advances={advances} reconEntries={reconEntries} payees={payeesCur} purchaseOrders={purchaseOrdersCur} scenes={scenes} onOpenUploadScript={id=>{setCurrentId(id);setView('breakdown');setBreakdownOpenUpload(true);}} currentId={currentId} onSelect={id=>{setCurrentId(id);setView('overview');}} onCreate={createProject} onDelete={deleteProjects} showModal={showNewModal} setShowModal={setShowNewModal} defaultCurrency={defaultCurrency} collaborators={collaborators.filter(isSeatCollab)} currentUserId={user.id} onInviteCollaborator={inviteCollaborator} onRemoveCollaborator={removeCollaborator} onLeaveProject={leaveProject} trialCount={trialCount} trialLimit={TRIAL_WALL_ENABLED?TRIAL_LIMIT:0} searchQuery={searchQuery} userEmail={user?.email} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''}/>
           )}
           {view==='budgets'&&<BudgetsView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} onAdd={addBudgetItem} onUpdate={updateBudgetItem} onRemove={removeBudgetItem} onApplyTemplate={applyTemplate} onApplyScript={applyScriptBudget} onResetBudget={resetBudget} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onSetContingency={setContingency} onSetTarget={updateProjectTarget} isOwner={!project?.user_id || project?.user_id===user.id} isProducerActive={isProducerActive} otherActiveCount={otherActiveCount} liveActivityText={liveActivity?.text} onAddScenes={addScenesBatch}/>}
           {view==='schedule'&&<SchedulesView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onAddDays={addScheduleDays} onUpdateDay={updateScheduleDay} onRemoveDay={removeScheduleDay} onRemoveDays={removeScheduleDays} onClearDays={clearScheduleDays} onUpdateScene={updateScene} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='callsheets'&&<CallSheetsView project={project} scenes={scenes.filter(s=>matchesProject(s.project_id, currentId, project?.name, s.project_name || s.data?.project_name))} characters={characters.filter(c=>matchesProject(c.project_id, currentId, project?.name))} days={scheduleDays.filter(d=>d.project_id===currentId).slice().sort((a,b)=>(a.position??0)-(b.position??0))} onNavigate={v=>setView(v)} onUpdateDay={updateScheduleDay} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||(user?.email?user.email.split('@')[0]:'')}/>}
           {view==='revenue'&&<RevenueView project={project} items={revenueItems} onAdd={addRevenueItem} onUpdate={updateRevenueItem} onRemove={removeRevenueItem} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='breakdown'&&<BreakdownView project={project} scenes={scenes} characters={characters} onSaveCharacter={saveCharacterMeta} onSaveCharactersBatch={saveCharactersBatch} onApplyScript={applyScriptBudget} onAddScene={addScene} onAddScenes={addScenesBatch} onDeleteScene={deleteScene} onUpdateScene={updateScene} onDedupeScenes={dedupeScenes} isOwner={!project?.user_id || project?.user_id===user.id} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} purchaseOrders={purchaseOrders.filter(po=>matchesProject(po.project_id, currentId, project?.name))} initialOpenUpload={breakdownOpenUpload} onResetInitialOpenUpload={()=>setBreakdownOpenUpload(false)}/>}
-          {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrdersCur} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id} hods={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod')} myHodDepts={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod'&&c.user_id===user.id).map(c=>c.department).filter(Boolean)} onInviteHod={(email,department)=>inviteCollaborator(currentId,email,{role:'hod',department})} onRemoveHod={id=>removeCollaborator(id,currentId)}/>}
+          {view==='recon'&&<ReconView project={project} items={pBudget} advances={pAdvances} reconEntries={pReconEntries} purchaseOrders={purchaseOrdersCur} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddAdvance={addAdvance} onUpdateAdvance={updateAdvance} onAddEntry={addReconEntry} onRemoveEntry={removeReconEntry} onUpdateEntry={updateReconEntry} onTopUp={topUpAdvance} onDeleteAdvance={removeAdvance} isOwner={!project?.user_id || project?.user_id===user.id} hods={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod').map(c=>({...c,department:currentDept(c.department||'')}))} myHodDepts={collaborators.filter(c=>c.project_id===currentId&&c.role==='hod'&&c.user_id===user.id).map(c=>currentDept(c.department||'')).filter(Boolean)} onInviteHod={(email,department)=>inviteCollaborator(currentId,email,{role:'hod',department})} onRemoveHod={id=>removeCollaborator(id,currentId)}/>}
           {view==='payments'&&<PaymentsView project={project} items={pBudget} payees={payees.filter(p=>matchesProject(p.project_id, currentId, project?.name))} onAddPayee={addPayee} onAddPayment={addPayment} onRemovePayment={removePayment} onAttachReceipt={attachReceipt} onUpdatePayee={updatePayee} onUpdatePayment={updatePayment} onDeletePayee={deletePayee} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='po'&&<PurchaseOrdersView project={project} items={pBudget} purchaseOrders={purchaseOrdersCur} onCreatePO={addPO} onUpdatePO={updatePO} onDeletePO={deletePO} isOwner={!project?.user_id || project?.user_id===user.id}/>}
           {view==='market'&&<MarketplaceView project={project} userId={user.id} userName={user?.user_metadata?.full_name||user?.user_metadata?.name||''} userEmail={user?.email||''} userRole={user?.user_metadata?.role||''}/>}
@@ -24369,7 +24417,7 @@ function Workspace(){
         budgetItems={budgetItems}
         advances={advances}
         reconEntries={reconEntries}
-        payees={payees}
+        payees={payeesCur}
         purchaseOrders={purchaseOrdersCur}
         defaultCurrency={defaultCurrency}
         onOpenMarketplace={()=>{setAskOpen(false);setView('market');}}
